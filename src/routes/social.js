@@ -23,6 +23,7 @@ import { makeMeter, getFeatures, PLAN_FEATURES } from '../lib/billing.js';
 import { readWebsite } from '../lib/webRead.js';
 import { scanBrandMedia } from '../lib/brandScan.js';
 import { adsReport, setAdStatus } from '../lib/socialAds.js';
+import { listAccounts, removeAccount } from '../lib/socialAccounts.js';
 import { runTool } from '../lib/notify.js';
 import { listOf, refreshPagesIfChanged } from '../lib/inbox.js';
 import { getBot, setBot } from '../lib/socialBot.js';
@@ -219,6 +220,18 @@ export default async (req, env, ctx) => {
       if (blocked) return Response.json({ error: blocked.error }, { status: blocked.status });
     }
     return Response.json(await setBot(env, uid, { bot: body.bot, bao_cao: body.bao_cao }));
+  }
+
+  // Tài khoản đã nối của 1 nền tảng: GET ?toolkit=facebook → {items:[{id, so, tao, fanpage}]} · POST {action:'go', toolkit, id} → gỡ tài khoản đó.
+  if (url.pathname === '/api/social/accounts') {
+    try {
+      const tk = req.method === 'POST' ? body.toolkit : url.searchParams.get('toolkit');
+      const r = req.method === 'POST' && body.action === 'go' ? await removeAccount(env, uid, tk, body.id) : await listAccounts(env, uid, tk);
+      return Response.json(r, { status: r.error ? 400 : 200, headers: noStore });
+    } catch (e) {
+      console.error('social accounts failed', e && e.message);
+      return Response.json({ error: 'Chưa đọc được tài khoản, thử lại sau ít giây.' }, { status: 502 });
+    }
   }
 
   // Quảng cáo Meta: GET ?acc=&ky=last_7d&moi=1 → báo cáo + chấm giữ/tắt + chiến lược · POST {action:'tat'|'bat', ad_id} (khách bấm trên app).

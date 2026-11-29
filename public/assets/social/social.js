@@ -450,8 +450,10 @@
         var k = D.kenh && D.kenh[c[0]];
         var sub = D.kenh === null ? '<small>Chưa kiểm tra được</small>' : k ? '<small class="on">● ' + k + ' tài khoản' + (c[0] === 'upload_post' ? ' Upload-Post' : '') + (c[0] === 'facebook' ? ' · Fanpage tính riêng' : '') + '</small>' : c[2] === 'soon' ? '<small>Sắp có</small>' : '<small>' + (c[0] === 'upload_post' ? 'Đăng video, ảnh qua Upload-Post' : 'Chưa kết nối') + '</small>';
         var lockAds = c[2] === 'ads' && !F.quang_cao, full = k && k >= maxTk;
-        return '<div class="card ch"><span class="lg">' + logo(c[0]) + '</span><div><b>' + c[1] + '</b>' + sub + '</div>' +
-          (c[2] === 'soon' ? '<span class="pill">Sắp có</span>' : lockAds ? '<a class="btn soft fixw press" href="#thanh-toan">🔒 Gói Pro</a>' : full ? '<span class="pill">Tối đa ' + maxTk + '</span>' : '<button type="button" class="btn ' + (k ? 'soft' : 'outline') + ' fixw" data-connect="' + c[0] + '"' + (k ? ' data-more="1"' : '') + '>' + (k ? '+ Tài khoản' : 'Kết nối') + '</button>') + '</div>';
+        var open = k && S.accOpen && S.accOpen[c[0]];
+        return '<div class="card ch"><span class="lg">' + logo(c[0]) + '</span><div><b>' + c[1] + '</b>' + sub + (k ? '<button type="button" class="mini-link" data-acc="' + c[0] + '" aria-expanded="' + !!open + '">' + (open ? 'Đóng ▴' : 'Quản lý, gỡ tài khoản ▾') + '</button>' : '') + '</div>' +
+          (c[2] === 'soon' ? '<span class="pill">Sắp có</span>' : lockAds ? '<a class="btn soft fixw press" href="#thanh-toan">🔒 Gói Pro</a>' : full ? '<span class="pill">Tối đa ' + maxTk + '</span>' : '<button type="button" class="btn ' + (k ? 'soft' : 'outline') + ' fixw" data-connect="' + c[0] + '"' + (k ? ' data-more="1"' : '') + '>' + (k ? '+ Tài khoản' : 'Kết nối') + '</button>') + '</div>' +
+          (open ? accPanel(c[0], c[1]) : '');
       }).join('');
     };
     var lim = F.so_kenh, used = F.da_noi || 0;
@@ -462,6 +464,25 @@
     return bar('Kênh kết nối') + trialBanner() + sum + multiGuide() + '<h2 class="sect">Mạng xã hội</h2><div class="list">' + group('social') + '</div>' + tk + '<h2 class="sect">Email báo cáo<small>Gửi báo cáo hằng ngày cho bạn</small></h2><div class="list">' + group('email') + '</div><h2 class="sect">Nền tảng quảng cáo</h2><div class="list">' + group('ads') + '</div>' +
       (D.kenh && D.kenh.metaads ? '<a class="banner press" href="#quang-cao">' + fi('bars') + '<div><b>Báo cáo quảng cáo</b><small>Giữ mẫu nào, tắt mẫu nào, chiến lược tuần tới</small></div>' + ic('right') + '</a>' : '') +
       '<a class="banner press" href="#ai">' + fi('spark') + '<div><b>Kết nối AI của bạn (MCP)</b><small>Claude, ChatGPT làm nội dung theo thương hiệu và thư viện</small></div>' + ic('right') + '</a>';
+  }
+  // Danh sách tài khoản đã nối của 1 nền tảng + nút Gỡ (/api/social/accounts).
+  function loadAcc(slug) {
+    S.acc = S.acc || {}; S.acc[slug] = 'loading';
+    req('/api/social/accounts?toolkit=' + slug + '&uid=' + encodeURIComponent(uid)).then(function (j) { S.acc[slug] = j.items || []; })
+      .catch(function (e) { S.acc[slug] = { error: e.message }; }).then(function () { if (route() === 'kenh') render(); });
+  }
+  function accPanel(slug, name) {
+    S.acc = S.acc || {};
+    var L = S.acc[slug];
+    if (L === undefined) { loadAcc(slug); L = 'loading'; }
+    var inner = L === 'loading' ? '<div class="acc-row"><span class="spin dark"></span>Đang đọc tài khoản…</div>'
+      : L.error ? '<div class="acc-row err">' + esc(L.error) + '</div>'
+      : !L.length ? '<div class="acc-row">Không còn tài khoản nào.</div>'
+      : L.map(function (a) {
+        return '<div class="acc-row"><div><b>Tài khoản ' + a.so + (a.ten ? ' · ' + esc(a.ten) : '') + '</b><small>' + (a.tao && !isNaN(new Date(a.tao)) ? 'Nối ngày ' + new Date(a.tao).toLocaleDateString('vi-VN') : '') + ((a.fanpage || []).length ? ' · ' + a.fanpage.length + ' Fanpage: ' + esc(a.fanpage.slice(0, 4).join(', ')) + (a.fanpage.length > 4 ? '…' : '') : '') + '</small></div>' +
+          '<button type="button" class="btn ghost danger" data-accrm="' + esc(a.id) + '" data-accslug="' + slug + '" data-accname="' + esc(name) + '">Gỡ</button></div>';
+      }).join('');
+    return '<div class="card accs">' + inner + '<p class="hint">Gỡ chỉ ngắt Social AI khỏi tài khoản đó, không xoá gì trên ' + esc(name) + '. Muốn nối lại thì bấm "+ Tài khoản".</p></div>';
   }
   // Hướng dẫn nối nhiều tài khoản cùng nền tảng (nhiều Fanpage từ nhiều Facebook cá nhân). Composio giữ mọi tài khoản đã nối, nối thêm không mất tài khoản cũ.
   function multiGuide() {
@@ -979,7 +1000,7 @@
   app.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('guide')) S.guideOpen = e.target.open; }, true);
   app.addEventListener('click', function (e) {
     var el = e.target.closest('[data-seg],[data-go-lich],[data-go-thu],[data-kenh],[data-cach],[data-page],[data-rm],[data-send],[data-approve],[data-called],[data-connect],[data-use],[data-cycle],[data-plan],[data-card],[data-method],[data-pay],[data-copy],[data-retry],[data-logout],' +
-      '[data-vbsave],[data-vbcut],[data-vbvoices],[data-skippay],[data-start1],[data-recheck],[data-addon],[data-biznew],[data-bizsave],[data-biz],[data-bot],[data-trtype],[data-trsave],[data-trrm],[data-cam],[data-aiwrite],[data-fix],[data-autocolor],[data-expand],[data-rmlib],[data-install-claude],[data-copylink],[data-rftype],[data-addref],[data-rmref],[data-skillopen],[data-skillclose],[data-pick],[data-pickitem],[data-sfrm],[data-saveskill],[data-rmskill],[data-learn],[data-savebrand],[data-adsre],[data-adoff]');
+      '[data-vbsave],[data-vbcut],[data-vbvoices],[data-skippay],[data-start1],[data-recheck],[data-addon],[data-biznew],[data-bizsave],[data-biz],[data-bot],[data-trtype],[data-trsave],[data-trrm],[data-cam],[data-aiwrite],[data-fix],[data-autocolor],[data-expand],[data-rmlib],[data-install-claude],[data-copylink],[data-rftype],[data-addref],[data-rmref],[data-skillopen],[data-skillclose],[data-pick],[data-pickitem],[data-sfrm],[data-saveskill],[data-rmskill],[data-learn],[data-savebrand],[data-adsre],[data-adoff],[data-acc],[data-accrm]');
     if (!el) return;
     var a = function (n) { return el.getAttribute(n); };
     if (extraClick(el, a)) return;
@@ -1171,6 +1192,15 @@
     if (h('data-rmskill')) {
       if (!window.confirm('Xoá skill ' + a('data-rmskill') + '?')) return true;
       post('/api/social/skills', { action: 'xoa', ma: a('data-rmskill') }).then(function () { S.ai.skill = S.ai.skill.filter(function (k) { return k.ma !== a('data-rmskill'); }); toast('Đã xoá skill.'); render(); }).catch(function (x) { toast(x.message); });
+      return true;
+    }
+    if (h('data-acc')) { var sl = a('data-acc'); S.accOpen = S.accOpen || {}; S.accOpen[sl] = !S.accOpen[sl]; if (S.accOpen[sl]) loadAcc(sl); render(); return true; }
+    if (h('data-accrm')) {
+      var slg = a('data-accslug');
+      if (!window.confirm('Gỡ tài khoản này khỏi Social AI?\n\nBài hẹn giờ và chatbot của tài khoản này sẽ dừng. Không xoá gì trên ' + a('data-accname') + '.')) return true;
+      el.disabled = true; el.innerHTML = '<span class="spin dark"></span>';
+      post('/api/social/accounts', { action: 'go', toolkit: slg, id: a('data-accrm') }).then(function () { toast('Đã gỡ tài khoản.'); loadAcc(slg); load(); })
+        .catch(function (x) { el.disabled = false; el.textContent = 'Gỡ'; toast(x.message); });
       return true;
     }
     if (h('data-adsre')) { loadAds(true); render(); return true; }

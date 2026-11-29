@@ -162,4 +162,21 @@ assert.match(ui, /Social AI/);
 assert.match(ui, /CREWZY_DUYET_HANG_LOAT/);
 assert.match(ui, /Đăng ngay/);
 
+// Gỡ tài khoản đã nối: chỉ gỡ được tài khoản của chính khách, Fanpage theo từng tài khoản
+{
+  const { listAccounts, removeAccount } = await import('../src/lib/socialAccounts.js');
+  let accs = [{ id: 'ca_1', createdAt: '2026-11-20T03:00:00Z' }, { id: 'ca_2', createdAt: '2026-11-29T03:00:00Z' }];
+  const deleted = [];
+  const composio = { connectedAccounts: { list: async () => ({ items: accs }), delete: async (id) => { deleted.push(id); accs = accs.filter((a) => a.id !== id); } } };
+  store.set('inbox:acc-1', JSON.stringify({ pages: [{ id: '1', name: 'Trang A', acc: 'ca_1' }, { id: '2', name: 'Trang B', acc: 'ca_2' }] }));
+  const l = await listAccounts(env, 'acc-1', 'facebook', { composio });
+  assert.deepEqual(l.items.map((a) => a.fanpage), [['Trang A'], ['Trang B']]);
+  assert.match((await removeAccount(env, 'acc-1', 'facebook', 'ca_khac', { composio })).error, /không thuộc/);
+  assert.equal(deleted.length, 0);
+  assert.equal((await removeAccount(env, 'acc-1', 'facebook', 'ca_2', { composio })).ok, true);
+  assert.deepEqual(deleted, ['ca_2']);
+  assert.deepEqual(JSON.parse(store.get('inbox:acc-1')).pages, [], 'đọc lại Fanpage sau khi gỡ');
+  assert.match((await listAccounts(env, 'acc-1', '../x', { composio })).error, /không hợp lệ/);
+}
+
 console.log('postnow: OK');

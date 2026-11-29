@@ -253,7 +253,7 @@ render/                   MÁY DỰNG VIDEO (23/11): Worker RIÊNG "crewzy-rende
                           CHỈ TRỢ LÝ CREWZY (23/11 Giang): CREWZY_DUNG_VIDEO + CREWZY_THIET_KE_ANH (POST /image: dựng rồi lấy 1 khung JPG, trừ hạn mức ảnh) nằm trong APP_ONLY_TOOLS;
                           khách nối MCP thì AI của khách dựng bằng SKILL/công cụ của khách (MCP_MEDIA_FREE ưu tiên skill), duyệt + đăng trong chat của khách, Crewzy đăng + chăm sóc khách
 CHẾ ĐỘ SOCIAL (29/11)     /social (public/social.html + assets/social/, CSS riêng; 5 tab + Tạo bài, Thư viện, Tài khoản, Thanh toán; đổi tab bằng #hash). API gộp src/routes/social.js
-                          (/api/social, /post, /approve), dùng lại phiếu bai_dang + approvePosts + Kho + leads. "Đăng ngay" = hen_gio lúc hiện tại để cron nhặt (≤15 phút).
+                          (/api/social, /post, /approve), dùng lại phiếu bai_dang + Kho + leads. "Đăng ngay" từ 29/11 tối: xem dòng (29/11 tối) postNow.
                           Công tắc SOCIAL_MODE all (mặc định từ 29/11 chiều) | admin (chỉ ADMIN_EMAILS) | off; menu cũ KHÔNG link sang. Gói social_starter/pro/business(+_nam) ở src/lib/social.js,
                           không đổi gói Crewzy; ưu đãi 50% 3 đơn tháng Pro/Business (SOCIAL_PROMO=off để tắt). CHƯA làm: trần bài theo tháng, giới hạn kênh đúng theo thẻ gói,
                           MCP riêng Business, thẻ/MoMo, tab quảng cáo. Mở cho khách (SOCIAL_MODE=all) phải xử lý các mục này hoặc sửa chữ trên thẻ gói. Test: socialtest
@@ -294,6 +294,21 @@ CHẾ ĐỘ SOCIAL (29/11)     /social (public/social.html + assets/social/, CSS
                           THƯƠNG HIỆU chỉ cần TÊN (nhập tay, không bắt website); dùng thử 0đ tự bật ngay lần đầu mở (không cần xong Thương hiệu). Mọi bước ép #bat-dau có nút X (sessionStorage social.skipPay) + thẻ "Hoàn tất thiết lập" ở Trang chủ. Sửa tính năng Social → sửa APP_GUIDE (socialHelp.js).
   (29/11 17:1x)           LỖI VĂNG CHỮ Ô NHẬP: render() thay innerHTML nên mọi lần vẽ lại (loadAi/Mem/Vbee, hashchange…) làm ô đang gõ mất focus. Đã sửa: render() nhớ ô (FIELD_ATTRS: data-bf/sf/rf/tr/text/topic/gio/vbf/biznewname) + con trỏ rồi trả lại, draw() là hàm vẽ cũ;
                           load() đã không vẽ đè khi đang gõ. Thêm ô nhập mới → thêm data-attr vào FIELD_ATTRS. Thử Playwright: gõ → hashchange → gõ tiếp, không mất chữ.
+  (29/11 tối)             HẾT VĂNG CHỮ HẲN: trả focus vẫn mất chữ khi bàn phím tiếng Việt đang ghép → render() HOÃN mọi lần vẽ do dữ liệu nền khi đang gõ (typingNow), vẽ khi rời ô; bấm/đổi tab vẫn vẽ ngay.
+                          LINK MCP NGẮN: /api/mcp-link trả /mcp/<mã 10 ký tự> (KV mcps:<mã> → token, mcpLinks.makeShort/resolveShort), ?dai=1 link dài; SOCIAL_MCP_ORIGIN (vd. https://connect.socialai.dev,
+                          Giang chưa mua tên miền) thì link Social dùng tên miền đó; link Social: serverInfo "Social AI". Link cũ vẫn chạy. Khoá localStorage social.aiLink.v2.
+                          QUÉT WEBSITE: webRead.findBrandMedia (logo: img có chữ logo → schema → og:logo → apple-touch-icon → icon; video: og:video, <video>, YouTube/Vimeo/TikTok nhúng) → brandScan.scanBrandMedia
+                          (R2 + Thư viện nguồn web + refs L/T/V lưu thẳng Brain) ở /api/social/learn; trang đo màu logo (canvas) → mục visual (BF thêm 'visual'). Sau learn S.ai.brand.refs = hinh.refs (POST /api/brand ghi đè refs).
+                          BẢNG SOCIAL AI TRONG CHAT: src/lib/socialUi.js ui://social/dang.html (logo, xem trước ảnh/video, xổ Fanpage/kênh, Đăng ngay/Giờ vàng/Chọn giờ). Link Social: _meta.ui trên
+                          CREWZY_XEM_NOI_DUNG + CREWZY_NOP_KET_QUA (nộp xong vẽ luôn bài đó), structuredContent thêm dich (postNow.socialTargets) + thuong_hieu; CREWZY_DUYET_HANG_LOAT (param dich) → postNow.socialApprove.
+                          ĐĂNG NGAY: src/lib/postNow.js — kênh Facebook tách từng Fanpage (inbox.ensurePages, nhiều tài khoản), 1 phiếu/đích (nhom = mã gốc, monthPosts đếm theo nhom), lệch 2 phút (GAP_MS);
+                          Facebook đăng BẰNG CODE (FACEBOOK_CREATE_POST/_PHOTO_POST/_MULTI_PHOTO_POST/_VIDEO_POST), kênh khác vẫn Trợ lý qua evq. Khoá D1 post_claim (tự tạo bảng) chống đăng trùng;
+                          lỗi → phiếu về cho_duyet + ghi_chu, nhả khoá. Cron MỖI PHÚT "* * * * *" (bỏ phút chia hết 15) chỉ đọc KV postsoon. /api/social/post dang_ngay đăng đích đầu ngay trong lượt bấm;
+                          dang_ngay từ chat: kênh không phải Facebook để AI của khách tự đăng (không đặt giờ, ban_tu_dang). Social có chip chọn Fanpage (D.fanpage từ GET /api/social).
+                          EMAIL DASHBOARD: src/lib/digestHtml.js (bảng + style nội dòng, ô số, cột theo giờ, bài có link, khách cần gọi) ← ops.runDigest (digestText trả data); mailOwner(…, {html, prefix '[Social AI]'}).
+                          QUẢNG CÁO: src/lib/socialAds.js + GET/POST /api/social/ads, màn #quang-cao (từ Báo cáo, Kênh): METAADS_GET_AD_ACCOUNTS/GET_INSIGHTS (level ad, dự phòng LIST_ADS từng mẫu),
+                          scoreAds so giá/kết quả với trung vị (giu/giu_xem/doi_mau/cho/tat), AI viết chiến lược, KV adsrep 30 phút; Tắt mẫu = METAADS_SET_AD_OBJECT_STATUS PAUSED (khách bấm + xác nhận).
+                          GỠ TÀI KHOẢN: src/lib/socialAccounts.js + GET/POST /api/social/accounts (list/delete Composio, chỉ id của chính khách, gỡ Facebook xoá pages trong inbox) → Kênh "Quản lý, gỡ tài khoản". Test: postnowtest
 package.json              @composio/core 0.31, @anthropic-ai/sdk, openai; dev: wrangler (npm run dev / npm run deploy)
 ```
 

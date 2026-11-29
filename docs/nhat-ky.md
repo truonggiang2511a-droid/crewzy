@@ -231,3 +231,7 @@ Chuyển từ CLAUDE.md mục 5 ngày 23/11/2026. GHI MỤC MỚI VÀO CUỐI FI
 - 29/11/2026 17:1x (Giang: nhập thương hiệu bị văng chữ, ô không giữ lại; "đưa lên").
   Nguyên nhân: render() thay toàn bộ innerHTML khi trang vẽ lại → ô đang gõ mất focus, chữ gõ tiếp rơi mất. Sửa: render() nhớ ô đang gõ + con trỏ rồi trả lại. Playwright 320/390/1440: bản cũ mất chữ, bản mới giữ đủ.
   CHƯA thử thật: bàn phím điện thoại thật.
+- 29/11/2026 20:xx (Giang: văng chữ vẫn còn; rút gọn link MCP tên Social AI; quét logo/ảnh website; vẽ bảng Social AI trong chat (đặt lịch, video xong); đăng ngay không chờ 15 phút, nhiều Fanpage cách 2 phút; email dashboard khi nối Gmail; báo cáo quảng cáo giữ/tắt + chiến lược. 18:27: chưa mua tên miền, cần link thử ngay; thêm nút gỡ tài khoản đã nối).
+  Đã làm đủ 8 việc (xem CLAUDE.md dòng 29/11 tối), gộp main để Giang thử trên link thật (chưa có tên miền → link MCP ngắn dùng crewzy.truonggiang2511a.workers.dev). Đã thử: npm test (postnowtest mới, gatewaytest link ngắn), Playwright 320/390/1440 (gõ tên khi trang vẽ lại không mất chữ, quét logo, chọn Fanpage, quảng cáo, gỡ tài khoản, bảng chat, email).
+  CHƯA thử thật: Facebook đăng bằng code trên Fanpage thật, cron mỗi phút trên bản thật, bảng Social AI trong Claude thật, email HTML qua Gmail thật, METAADS thật, gỡ tài khoản Composio thật. Khách đang nối Claude phải ngắt/nối lại connector để thấy bảng.
+

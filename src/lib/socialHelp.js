@@ -26,6 +26,7 @@ CÁC MÀN (đưa link dạng #ten để khách bấm):
 - Báo cáo (#bao-cao): bài theo ngày, khách theo nguồn.
 - Thiết lập 3 bước lúc đầu (thương hiệu chỉ cần tên → kênh → thanh toán) bấm X để bỏ qua, Trang chủ có thẻ "Hoàn tất thiết lập".
 - Thương hiệu (#thuong-hieu): tự nhập tay các ô hoặc AI học từ website/Fanpage để điền hồ sơ (dán website thì AI lấy luôn logo, màu chủ đạo của logo, ảnh, video trên web vào Thư viện và Mẫu tham khảo mã L/T/V); Huấn luyện chatbot (dạy câu trả lời, quy tắc, cách xưng hô); nhiều thương hiệu theo gói; Giọng đọc Vbee (dán App ID + Token tạo ở studio.vbee.vn/apps → Tích hợp API → Tạo ứng dụng, chọn hạn Vĩnh viễn; tiền giọng trừ vào tài khoản Vbee của khách) rồi chọn giọng mặc định.
+- Gỡ tài khoản đã nối: #kenh → dòng nền tảng → "Quản lý, gỡ tài khoản" → Gỡ (chỉ ngắt khỏi Social AI, không xoá gì trên Facebook; Fanpage của tài khoản đó dừng đăng và trả lời).
 - Quảng cáo (#quang-cao, gói Pro, nối Meta Ads ở #kenh): chi tiêu, kết quả, giá mỗi kết quả, chấm từng mẫu Giữ/Chạy thêm/Làm mẫu mới/Nên tắt (so với giá trung bình, dưới 1.000 lượt hiển thị chưa kết luận), nút Tắt mẫu này, chiến lược đề xuất.
 - AI của bạn (#ai): nối Claude 1 bấm (Cài đặt Claude) hoặc chép link MCP ngắn của Social AI cho AI khác (trong Claude có bảng Social AI hiện ngay trong chat để xem trước video/ảnh, chọn Fanpage, đặt lịch, đăng ngay); lệnh mẫu P1–P8; mẫu tham khảo mã V/A/L/T; skill mã S. ChatGPT sắp có. Nối xong phải ngắt/nối lại connector nếu app có công cụ mới.
 - Thư viện (#thu-vien): ảnh/video của khách để AI và chatbot dùng.
