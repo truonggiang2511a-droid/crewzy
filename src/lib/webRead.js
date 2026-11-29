@@ -140,7 +140,40 @@ async function readCapped(res) {
   try { return new TextDecoder(cs).decode(all); } catch (e) { return new TextDecoder().decode(all); }
 }
 
-export async function readWebsite(rawUrl) {
+// ĐỌC DỰ PHÒNG (29/11 tối, Giang: "AI không đọc được web"): trang chặn máy đọc, chạy bằng JavaScript hoặc ít chữ → đọc lại qua Jina Reader
+// (r.jina.ai, miễn phí, trình duyệt thật dựng trang rồi trả chữ). Chỉ trang công khai; tắt bằng WEB_FALLBACK=off.
+export async function readViaReader(u, env = {}) {
+  if (String(env.WEB_FALLBACK || '').toLowerCase() === 'off') return null;
+  try {
+    const res = await fetch('https://r.jina.ai/' + u, { headers: { accept: 'application/json', 'x-return-format': 'markdown', ...(env.JINA_API_KEY ? { authorization: 'Bearer ' + env.JINA_API_KEY } : {}) }, signal: AbortSignal.timeout(25000) });
+    if (!res.ok) return null;
+    const j = await res.json().catch(() => null);
+    const d = (j && j.data) || {};
+    const md = String(d.content || '');
+    if (md.length < 80) return null;
+    const anh = [];
+    md.replace(/!\[([^\]]*)\]\((https?:[^)\s]+)\)/g, (_, alt, src) => { if (anh.length < MAX_IMAGES && !/\.(svg|ico)(\?|$)/i.test(src)) anh.push({ url: src, mo_ta: alt.slice(0, 100) || undefined }); return _; });
+    const text = md.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\n{3,}/g, '\n\n').trim();
+    const muc = (md.match(/^#{1,3} .+$/gm) || []).map((x) => x.replace(/^#+\s*/, '').slice(0, 120)).slice(0, 40);
+    return { tieu_de: String(d.title || '').slice(0, 200), mo_ta: String(d.description || '').slice(0, 400), muc, chu: text.slice(0, MAX_TEXT), bi_cat: text.length > MAX_TEXT, lien_ket: [], anh, logo: [], video: [], doc_du_phong: true };
+  } catch (e) { return null; }
+}
+
+export async function readWebsite(rawUrl, opts = {}) {
+  const out = await readDirect(rawUrl);
+  if (!opts.fallback) return out;
+  const thin = out.error ? !/công khai|không hợp lệ|cần đăng nhập|không phải trang web/.test(out.error) : out.data.chu.length < 300;
+  if (!thin) return out;
+  let u; try { u = new URL(String(rawUrl || '').trim().replace(/^(?!https?:\/\/)/i, 'https://')).toString(); } catch (e) { return out; }
+  const alt = await readViaReader(u, opts.env || {});
+  if (!alt) return out;
+  // Giữ logo, ảnh, video của lần đọc thẳng (nếu có), chữ lấy từ bản dựng đầy đủ.
+  const base = out.data || {};
+  return { data: { url: base.url || u, ...alt, anh: (base.anh || []).length ? base.anh : alt.anh, logo: base.logo || [], video: base.video || [],
+    ghi_chu: 'Trang chặn máy đọc hoặc chạy bằng JavaScript nên Social AI đọc lại bằng trình duyệt dựng sẵn.' } };
+}
+
+async function readDirect(rawUrl) {
   let u;
   try { u = new URL(String(rawUrl || '').trim().replace(/^(?!https?:\/\/)/i, 'https://')); } catch (e) { return { error: 'Link không hợp lệ. Gửi dạng https://ten-mien.vn' }; }
   if (!/^https?:$/.test(u.protocol) || blockedHost(u.hostname)) return { error: 'Chỉ đọc được trang web công khai (http/https).' };

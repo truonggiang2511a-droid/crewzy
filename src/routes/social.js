@@ -49,15 +49,15 @@ const LEARN_FIELDS = ['name', 'industry', 'products', 'customers', 'voice', 'dos
 
 // Học thương hiệu: website (đọc trang công khai) + Fanpage (Facebook không cho đọc trang khi chưa đăng nhập → đọc qua Facebook khách đã nối ở Composio).
 async function learnBrand(env, uid, email, body, origin) {
-  let hinh = null;
+  let hinh = null, pageData = null;
   const web = clip(body.web, 300).trim(), fan = clip(body.fanpage, 300).trim();
   if (!web && !fan) return Response.json({ error: 'Dán link website hoặc Fanpage.' }, { status: 400 });
   const texts = [], nguon = [], notes = [];
   if (web) {
-    const page = await readWebsite(/^https?:\/\//i.test(web) ? web : 'https://' + web).catch((e) => ({ error: String(e && e.message || e) }));
+    const page = await readWebsite(/^https?:\/\//i.test(web) ? web : 'https://' + web, { fallback: true, env }).catch((e) => ({ error: String(e && e.message || e) }));
     if (page.error) notes.push('Website: ' + page.error);
     else {
-      const d = page.data; texts.push('WEBSITE ' + d.url + '\n' + [d.tieu_de, d.mo_ta, ...(d.muc || []), d.chu].filter(Boolean).join('\n').slice(0, 7000)); nguon.push('website');
+      const d = page.data; pageData = d; texts.push('WEBSITE ' + d.url + '\n' + [d.tieu_de, d.mo_ta, ...(d.muc || []), d.chu].filter(Boolean).join('\n').slice(0, 7000)); nguon.push('website');
       // Quét luôn logo, ảnh, video trên website → Thư viện + Mẫu tham khảo (L/T/V). Lỗi thì bỏ qua, vẫn học chữ.
       hinh = await scanBrandMedia(env, uid, origin, d).catch((e) => { console.error('brand scan failed', e && e.message); return null; });
     }
@@ -82,7 +82,7 @@ async function learnBrand(env, uid, email, body, origin) {
   const blocked = await gate(env, uid, { email, needCredits: 3 });
   if (blocked) return Response.json({ error: blocked.error }, { status: blocked.status });
   try {
-    const res = await aiText(env, { model: WRITE_MODEL, max_tokens: 1500, provider: socialProvider(env),
+    const res = await aiText(env, { model: WRITE_MODEL, max_tokens: 1500, provider: socialProvider(env), schema: LEARN_SCHEMA,
       system: 'Bạn điền hồ sơ thương hiệu cho doanh nghiệp Việt Nam từ website và các bài Fanpage của họ. Chỉ dùng thông tin có trong nội dung, không bịa giá, số liệu, lời khách. Giọng văn (voice), nên nói (dos), không nên nói (donts) suy ra từ cách họ viết bài: xưng hô, độ dài, emoji, cách mở và kết bài. Mục không có thông tin để chuỗi rỗng. Viết bằng tiếng Việt. Trả về DUY NHẤT một object JSON, không giải thích.',
       messages: [{ role: 'user', content: `Các mục (khoá: ý nghĩa): ${LEARN_FIELDS.map((k) => k + ': ' + BRAND_FIELDS[k]).join('; ')}.\n\n${texts.join('\n\n')}` }],
     });
@@ -90,15 +90,26 @@ async function learnBrand(env, uid, email, body, origin) {
     if (meter) await meter.tokens(res.usage, 'social_hoc_thuong_hieu', WRITE_MODEL).catch(() => {});
     const raw = res.text || '';
     let j = {};
-    try { j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch (e) { return Response.json({ error: 'AI chưa đọc ra thông tin, thử lại hoặc điền tay.' }, { status: 502 }); }
+    try { j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch (e) { j = guessBrand(pageData); notes.push('AI chưa tóm được hết, đã điền phần đọc được từ trang.'); }
     const brand = {};
     for (const k of LEARN_FIELDS) if (typeof j[k] === 'string' && j[k].trim()) brand[k] = j[k].trim().slice(0, 2000);
     const hinhNote = hinh && hinh.so_luu ? `Đã lấy ${hinh.logo ? 'logo, ' : ''}${hinh.anh.length} ảnh${hinh.video.length || hinh.nhung.length ? ', ' + (hinh.video.length + hinh.nhung.length) + ' video' : ''} vào Thư viện và Mẫu tham khảo.` : '';
     return Response.json({ brand, nguon, hinh, ghi_chu: ['AI đã điền sẵn từ ' + nguon.join(' và ') + '.', hinhNote, 'Kiểm tra, sửa cho đúng rồi bấm Lưu.', ...notes].filter(Boolean).join(' ') });
   } catch (e) {
     console.error('social learn failed', e && e.message);
-    return Response.json({ error: 'AI đang bận, thử lại sau ít giây.' }, { status: 502 });
+    // AI lỗi vẫn trả phần đọc được (tên, mô tả, mục) + logo/ảnh đã quét, khách không phải bắt đầu lại.
+    if (pageData) return Response.json({ brand: guessBrand(pageData), nguon, hinh, ghi_chu: 'AI đang bận nên Social AI điền phần đọc được từ website (tên, mô tả, sản phẩm). Kiểm tra, bổ sung rồi bấm Lưu.' });
+    return Response.json({ error: 'AI đang bận, thử lại sau ít giây.', hinh }, { status: 502 });
   }
+}
+// JSON Mode cho Workers AI: các mục hồ sơ là chuỗi.
+const LEARN_SCHEMA = { type: 'object', properties: Object.fromEntries(LEARN_FIELDS.map((k) => [k, { type: 'string' }])), required: ['name'] };
+// Không có AI vẫn điền được: tên (tiêu đề trước dấu | – -), lĩnh vực/sản phẩm từ mô tả + các mục.
+function guessBrand(d) {
+  if (!d) return {};
+  const name = String(d.tieu_de || '').split(/\s[|–—-]\s/)[0].trim();
+  const products = [d.mo_ta, (d.muc || []).slice(0, 8).join(' · ')].filter(Boolean).join('\n');
+  return { ...(name ? { name } : {}), ...(products ? { products: products.slice(0, 2000) } : {}) };
 }
 const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
 // Tính năng theo gói cho giao diện (khoá nút, hiện số đã dùng). undefined (gói Crewzy, admin) = mở.

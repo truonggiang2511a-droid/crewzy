@@ -18,13 +18,16 @@ function cfText(out) {
   return (c && c.message && c.message.content) || (c && c.text) || '';
 }
 
-async function viaCloudflare(env, { system, messages, max_tokens }) {
+// schema: JSON Schema → JSON Mode của Workers AI (llama-3.3-70b hỗ trợ, docs developers.cloudflare.com/workers-ai/features/json-mode 29/11). Model không đáp được
+// thì thử lại không schema (lỗi "JSON Mode couldn't be met").
+async function viaCloudflare(env, { system, messages, max_tokens, schema }) {
   if (!env.AI) throw new Error('Máy chủ chưa có Workers AI.');
   const list = env.CF_TEXT_MODEL ? [env.CF_TEXT_MODEL, ...CF_MODELS] : CF_MODELS;
+  const tries = schema ? [[list[0], true], ...list.map((m) => [m, false])] : list.map((m) => [m, false]);
   let last;
-  for (const model of list) {
+  for (const [model, json] of tries) {
     try {
-      const out = await env.AI.run(model, { messages: [{ role: 'system', content: system }, ...messages], max_tokens });
+      const out = await env.AI.run(model, { messages: [{ role: 'system', content: system }, ...messages], max_tokens, ...(json ? { response_format: { type: 'json_schema', json_schema: schema } } : {}) });
       const text = cfText(out).trim();
       if (text) return { text, via: 'cloudflare', model };
     } catch (e) { last = e; console.error('workers ai failed', model, e && e.message); }
@@ -33,7 +36,7 @@ async function viaCloudflare(env, { system, messages, max_tokens }) {
 }
 
 // messages: [{role:'user'|'assistant', content:string}] · trả {text, via, model, usage?}
-export async function aiText(env, { system, messages, max_tokens = 800, model = 'claude-haiku-5-5', key, provider }) {
+export async function aiText(env, { system, messages, max_tokens = 800, model = 'claude-haiku-5-5', key, provider, schema }) {
   const k = key || env.ANTHROPIC_API_KEY;
   if (useClaude(env, k, provider)) {
     try {
@@ -45,5 +48,5 @@ export async function aiText(env, { system, messages, max_tokens = 800, model = 
       if (!env.AI) throw e;
     }
   }
-  return viaCloudflare(env, { system, messages, max_tokens });
+  return viaCloudflare(env, { system, messages, max_tokens, schema });
 }

@@ -82,7 +82,7 @@ async function sepayWebhook(req, env) {
 
 // ---------- Brain từ website ----------
 async function brandFromWeb(env, url) {
-  const page = await readWebsite(url);
+  const page = await readWebsite(url, { fallback: true, env });
   if (page.error) return { error: page.error };
   const d = page.data;
   const text = [d.tieu_de, d.mo_ta, ...(d.muc || []), d.chu].filter(Boolean).join('\n').slice(0, 9000);

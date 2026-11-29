@@ -235,4 +235,19 @@ assert.match(ui, /Đăng ngay/);
   assert.equal(J.filter((x) => x.trang_thai === 'da_dang').length, 1);
 }
 
+// Đọc web dự phòng: trang chạy bằng JavaScript (ít chữ) → đọc lại qua Jina Reader
+{
+  const { readWebsite } = await import('../src/lib/webRead.js');
+  const old = globalThis.fetch;
+  globalThis.fetch = async (u) => (String(u).startsWith('https://r.jina.ai/')
+    ? Response.json({ data: { title: 'Shop Hoa Lan', description: 'Hoa lan', content: '# Shop Hoa Lan\n\n' + 'Chuyên hoa lan hồ điệp giao tận nơi. '.repeat(12) + '\n![Lan](https://shop.vn/lan.jpg)' } })
+    : new Response('<html><body><div id=app></div></body></html>', { headers: { 'content-type': 'text/html' } }));
+  const r = await readWebsite('https://shop.vn', { fallback: true, env: {} });
+  assert.equal(r.data.tieu_de, 'Shop Hoa Lan');
+  assert.ok(r.data.chu.length > 300, 'đọc được chữ của trang JavaScript');
+  assert.equal(r.data.anh[0].url, 'https://shop.vn/lan.jpg');
+  assert.equal((await readWebsite('https://shop.vn', { fallback: true, env: { WEB_FALLBACK: 'off' } })).data.chu.length, 0, 'tắt được');
+  globalThis.fetch = old;
+}
+
 console.log('postnow: OK');
