@@ -7,6 +7,8 @@
 import { Composio } from '@composio/core';
 import { getApiKey, userIdFor, kvGetJson } from './common.js';
 import { getBrand, brandText } from './brand.js';
+import { listAccounts } from './socialAccounts.js';
+import { listAccountIds } from './notify.js';
 
 export const ownerOf = (uid) => String(uid || '').replace(/-b\d+$/, '');
 const bizNo = (uid) => { const m = /-b(\d+)$/.exec(String(uid || '')); return m ? Number(m[1]) : 0; };
@@ -77,21 +79,78 @@ export async function brandTool(env, linkUid, k, args = {}, origin = '') {
   }) };
 }
 
+// CHỌN TÀI KHOẢN KHI THƯƠNG HIỆU NỐI NHIỀU TÀI KHOẢN (29/11/2026 tối, Giang: Crewzy nối 2 Instagram nhưng AI chỉ đăng được 1).
+// Trước đây tools.execute không gửi connectedAccountId → Composio luôn dùng tài khoản mặc định, trường "account" của AI bị bỏ qua.
+// Nay: "account" = mã tài khoản (ca_...), số thứ tự (1, 2) hoặc tên kênh (@username, tên Fanpage) → đổi ra connectedAccountId của ĐÚNG thương hiệu.
+// Không khớp tài khoản nào → báo lỗi kèm danh sách, KHÔNG chạy bằng tài khoản mặc định (tránh đăng nhầm kênh).
+export const toolkitOf = (slug) => String(slug || '').split('_')[0].toLowerCase();
+const plain = (t) => norm(String(t || '').replace(/^@/, ''));
+
+export function pickAccount(items, want) {
+  const w = String(want || '').trim();
+  if (!w) return null;
+  if (/^\d{1,2}$/.test(w)) return items.find((a) => a.so === Number(w)) || null;
+  return items.find((a) => a.id === w) || items.find((a) => a.ten && plain(a.ten) === plain(w)) || null;
+}
+
+// Danh sách tài khoản đã nối của thương hiệu (cho COMPOSIO_MANAGE_CONNECTIONS action "list" khi đang làm thương hiệu phụ).
+export async function listConnectionsAs(env, uid, args = {}, deps = {}) {
+  const list = deps.listAccounts || listAccounts;
+  const items = Array.isArray(args.toolkits) ? args.toolkits.slice(0, 10) : [];
+  if (!items.length) return { error: 'Thiếu toolkits.' };
+  if (items.some((t) => t && t.action && t.action !== 'list')) return null; // thêm/gỡ/đổi tên: khách tự làm ở trang Kết nối
+  const out = {};
+  for (const t of items) {
+    const tk = String((t && t.name) || '').toLowerCase();
+    const r = await list(env, uid, tk).catch((e) => ({ error: String((e && e.message) || e).slice(0, 200) }));
+    out[tk] = r.error ? { loi: r.error } : (r.items || []).map((a) => ({ account: a.id, so: a.so, ten: a.ten || '', trang_thai: 'ACTIVE' }));
+  }
+  return { data: { tai_khoan: out, cach_chon: 'Chạy công cụ bằng tài khoản nào thì ghi trường "account" (mã account, số thứ tự hoặc @tên) trong COMPOSIO_MULTI_EXECUTE_TOOL. Bỏ trống = tài khoản mặc định (số 1).' } };
+}
+
 // Chạy COMPOSIO_MULTI_EXECUTE_TOOL bằng tài khoản của thương hiệu đang chọn.
-export async function multiExecuteAs(env, uid, args = {}, run) {
+export async function multiExecuteAs(env, uid, args = {}, run, deps = {}) {
   const tools = Array.isArray(args.tools) ? args.tools.slice(0, 20) : [];
   if (!tools.length) return { error: 'Thiếu danh sách tools.' };
-  const exec = run || (async (slug, a) => new Composio({ apiKey: getApiKey(env) }).tools.execute(slug, { userId: userIdFor(uid), dangerouslySkipVersionCheck: true, arguments: a }));
+  const exec = run || (async (slug, a, acc) => new Composio({ apiKey: getApiKey(env) }).tools.execute(slug, { userId: userIdFor(uid), dangerouslySkipVersionCheck: true, arguments: a, ...(acc ? { connectedAccountId: acc } : {}) }));
+  const list = deps.listAccounts || listAccounts;
+  const cache = {};
+  const accountsOf = async (tk) => (cache[tk] = cache[tk] || list(env, uid, tk).then((r) => (r && r.items) || []).catch(() => []));
   const results = [];
+  const many = new Set();
+  const counted = new Set();
   for (const t of tools) {
     const slug = t && (t.tool_slug || t.slug || t.name);
     if (!slug) { results.push({ successful: false, error: 'Thiếu tool_slug' }); continue; }
+    let acc = '';
+    let used = '';
+    const want = t && t.account;
+    if (want) {
+      const items = await accountsOf(toolkitOf(slug));
+      const hit = pickAccount(items, want);
+      if (!hit) {
+        const ds = items.map((a) => `${a.so}. ${a.ten || a.id} (account: ${a.id})`).join('; ') || 'chưa nối tài khoản nào';
+        results.push({ tool_slug: slug, successful: false, data: null, error: `Không tìm thấy tài khoản "${want}" của ${toolkitOf(slug)} trong thương hiệu này. Có: ${ds}.` });
+        continue;
+      }
+      acc = hit.id;
+      used = hit.ten || hit.id;
+    } else {
+      // Chỉ đếm số tài khoản (1 lượt list, không hỏi tên) để nhắc AI khi nền tảng có nhiều tài khoản.
+      const tk = toolkitOf(slug);
+      if (!(tk in cache) && !counted.has(tk)) {
+        counted.add(tk);
+        const ids = await (deps.listAccountIds || listAccountIds)(env, uid, tk).catch(() => []);
+        if (ids.length > 1) many.add(tk);
+      }
+    }
     try {
-      const r = await exec(slug, (t && t.arguments) || {});
-      results.push({ tool_slug: slug, successful: !(r && r.successful === false), data: r && r.data, error: (r && r.error) || null });
+      const r = await exec(slug, (t && t.arguments) || {}, acc);
+      results.push({ tool_slug: slug, successful: !(r && r.successful === false), data: r && r.data, error: (r && r.error) || null, ...(used ? { tai_khoan: used } : {}) });
     } catch (e) {
-      results.push({ tool_slug: slug, successful: false, error: String((e && e.message) || e).slice(0, 300) });
+      results.push({ tool_slug: slug, successful: false, error: String((e && e.message) || e).slice(0, 300), ...(used ? { tai_khoan: used } : {}) });
     }
   }
-  return { data: { results, ghi_chu: 'Chạy bằng tài khoản của thương hiệu đang chọn trong Crewzy.' } };
+  const note = many.size ? ` ${[...many].join(', ')} có nhiều tài khoản: lệnh không ghi "account" đã chạy bằng tài khoản mặc định. Xem danh sách bằng COMPOSIO_MANAGE_CONNECTIONS action "list".` : '';
+  return { data: { results, ghi_chu: 'Chạy bằng tài khoản của thương hiệu đang chọn trong Crewzy.' + note } };
 }

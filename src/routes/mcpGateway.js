@@ -24,7 +24,7 @@ import { postQuota, mediaQuota, planNote } from '../lib/quota.js';
 import { memBlock, MEM_RULE } from '../lib/memory.js';
 import { loadExternalTools, callExternalTool, EXTERNAL_TOOL_RE, listServers } from '../lib/mcpServers.js';
 import { collectMedia } from '../lib/media.js';
-import { BRAND_TOOL, brandTool, activeUid, listBrands, ownerOf, multiExecuteAs } from '../lib/mcpBrand.js';
+import { BRAND_TOOL, brandTool, activeUid, listBrands, ownerOf, multiExecuteAs, listConnectionsAs } from '../lib/mcpBrand.js';
 
 const plain = (status, text) => new Response(text, { status, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 
@@ -278,6 +278,8 @@ export default async (request, env, ctx) => {
     const reply = (out) => Response.json({ jsonrpc: '2.0', id: rpc.id, result: { content: [{ type: 'text', text: out.error ? 'Lỗi: ' + out.error : JSON.stringify(out.data) }], isError: !!out.error } }, sid);
     if (rpc.params.name === 'COMPOSIO_MULTI_EXECUTE_TOOL') return reply(await multiExecuteAs(env, uid, rpc.params.arguments || {}));
     if (rpc.params.name === 'COMPOSIO_MANAGE_CONNECTIONS') {
+      const listed = await listConnectionsAs(env, uid, rpc.params.arguments || {});
+      if (listed) return reply(listed);
       return reply({ error: `Đang làm cho thương hiệu khác thương hiệu chính: nối app cho thương hiệu này tại ${reqUrl.origin}/ket-noi.html (chọn đúng thương hiệu ở ô chọn doanh nghiệp trước). Gửi khách link này.` });
     }
   }
