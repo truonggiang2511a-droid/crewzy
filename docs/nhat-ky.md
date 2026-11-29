@@ -228,3 +228,6 @@ Chuyển từ CLAUDE.md mục 5 ngày 23/11/2026. GHI MỤC MỚI VÀO CUỐI FI
 - 29/11/2026 17:0x (Giang: nhập thương hiệu thủ công, dùng AI Cloudflare chạy thử, cho khách bấm X thoát ép 3 bước; "đưa lên").
   Đã làm thương hiệu chỉ cần tên, dùng thử tự bật ngay, X mọi bước + thẻ Hoàn tất thiết lập, src/lib/llm.js (Workers AI mặc định, SOCIAL_AI=claude, Claude lỗi rơi về Workers AI). Đã thử: npm test, Playwright 320/390/1440.
   CHƯA thử thật: Workers AI trả lời thật (không chạy cục bộ), nối Facebook thứ 2, khoá Vbee thật, đơn Pro 399.000đ. Biến SOCIAL_MODE đặt tay trên dashboard có thể đè mặc định trong code.
+- 29/11/2026 17:1x (Giang: nhập thương hiệu bị văng chữ, ô không giữ lại; "đưa lên").
+  Nguyên nhân: render() thay toàn bộ innerHTML khi trang vẽ lại → ô đang gõ mất focus, chữ gõ tiếp rơi mất. Sửa: render() nhớ ô đang gõ + con trỏ rồi trả lại. Playwright 320/390/1440: bản cũ mất chữ, bản mới giữ đủ.
+  CHƯA thử thật: bàn phím điện thoại thật.

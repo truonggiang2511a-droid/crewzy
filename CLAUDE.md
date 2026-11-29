@@ -292,6 +292,8 @@ CHẾ ĐỘ SOCIAL (29/11)     /social (public/social.html + assets/social/, CSS
   (29/11 17:0x)           AI TẠM CHẠY WORKERS AI: src/lib/llm.js (aiText, aiReady, socialProvider) — Social (viết bài, học website/Fanpage, Ong Vàng) mặc định gọi Cloudflare Workers AI
                           (llama-3.3-70b-instruct-fp8-fast → dự phòng glm-4.7-flash, CF_TEXT_MODEL đổi model); SOCIAL_AI=claude chuyển về Claude; Claude lỗi tự rơi về Workers AI. Workers AI KHÔNG chạy cục bộ → chỉ thử thật được trên bản live.
                           THƯƠNG HIỆU chỉ cần TÊN (nhập tay, không bắt website); dùng thử 0đ tự bật ngay lần đầu mở (không cần xong Thương hiệu). Mọi bước ép #bat-dau có nút X (sessionStorage social.skipPay) + thẻ "Hoàn tất thiết lập" ở Trang chủ. Sửa tính năng Social → sửa APP_GUIDE (socialHelp.js).
+  (29/11 17:1x)           LỖI VĂNG CHỮ Ô NHẬP: render() thay innerHTML nên mọi lần vẽ lại (loadAi/Mem/Vbee, hashchange…) làm ô đang gõ mất focus. Đã sửa: render() nhớ ô (FIELD_ATTRS: data-bf/sf/rf/tr/text/topic/gio/vbf/biznewname) + con trỏ rồi trả lại, draw() là hàm vẽ cũ;
+                          load() đã không vẽ đè khi đang gõ. Thêm ô nhập mới → thêm data-attr vào FIELD_ATTRS. Thử Playwright: gõ → hashchange → gõ tiếp, không mất chữ.
 package.json              @composio/core 0.31, @anthropic-ai/sdk, openai; dev: wrangler (npm run dev / npm run deploy)
 ```
 

@@ -818,7 +818,24 @@
 
   var SKELETON = '<div class="skel" style="height:52px;border-radius:16px"></div><div class="skel" style="height:220px"></div><div class="skel" style="height:190px"></div><div class="grid2"><div class="skel" style="height:104px"></div><div class="skel" style="height:104px"></div></div>';
   var VIEWS = { '': vHome, lich: vLich, tao: vTao, 'hop-thu': vThu, kenh: vKenh, 'bao-cao': vBaoCao, 'thu-vien': vThuVien, 'tai-khoan': vTaiKhoan, 'thanh-toan': vPay, ai: vAI, 'thuong-hieu': vBrand, 'bat-dau': vStart };
+  // Giữ ô đang gõ khi trang vẽ lại (tải xong danh sách, dữ liệu nền…): nhớ ô, vị trí con trỏ, rồi trả lại.
+  var FIELD_ATTRS = ['data-bf', 'data-sf', 'data-rf', 'data-tr', 'data-biznewname', 'data-vbf', 'data-text', 'data-topic', 'data-gio'];
   function render() {
+    var ae = document.activeElement, keep = null;
+    if (ae && app.contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) {
+      var an = FIELD_ATTRS.filter(function (n) { return ae.hasAttribute(n); })[0];
+      if (an) keep = { sel: '[' + an + '="' + ae.getAttribute(an) + '"]', a: ae.selectionStart, b: ae.selectionEnd, v: ae.value };
+    }
+    draw();
+    if (keep) {
+      var el = app.querySelector(keep.sel);
+      if (el) {
+        if (el.value !== keep.v) el.value = keep.v;
+        try { el.focus({ preventScroll: true }); if (keep.a !== null) el.setSelectionRange(keep.a, keep.b); } catch (x) { /* ô không hỗ trợ con trỏ */ }
+      }
+    }
+  }
+  function draw() {
     var r = route(), keepY = r === lastRoute ? window.scrollY : 0;
     var strip = app.querySelector('.plans'), keepX = strip && r === lastRoute ? strip.scrollLeft : null;
     drawTabs();
