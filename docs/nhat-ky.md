@@ -243,3 +243,5 @@ Chuyển từ CLAUDE.md mục 5 ngày 23/11/2026. GHI MỤC MỚI VÀO CUỐI FI
 - 29/11/2026 20:05 (Giang: Thương hiệu bấm + không thêm được, bị nhảy; admin cho thêm thoải mái). Nguyên nhân: getFeatures chỉ nhận admin khi có dòng tài khoản D1 → admin chưa có dòng rơi về gói rỗng (1 thương hiệu) → /api/doanh-nghiep trả nang_goi → trang nhảy sang Thanh toán.
   Sửa: getFeatures nhận admin theo email phiên; business.js admin tối đa 40 thương hiệu, hiện "Admin tạo không giới hạn". CHƯA thử thật trên tài khoản admin.
 
+
+- 29/11 20:51 — Giang: "AI không đọc được web". Đọc dự phòng qua Jina Reader cho trang chặn máy/JavaScript, JSON Mode Workers AI cho bước học thương hiệu, AI lỗi vẫn điền phần đọc được. Đã thử: npm test, gọi Jina thật. CHƯA thử: JSON Mode trên bản live.
