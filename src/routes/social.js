@@ -17,7 +17,7 @@ import { socialAllowed, socialPlanList, promoLeft, PROMO } from '../lib/social.j
 import { listSkills, saveSkill, removeSkill, PROMPTS } from '../lib/skills.js';
 import { getBrand as loadBrand, brandText, BRAND_FIELDS } from '../lib/brand.js';
 import { appAnthropic } from '../lib/ai.js';
-import { makeMeter } from '../lib/billing.js';
+import { makeMeter, getFeatures } from '../lib/billing.js';
 import { readWebsite } from '../lib/webRead.js';
 import { runTool } from '../lib/notify.js';
 import { listOf } from '../lib/inbox.js';
@@ -25,6 +25,17 @@ import { getBot, setBot } from '../lib/socialBot.js';
 
 const noStore = { 'cache-control': 'no-store' };
 const WRITE_MODEL = 'claude-haiku-5-5';
+// Bài đã duyệt/đăng trong tháng (giờ Việt Nam) — đếm cho trần bài theo gói (nháp không tính).
+function monthPosts(jobs, now = Date.now()) {
+  const m = new Date(now + 7 * 3600e3).toISOString().slice(0, 7);
+  return jobs.filter((j) => j.loai === 'bai_dang' && ['da_duyet', 'dang_lam', 'da_dang', 'xong'].includes(j.trang_thai) && new Date(Date.parse(j.tao_luc || j.cap_nhat || 0) + 7 * 3600e3).toISOString().slice(0, 7) === m).length;
+}
+// Ba bước bắt buộc khi vào Social: thương hiệu (tên + sản phẩm) → kênh mạng xã hội → thanh toán (bỏ qua được).
+const SOCIAL_CH = ['facebook', 'instagram', 'youtube', 'linkedin', 'pinterest', 'upload_post', 'tiktok', 'threads'];
+function onboardOf(brand, apps, acc, admin) {
+  const b = brand || {};
+  return { thuong_hieu: !!(String(b.name || '').trim() && String(b.products || '').trim()), kenh: apps === null ? true : SOCIAL_CH.some((k) => apps && apps[k]), da_tra: !!admin || !!(acc && acc.con_han) };
+}
 const LEARN_FIELDS = ['name', 'industry', 'products', 'customers', 'voice', 'dos', 'donts', 'offers', 'faq', 'hashtags'];
 
 // Học thương hiệu: website (đọc trang công khai) + Fanpage (Facebook không cho đọc trang khi chưa đăng nhập → đọc qua Facebook khách đã nối ở Composio).
@@ -76,6 +87,9 @@ async function learnBrand(env, uid, email, body) {
   }
 }
 const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
+// Tính năng theo gói cho giao diện (khoá nút, hiện số đã dùng). undefined (gói Crewzy, admin) = mở.
+const featView = (f, used) => ({ ai_viet: !f || f.ai_viet !== false, mcp: !f || f.mcp_social !== false, quang_cao: !f || f.quang_cao !== false,
+  so_kenh: (f && f.so_kenh) || 0, bai_thang: (f && f.bai_thang) || 0, da_dang_thang: used, thuong_hieu: (f && f.doanh_nghiep) || 1 });
 const brief = (j) => {
   const r = j.ket_qua || {};
   return { id: j.id, tieu_de: j.tieu_de, loai: j.loai, trang_thai: j.trang_thai, gio_dang: j.gio_dang || '', xep_dang: !!j.xep_dang, cap_nhat: j.cap_nhat,
@@ -119,6 +133,11 @@ export default async (req, env) => {
     if (cach !== 'nhap') {
       const blocked = await gate(env, uid, { email });
       if (blocked) return Response.json({ error: blocked.error }, { status: blocked.status });
+      const featP = await getFeatures(env, who.owner || uid, email).catch(() => null);
+      if (featP && featP.bai_thang) {
+        const used = monthPosts(await listJobs(env, uid));
+        if (used >= featP.bai_thang) return Response.json({ error: `Đã đăng ${used}/${featP.bai_thang} bài tháng này theo gói. Nâng gói để đăng thêm.`, nang_goi: true }, { status: 402 });
+      }
     }
     const title = clip(text.split('\n')[0], 80) || 'Bài đăng mới';
     const [job] = await createJobs(env, uid, [{ tieu_de: title, yeu_cau: 'Bài do chủ tự soạn ở chế độ Social.', nguon: 'social' }]);
@@ -145,6 +164,8 @@ export default async (req, env) => {
     if (!env.ANTHROPIC_API_KEY) return Response.json({ error: 'Máy chủ chưa có khoá ANTHROPIC_API_KEY nên AI chưa viết được.' }, { status: 503 });
     const blocked = await gate(env, uid, { email, needCredits: 2 });
     if (blocked) return Response.json({ error: blocked.error }, { status: blocked.status });
+    const featW = await getFeatures(env, who.owner || uid, email).catch(() => null);
+    if (featW && featW.ai_viet === false) return Response.json({ error: 'Gói Starter có chatbot trả lời bình luận, chưa có AI viết bài. Nâng lên gói Pro để AI viết bài cho bạn.', nang_goi: true }, { status: 402 });
     const brand = await loadBrand(env, uid).catch(() => null);
     const bt = brandText(brand);
     const kenh = (Array.isArray(body.kenh) ? body.kenh : []).map((x) => clip(x, 40)).filter(Boolean).slice(0, 8);
@@ -182,9 +203,9 @@ export default async (req, env) => {
   }
 
   const owner = who.owner || uid;
-  const [jobs, leads, apps, brand, acc, left, bot] = await Promise.all([
+  const [jobs, leads, apps, brand, acc, left, bot, feat] = await Promise.all([
     listJobs(env, uid), listLeads(env, uid), connectedApps(env, uid).catch(() => null), getBrand(env, uid).catch(() => null),
-    env.DB ? getAccount(env, owner).catch(() => null) : null, promoLeft(env, owner).catch(() => 0), getBot(env, uid),
+    env.DB ? getAccount(env, owner).catch(() => null) : null, promoLeft(env, owner).catch(() => 0), getBot(env, uid), getFeatures(env, owner, email).catch(() => null),
   ]);
   const posts = jobs.filter((j) => j.loai === 'bai_dang').slice(0, 60);
   const care = jobs.filter((j) => j.loai === 'cham_soc').slice(0, 30);
@@ -204,6 +225,8 @@ export default async (req, env) => {
       khach_tiem_nang: leads.filter((l) => !['da_chot', 'huy'].includes(l.trang_thai)).length,
       ...leadStats(leads),
     },
-    goi: { ds: socialPlanList(), uu_dai: left > 0 ? { ...PROMO, con: left } : null, tai_khoan: acc ? publicAccount(env, acc) : null, bat: billingOn(env), admin: isAdminEmail(env, email) },
+    goi: { ds: socialPlanList(), uu_dai: left > 0 ? { ...PROMO, con: left } : null, tai_khoan: acc ? publicAccount(env, acc) : null, bat: billingOn(env), admin: isAdminEmail(env, email),
+      tinh_nang: featView(feat, monthPosts(jobs)), them_thuong_hieu: 100000 },
+    bat_dau: onboardOf(brand, apps, acc ? publicAccount(env, acc) : null, isAdminEmail(env, email) || !billingOn(env)),
   }, { headers: noStore });
 };

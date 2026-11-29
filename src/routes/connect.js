@@ -32,6 +32,15 @@ export default async (req, env) => {
     if ((existing.items || []).length >= maxAcc) {
       return Response.json({ error: `Gói hiện tại cho tối đa ${maxAcc} tài khoản mỗi nền tảng. Nâng gói ở trang Gói và credit để nối thêm.` }, { status: 400 });
     }
+    // Gói Social (29/11): Starter không nối quảng cáo, tối đa so_kenh nền tảng mạng xã hội.
+    if (feat && feat.quang_cao === false && ['metaads', 'googleads', 'tiktok_ads', 'linkedin_ads'].includes(toolkit)) {
+      return Response.json({ error: 'Gói Starter chưa có kết nối quảng cáo. Nâng lên gói Pro để chạy quảng cáo.', nang_goi: true }, { status: 402 });
+    }
+    if (feat && feat.so_kenh && SOCIAL_APPS.includes(toolkit) && !(existing.items || []).length) {
+      const have = await connectedApps(env, uid).catch(() => ({}));
+      const n = Object.keys(have || {}).filter((k) => SOCIAL_APPS.includes(k) && have[k] > 0).length;
+      if (n >= feat.so_kenh) return Response.json({ error: `Gói hiện tại cho tối đa ${feat.so_kenh} kênh mạng xã hội. Nâng lên gói Pro để kết nối không giới hạn.`, nang_goi: true }, { status: 402 });
+    }
     if (feat && feat.kenh_moi_dn && SOCIAL_APPS.includes(toolkit)) {
       const have = await connectedApps(env, uid).catch(() => ({}));
       const kenh = Object.entries(have || {}).filter(([k, n]) => SOCIAL_APPS.includes(k) && n > 0).reduce((t, [, n]) => t + n, 0);

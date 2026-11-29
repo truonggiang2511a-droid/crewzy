@@ -28,8 +28,8 @@ export default async (req, env) => {
   if (req.method !== 'POST') return json({ error: 'Không hỗ trợ.' }, 405);
 
   if (body.action === 'tao') {
-    if (max <= 1) return json({ error: upgradeHint('doanh_nghiep') }, 402);
-    if (data.items.length + 1 >= max) return json({ error: `Gói hiện tại có ${max} thương hiệu. Mua thêm thương hiệu (100.000đ/tháng/thương hiệu) ở trang Gói và credit.` }, 400);
+    if (max <= 1) return json({ error: body.app === 'social' ? 'Gói hiện tại có 1 thương hiệu. Mua thêm thương hiệu (100.000đ/tháng) hoặc nâng lên gói Pro (5 thương hiệu) ở mục Thanh toán.' : upgradeHint('doanh_nghiep'), nang_goi: true }, 402);
+    if (data.items.length + 1 >= max) return json({ error: `Gói hiện tại có ${max} thương hiệu. Mua thêm thương hiệu (100.000đ/tháng/thương hiệu) hoặc nâng gói ở mục Thanh toán.`, nang_goi: true }, 400);
     const ten = clean(body.ten);
     if (!ten) return json({ error: 'Nhập tên doanh nghiệp/thương hiệu.' }, 400);
     const used = new Set(data.items.map((b) => b.n));

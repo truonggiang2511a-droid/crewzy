@@ -47,9 +47,13 @@ const NO_FEATURES = { ...PLAN_FEATURES.thang, tro_ly: false, kho_gb: 0.2, bai_ng
 // Gói chế độ Social (src/lib/social.js). Hạn mức đang chặn thật: kho, bài/ngày/tài khoản, số tài khoản. Trần bài theo THÁNG chưa chặn.
 const SOCIAL_BASE = { ...PLAN_FEATURES.sau_thang, video: false, video_thang: 0, thang: 1 };
 for (const [id, f] of Object.entries({
-  social_starter: { ...PLAN_FEATURES.thang, tai_khoan: 1, fanpage: 3, fanpage_max: 3, bai_ngay: 2, anh_thang: 30, kho_gb: 2 },
-  social_pro: { ...SOCIAL_BASE, tai_khoan: 5, fanpage: 10, fanpage_max: 10, bai_ngay: 3, anh_thang: 60, kho_gb: 10 },
-  social_business: { ...SOCIAL_BASE, ai: 'manh', opus: true, tai_khoan: 10, fanpage: 20, fanpage_max: 20, bai_ngay: 10, anh_thang: 120, lich: 20, kho_gb: 30 },
+  // so_kenh: số nền tảng mạng xã hội được nối · bai_thang: bài/tháng (0 = không giới hạn) · ai_viet / mcp_social / quang_cao: false = khoá trong Social.
+  social_starter: { ...PLAN_FEATURES.thang, tai_khoan: 1, fanpage: 5, fanpage_max: 5, bai_ngay: 3, anh_thang: 30, kho_gb: 2,
+    so_kenh: 5, bai_thang: 60, ai_viet: false, mcp_social: false, quang_cao: false, doanh_nghiep: 1, doanh_nghiep_max: 5 },
+  social_pro: { ...SOCIAL_BASE, tai_khoan: 5, fanpage: 10, fanpage_max: 10, bai_ngay: 5, anh_thang: 60, kho_gb: 10,
+    so_kenh: 0, bai_thang: 300, ai_viet: true, mcp_social: true, quang_cao: true, doanh_nghiep: 5, doanh_nghiep_max: 5 },
+  social_business: { ...SOCIAL_BASE, ai: 'manh', opus: true, tai_khoan: 10, fanpage: 20, fanpage_max: 20, bai_ngay: 10, anh_thang: 120, lich: 20, kho_gb: 30,
+    so_kenh: 0, bai_thang: 0, ai_viet: true, mcp_social: true, quang_cao: true, doanh_nghiep: 10, doanh_nghiep_max: 10 },
 })) { PLAN_FEATURES[id] = f; PLAN_FEATURES[id + '_nam'] = { ...f, thang: 12 }; }
 const PLAN_ORDER = ['thang', 'sau_thang', 'mot_nam', 'agency'];
 // Tên gói thấp nhất có tính năng (để báo khách nâng gói).

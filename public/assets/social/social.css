@@ -471,3 +471,106 @@ label.iconbtn{cursor:pointer}
 .mem-row{display:flex;gap:8px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
 .mem-row p{flex:1;font-size:13px;color:var(--ink2);overflow-wrap:anywhere}
 .mem-row .pill{flex:none;margin-top:1px}
+
+/* ---------- 29/11 chiều: hiệu ứng động toàn app + nút cố định, không xê dịch ---------- */
+/* Tên lửa bay nhẹ, lửa phụt, mây trôi; vương miện lấp lánh; nút camera toả sáng */
+.rocket .rk-fly{animation:rkFloat 3.4s ease-in-out infinite}
+.rocket .rk-fire{transform-box:fill-box;transform-origin:50% 0;animation:rkFire .32s ease-in-out infinite alternate}
+.rocket .rk-cloud{animation:rkCloud 6s ease-in-out infinite}
+@keyframes rkFloat{0%,100%{transform:translate(0,0)}50%{transform:translate(2px,-5px)}}
+@keyframes rkFire{from{transform:scaleY(.86);opacity:.85}to{transform:scaleY(1.14);opacity:1}}
+@keyframes rkCloud{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
+.fi .tw{transform-box:fill-box;transform-origin:center;animation:twinkle 1.8s ease-in-out infinite}
+.fi .tw.d2{animation-delay:.6s}.fi .tw.d3{animation-delay:1.2s}
+@keyframes twinkle{0%,100%{opacity:.35;transform:scale(.7)}50%{opacity:1;transform:scale(1.15)}}
+.tabs .cam span{position:relative}
+.tabs .cam span::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:2px solid rgba(36,100,251,.45);animation:camPulse 2.6s ease-out infinite;pointer-events:none}
+@keyframes camPulse{0%{transform:scale(.92);opacity:.9}70%{transform:scale(1.22);opacity:0}100%{opacity:0}}
+/* Thẻ hiện dần lần lượt khi đổi tab */
+.app>*{animation:up .32s cubic-bezier(.2,.7,.2,1) both}
+.app>*:nth-child(2){animation-delay:.04s}.app>*:nth-child(3){animation-delay:.08s}.app>*:nth-child(4){animation-delay:.12s}
+.app>*:nth-child(5){animation-delay:.16s}.app>*:nth-child(6){animation-delay:.2s}.app>*:nth-child(n+7){animation-delay:.24s}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.list>.card,.grid2>.card,.kpis>.card{animation:up .32s cubic-bezier(.2,.7,.2,1) both}
+.list>.card:nth-child(2),.grid2>.card:nth-child(2),.kpis>.card:nth-child(2){animation-delay:.05s}
+.list>.card:nth-child(3),.grid2>.card:nth-child(3),.kpis>.card:nth-child(3){animation-delay:.1s}
+.list>.card:nth-child(n+4),.grid2>.card:nth-child(4),.kpis>.card:nth-child(4){animation-delay:.15s}
+.tabs a[aria-current]::after{animation:barIn .25s ease both}
+.tabs a[aria-current] svg.i{animation:pop .3s ease}
+@keyframes barIn{from{transform:scaleX(.2);opacity:0}to{transform:none;opacity:1}}
+@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:none}}
+@media (hover:hover){a.card:hover,.tile:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(30,45,110,.1)}}
+.btn.primary{position:relative;overflow:hidden}
+.btn.primary::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);transform:skewX(-20deg);animation:shine 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes shine{0%,70%{left:-60%}100%{left:130%}}
+.item.flash{box-shadow:0 0 0 3px rgba(31,107,245,.35),var(--shadow);animation:flashIn 1.2s ease both}
+@keyframes flashIn{0%{transform:scale(.98);background:#eef4ff}100%{transform:none;background:#fff}}
+/* Khung xương khi đang tải (không nhảy bố cục) */
+.skel{border-radius:var(--r);background:linear-gradient(100deg,#eef1fa 30%,#f8f9fe 50%,#eef1fa 70%);background-size:300% 100%;animation:skel 1.3s linear infinite;border:0}
+@keyframes skel{from{background-position:100% 0}to{background-position:0 0}}
+.spin.dark{width:16px;height:16px;border-width:2px;border-color:#cfdcff;border-top-color:var(--blue)}
+@media (prefers-reduced-motion:reduce){.rocket *,.fi .tw,.tabs .cam span::after,.btn.primary::after,.skel{animation:none!important}}
+
+/* Nút cố định kích thước: đổi chữ "Kết nối / + Thêm / Đang mở" không làm xê dịch */
+.btn.fixw{width:104px;padding:0 8px;flex:none}
+.ch .btn.fixw{width:100px}
+.lock .btn.fixw,.newbiz .btn.fixw{width:96px}
+.aiw .btn,.learn .btn.fixw{width:190px}
+.aic .btn{width:146px;flex:none}
+.row-btns .btn{flex:none}
+.btn .spin{flex:none}
+.plan .btn{width:100%}
+
+/* Lỗi hiện ngay tại chỗ (không chỉ thông báo 4 giây) */
+.err{color:#b42318;background:#fff1f0;border:1px solid #ffd6d1;border-radius:14px;padding:11px 14px;font-size:13.5px;font-weight:500}
+.err:empty{display:none}
+
+/* Khoá theo gói */
+.lock{display:flex;align-items:center;gap:12px;padding:14px;background:linear-gradient(110deg,#fff8e6,#fff1f6);border-color:#ffe4b8}
+.lock .fi{width:40px;height:40px}
+.lock div{flex:1;min-width:0}.lock b{display:block;font-size:14.5px}.lock small{display:block;font-size:12.5px;color:var(--ink2)}
+
+/* Thanh toán: mua thêm thương hiệu, quà tặng */
+.addon{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.addon div:first-child{flex:1;min-width:0}.addon b{display:block;font-size:14.5px}.addon small{display:block;font-size:12.5px;color:var(--muted)}
+.stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:#fff}
+.stepper button{width:42px;height:42px;font-size:20px;font-weight:600;color:var(--blue);border-radius:50%}
+.stepper button:disabled{color:#b8bfd6}
+.stepper b{min-width:28px;text-align:center;font-size:16px}
+.total-r .gift{display:inline-block;margin-bottom:2px;font-size:11.5px;font-weight:700;color:#0b6b3c;background:#dff5e8;border-radius:999px;padding:2px 9px}
+
+/* Bước bắt đầu */
+.start-head{display:flex;align-items:center;gap:10px;min-height:52px}
+.start-head .logo{width:40px;height:40px}
+.start-head h1{font-size:20px;font-weight:700}
+.start-head p{font-size:12.5px;color:var(--muted)}
+.start-head .grow{flex:1;min-width:0}
+.stepper3{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;counter-reset:x}
+.stepper3 li{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--muted);position:relative;text-align:center}
+.stepper3 li span{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:#eef1fb;color:var(--muted);position:relative;z-index:1;transition:background .2s}
+.stepper3 li:not(:first-child)::before{content:'';position:absolute;top:16px;right:50%;width:100%;height:3px;background:#e3e7f4;z-index:0}
+.stepper3 li.done span{background:var(--green);color:#fff}
+.stepper3 li.done::before,.stepper3 li.on::before{background:linear-gradient(90deg,var(--green),var(--blue))}
+.stepper3 li.on span{background:var(--grad);color:#fff;box-shadow:0 0 0 5px rgba(31,107,245,.15)}
+.stepper3 li.on{color:var(--ink);font-weight:600}
+
+/* Nhiều thương hiệu, hạn mức */
+.bizbar{display:flex;flex-direction:column;gap:8px}
+.bizbar .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px}
+.bizbar .chips::-webkit-scrollbar{display:none}
+.bizbar .chip{flex:none;white-space:nowrap}
+.chip.add{border-style:dashed;color:var(--blue)}
+.newbiz{display:flex;gap:8px}
+.newbiz .field{flex:1;min-width:0}
+.quota{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;margin:0 4px 12px;font-size:12.5px;color:var(--muted)}
+.quota b{font-size:13px;color:var(--ink)}
+.quota .prog{grid-column:1/-1;margin:0}
+
+/* Tổng thanh toán: dòng an toàn ở trên, nút rộng hết khung (không bị bóp chữ) */
+.total-row.bot{flex-direction:column;align-items:stretch;gap:10px}
+.total .btn{width:100%}
+
+/* Thanh lọc: các nút chia đều, không tràn, không đẩy nhau */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;overflow:visible}
+.seg button{padding:0 6px;font-size:13px;min-width:0}
+.bizbar .chips{display:flex}

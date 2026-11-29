@@ -4,12 +4,17 @@
 import { Composio } from '@composio/core';
 import { TOOLKITS, MAX_ACCOUNTS_PER_TOOLKIT_CAP, userIdFor, safeDetail, getApiKey, signUpstream, resolveUid, createSession } from '../lib/common.js';
 import { addLink, deviceLabel } from '../lib/mcpLinks.js';
+import { getFeatures } from '../lib/billing.js';
 
 export default async (req, env) => {
   const url = new URL(req.url);
   const who = await resolveUid(req, env, url.searchParams.get('uid'));
   if (who.response) return who.response;
   const uid = who.uid;
+  if (url.searchParams.get('app') === 'social') {
+    const feat = await getFeatures(env, who.owner || uid, who.session && who.session.email).catch(() => null);
+    if (feat && feat.mcp_social === false) return Response.json({ error: 'Gói Starter chưa có Kết nối AI (MCP). Nâng lên gói Pro để nối Claude của bạn.', nang_goi: true }, { status: 402 });
+  }
   const apiKey = getApiKey(env);
   if (!apiKey) {
     return Response.json({ error: 'Máy chủ chưa có khoá COMPOSIO_API_KEY.' }, { status: 500 });

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import social from '../src/routes/social.js';
 import billingRoute from '../src/routes/billing.js';
-import { socialAllowed, yearPrice, promoLeft, promoAmount } from '../src/lib/social.js';
+import { socialAllowed, yearPrice, promoLeft, promoDays } from '../src/lib/social.js';
 import { priceOf, planFeatures, DEFAULT_PLANS } from '../src/lib/billing.js';
 import { listJobs, takeDuePosts } from '../src/lib/jobs.js';
 import { signSession, sessionCookie } from '../src/lib/common.js';
@@ -35,6 +35,15 @@ assert.equal(priceOf(env, 'social_pro').amount, 399000);
 assert.equal(priceOf(env, 'social_pro_nam').amount, yearPrice(399000));
 assert.equal(yearPrice(199000), 1910400);
 assert.equal(planFeatures('social_business').kho_gb, 30);
+// Gói Social (29/11 chiều): Starter 5 kênh, không AI viết bài/MCP/quảng cáo, mua thêm thương hiệu; Pro 5, Business 10 thương hiệu
+assert.equal(planFeatures('social_starter').so_kenh, 5);
+assert.equal(planFeatures('social_starter').ai_viet, false);
+assert.equal(planFeatures('social_starter+th2').doanh_nghiep, 3);
+assert.equal(priceOf(env, 'social_starter+th2').amount, 199000 + 2 * 100000);
+assert.equal(priceOf(env, 'social_starter+th9'), null, 'Starter mua thêm tối đa 4 thương hiệu');
+assert.equal(planFeatures('social_pro').doanh_nghiep, 5);
+assert.equal(planFeatures('social_business').doanh_nghiep, 10);
+assert.equal(planFeatures('social_pro').mcp_social, true);
 assert.deepEqual(DEFAULT_PLANS.map((p) => p.id), ['thang', 'sau_thang', 'mot_nam', 'agency']);
 assert.equal(priceOf(env, 'thang').amount, 199000);
 
@@ -47,17 +56,18 @@ assert.equal((await call(social, '/api/social', 'khach@example.com')).status, 40
 assert.equal((await call(billingRoute, '/api/billing/order', 'khach@example.com', { item: 'social_pro' })).status, 403, 'khách thường không mua được gói đang ẩn');
 
 // Ưu đãi: khách mới được 3 lần, chỉ Pro/Business
-assert.equal(await promoLeft(env, 'moi-toanh-01'), 3);
-assert.equal(promoAmount('social_pro', 399000, 3), 199500);
-assert.equal(promoAmount('social_starter', 199000, 3), 199000);
-assert.equal(promoAmount('social_pro_nam', 3830400, 3), 3830400);
+assert.equal(await promoLeft(env, 'moi-toanh-01'), 1);
+assert.equal(promoDays('social_pro', 30, 1), 60, 'tháng đầu tặng thêm 1 tháng');
+assert.equal(promoDays('social_starter+th1', 30, 1), 60);
+assert.equal(promoDays('social_pro', 30, 0), 30);
 const addPaid = (uid, item, n) => db.prepare("INSERT INTO orders (id, uid, kind, item, amount, credits, days, code, status, created_at) VALUES (?, ?, 'plan', ?, 1, 1, 30, ?, 'paid', 1)").run(uid + n, uid, item, uid + n);
-for (let i = 0; i < 3; i++) addPaid('da-mua-3-lan', 'social_pro', i);
+addPaid('da-mua-3-lan', 'social_pro', 0);
 assert.equal(await promoLeft(env, 'da-mua-3-lan'), 0);
 addPaid('khach-crewzy-cu', 'thang', 0);
 assert.equal(await promoLeft(env, 'khach-crewzy-cu'), 0);
 const order = await call(billingRoute, '/api/billing/order', 'chu@example.com', { item: 'social_pro' });
-assert.equal(order.j.don.amount, 199500);
+assert.equal(order.j.don.amount, 399000, 'giá giữ nguyên');
+assert.equal(order.j.don.days, 60, 'tặng thêm 30 ngày');
 
 // Soạn bài
 const A = 'chu@example.com';

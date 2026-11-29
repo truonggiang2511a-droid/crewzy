@@ -73,7 +73,7 @@
       '<path d="M7 35.5h34a2 2 0 0 1 2 2V41a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-3.5a2 2 0 0 1 2-2z" fill="url(#crBand)"/><path d="M8 37.2h32" stroke="#fff2b8" stroke-width="1.3" stroke-linecap="round" opacity=".85"/>' +
       '<circle cx="4.2" cy="15.6" r="3.3" fill="url(#crBall)"/><circle cx="24" cy="9.2" r="3.6" fill="url(#crBall)"/><circle cx="43.8" cy="15.6" r="3.3" fill="url(#crBall)"/>' +
       '<path d="M24 22.5l2.6 4.3-2.6 4.6-2.6-4.6z" fill="url(#crGem)" stroke="#fff3c4" stroke-width=".8"/></g>' +
-      '<path d="M41 3.5l1 2.3 2.3 1-2.3 1-1 2.3-1-2.3-2.3-1 2.3-1zM6.5 2.5l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8zM46 25l.6 1.3 1.3.6-1.3.6-.6 1.3-.6-1.3-1.3-.6 1.3-.6z" fill="#ffc53d"/>',
+      '<path class="tw" d="M41 3.5l1 2.3 2.3 1-2.3 1-1 2.3-1-2.3-2.3-1 2.3-1z" fill="#ffc53d"/><path class="tw d2" d="M6.5 2.5l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z" fill="#ffc53d"/><path class="tw d3" d="M46 25l.6 1.3 1.3.6-1.3.6-.6 1.3-.6-1.3-1.3-.6 1.3-.6z" fill="#ffc53d"/>',
     diamond: '<path d="M13 8h22l9 11.5L24 42 4 19.5z" fill="url(#gB)"/><path d="M4 19.5h40L24 42z" fill="#1648c4" opacity=".3"/><path d="M13 8l5 11.5L24 8l6 11.5L35 8" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1.6" stroke-linejoin="round"/><path d="M18 19.5 24 42l6-22.5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.4"/>',
     doc: '<rect x="9" y="5" width="30" height="38" rx="6" fill="url(#gB)"/><path d="M16 15h16M16 22h16M16 29h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
     shield: '<path d="M24 4 40 10v12c0 10-6.8 16.6-16 20-9.2-3.4-16-10-16-20V10z" fill="url(#gG)"/><path d="m16.5 23.5 5.2 5.2 10-10.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -95,16 +95,15 @@
 
   var LOGO = '<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a678f4"/><stop offset="1" stop-color="#2a86f7"/></linearGradient></defs><path d="M7 9c0-4 4-6 7.5-4l27 15c3.5 2 3.5 6 0 8l-27 15C11 45 7 43 7 39z" fill="url(#lg)"/><path d="M18 17.5v13L29.5 24z" fill="#fff"/></svg>';
   var ROCKET = '<svg class="rocket" viewBox="0 0 120 120" aria-hidden="true">' +
-    '<g opacity=".95"><ellipse cx="58" cy="108" rx="44" ry="7" fill="#c9d3ef" opacity=".55"/><g fill="url(#rkCloud)"><circle cx="34" cy="98" r="11"/><circle cx="52" cy="92" r="15"/><circle cx="73" cy="96" r="12"/><circle cx="90" cy="101" r="8"/><rect x="22" y="97" width="76" height="12" rx="6"/></g></g>' +
-    '<g transform="rotate(40 62 56)" filter="url(#rkSoft)">' +
-    '<path d="M54 78c-1 9 3 17 8 27 5-10 9-18 8-27z" fill="url(#rkFire)"/><path d="M57.5 78c-.5 6 1.5 11 4.5 17 3-6 5-11 4.5-17z" fill="#fff6bf"/>' +
+    '<g opacity=".95"><ellipse cx="58" cy="108" rx="44" ry="7" fill="#c9d3ef" opacity=".55"/><g class="rk-cloud" fill="url(#rkCloud)"><circle cx="34" cy="98" r="11"/><circle cx="52" cy="92" r="15"/><circle cx="73" cy="96" r="12"/><circle cx="90" cy="101" r="8"/><rect x="22" y="97" width="76" height="12" rx="6"/></g></g>' +
+    '<g class="rk-fly"><g transform="rotate(40 62 56)" filter="url(#rkSoft)">' +
+    '<g class="rk-fire"><path d="M54 78c-1 9 3 17 8 27 5-10 9-18 8-27z" fill="url(#rkFire)"/><path d="M57.5 78c-.5 6 1.5 11 4.5 17 3-6 5-11 4.5-17z" fill="#fff6bf"/></g>' +
     '<path d="M47 56c-8 3-13 10-14 21 5-3 10-4 14-3z" fill="url(#rkFin)"/><path d="M77 56c8 3 13 10 14 21-5-3-10-4-14-3z" fill="url(#rkFin)"/>' +
     '<rect x="51" y="71" width="22" height="8" rx="3.5" fill="url(#rkNoz)"/>' +
     '<path d="M62 10c15 11 20 31 16 62H46c-4-31 1-51 16-62z" fill="url(#rkBody)"/>' +
     '<path d="M62 10c7.5 5.5 12.5 13 15 22H47c2.5-9 7.5-16.5 15-22z" fill="url(#rkNose)"/><path d="M47 32h30" stroke="#c3cde6" stroke-width="1.2"/>' +
     '<circle cx="62" cy="46" r="9.5" fill="url(#rkRing)"/><circle cx="62" cy="46" r="7" fill="url(#rkWin)"/><ellipse cx="59.3" cy="43.2" rx="2.4" ry="1.7" fill="#fff" opacity=".85"/>' +
-    '<path d="M62 58c-3 0-4.5 5-4.5 11v7c0 2 9 2 9 0v-7c0-6-1.5-11-4.5-11z" fill="url(#rkFin2)"/>' +
-    '<path d="M52 20c-3 8-4 20-3 34" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".75" fill="none"/></g></svg>';
+    '<path d="M62 58c-3 0-4.5 5-4.5 11v7c0 2 9 2 9 0v-7c0-6-1.5-11-4.5-11z" fill="url(#rkFin2)"/></g></g></svg>';
 
   var CHANNELS = [
     ['facebook', 'Facebook Fanpage', 'social'], ['instagram', 'Instagram', 'social'], ['youtube', 'YouTube', 'social'],
@@ -139,10 +138,10 @@
     if (loading) return;
     loading = true;
     req('/api/social?uid=' + encodeURIComponent(uid)).then(function (d) {
-      var changed = JSON.stringify(d) !== JSON.stringify(D);
+      var changed = JSON.stringify(d) !== JSON.stringify(D), first = !D;
       D = d; loadErr = ''; loadedAt = Date.now(); lsSet('sessionStorage', CACHE, JSON.stringify(d));
-      // Không vẽ đè khi khách đang soạn bài hoặc đang xem mã QR.
-      if (changed && route() !== 'tao' && !document.querySelector('.qr')) render();
+      // Không vẽ đè khi khách đang soạn bài hoặc đang xem mã QR (lần tải đầu thì luôn vẽ).
+      if (first || (changed && route() !== 'tao' && !document.querySelector('.qr'))) render();
       drawTabs();
     }).catch(function (e) {
       if (e.data && e.data.khoa) { locked = true; D = null; lsSet('sessionStorage', CACHE, 'null'); render(); }
@@ -150,10 +149,12 @@
     }).then(function () { loading = false; });
   }
 
+  function reloadNow(cb) { loading = false; req('/api/social?uid=' + encodeURIComponent(uid)).then(function (d) { D = d; loadedAt = Date.now(); lsSet('sessionStorage', CACHE, JSON.stringify(d)); render(); cb && cb(); }).catch(function (e) { toast(e.message); render(); }); }
+
   // ---------- Khung ----------
   // Giữa thanh dưới là nút camera (chụp, quay, chọn ảnh → tạo bài). Hộp thư vào từ Trang chủ (ô, chuông, số liệu).
   var TABS = [['', 'Trang chủ', 'home'], ['lich', 'Lịch đăng', 'cal'], null, ['kenh', 'Kênh', 'share'], ['bao-cao', 'Báo cáo', 'chart']];
-  var NOTABS = { 'thanh-toan': 1, tao: 1 };
+  var NOTABS = { 'thanh-toan': 1, tao: 1, 'bat-dau': 1 };
   function route() { return location.hash.replace(/^#\/?/, '').split('?')[0]; }
   function drawTabs() {
     var r = route(), n = D ? D.so.tin_can_xu_ly : 0;
@@ -180,7 +181,7 @@
     function tile(href, icon, title, sub, badge) {
       return '<a class="card tile press" href="' + href + '"><span class="ico">' + fi(icon) + (badge ? '<i class="badge">' + badge + '</i>' : '') + '</span><div><b>' + title + '</b><small>' + sub + '</small></div>' + ic('right') + '</a>';
     }
-    function stat(href, attr, icon, num, label) { return '<a class="stat press" href="' + href + '" ' + attr + '>' + fi(icon) + '<b>' + num + '</b><span>' + label + '</span></a>'; }
+    function stat(href, attr, icon, num, label) { return '<a class="stat press" href="' + href + '" ' + attr + '>' + fi(icon) + '<b data-num="' + num + '">' + num + '</b><span>' + label + '</span></a>'; }
     return '<header class="top">' + LOGO + '<div class="grow"><h1>Social AI</h1><p>Đăng bài • Chăm sóc khách • Tăng doanh thu</p></div>' +
       '<a class="iconbtn press" href="#lich" data-go-lich="duyet" aria-label="Việc cần xem: ' + alerts + '">' + ic('bell') + (alerts ? '<i class="badge">' + alerts + '</i>' : '') + '</a>' +
       '<a class="avatar press" href="#tai-khoan" aria-label="Tài khoản">' + avatarHtml() + '</a></header>' +
@@ -218,8 +219,9 @@
     // Bài tự soạn: tiêu đề = dòng đầu nội dung → phần mô tả bỏ dòng đó cho khỏi lặp.
     var desc = String(j.noi_dung || ''), t0 = String(j.tieu_de || '');
     if (t0 && desc.indexOf(t0) === 0) desc = desc.slice(t0.length).replace(/^\s+/, '');
-    var time = j.gio_dang && j.trang_thai !== 'da_dang' ? '⏰ ' + when(j.gio_dang) : when(j.cap_nhat);
-    return '<article class="card item">' + thumb(j) + '<div class="body"><div class="meta"><span class="pill ' + st[1] + '">' + st[0] + '</span><span>' + time + '</span></div>' +
+    var due = j.trang_thai === 'da_duyet' && j.gio_dang && Date.parse(j.gio_dang) <= Date.now() + 60000;
+    var time = due ? '⏳ Đang chờ đăng, khoảng 15 phút' : j.gio_dang && j.trang_thai !== 'da_dang' ? '⏰ ' + when(j.gio_dang) : when(j.cap_nhat);
+    return '<article class="card item' + (S.flash === j.id ? ' flash' : '') + '">' + thumb(j) + '<div class="body"><div class="meta"><span class="pill ' + st[1] + '">' + st[0] + '</span><span>' + time + '</span></div>' +
       '<b>' + esc(j.tieu_de) + '</b>' + (desc ? '<p>' + esc(desc) + '</p>' : '') + ((j.kenh || []).length ? '<div class="chans">' + j.kenh.map(function (k) { return '<span>' + esc(k) + '</span>'; }).join('') + '</div>' : '') + acts + '</div></article>';
   }
   function dayKey(t) { var d = new Date(t); return isNaN(d) ? '' : d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
@@ -232,7 +234,8 @@
     var WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'], days = [], total = 0, i;
     for (i = 0; i < 7; i++) { var dt = new Date(Date.now() + i * 86400000); days.push({ k: dayKey(dt), wd: i ? WD[dt.getDay()] : 'Nay', d: dt.getDate(), n: 0 }); }
     D.bai.forEach(function (j) { if (!j.gio_dang || ['da_dang', 'xong', 'tu_choi'].indexOf(j.trang_thai) >= 0) return; var k = dayKey(j.gio_dang); days.forEach(function (x) { if (x.k === k) { x.n++; total++; } }); });
-    var week = '<section class="card week"><div class="week-head">' + fi('cal') + '<b>7 ngày tới</b><span>' + (total ? total + ' bài đã hẹn giờ' : 'Chưa có bài hẹn giờ') + '</span></div><div class="days">' +
+    var tn = feat(), quota = tn.bai_thang ? '<div class="quota"><span>Đã đăng tháng này</span><b>' + (tn.da_dang_thang || 0) + '/' + tn.bai_thang + ' bài</b><div class="prog"><i style="width:' + Math.min(100, Math.round((tn.da_dang_thang || 0) / tn.bai_thang * 100)) + '%"></i></div></div>' : '';
+    var week = '<section class="card week"><div class="week-head">' + fi('cal') + '<b>7 ngày tới</b><span>' + (total ? total + ' bài đã hẹn giờ' : 'Chưa có bài hẹn giờ') + '</span></div>' + quota + '<div class="days">' +
       days.map(function (x, n) { return '<div class="' + (n === 0 ? 'today' : '') + (x.n ? ' has' : '') + '" title="' + x.n + ' bài">' + x.wd + '<b>' + x.d + '</b><i></i></div>'; }).join('') + '</div></section>';
     week = week.replace('<svg class="fi"', '<svg class="fi" style="width:30px;height:30px"');
     var emptyTxt = { sap: ['Chưa có bài sắp đăng', 'Tạo bài mới rồi chọn giờ vàng hoặc hẹn giờ, bài sẽ hiện ở đây.'], duyet: ['Không có bài chờ duyệt', 'Bài AI soạn hoặc bản nháp của bạn sẽ chờ duyệt ở đây.'], dang: ['Chưa có bài đã đăng', 'Bài đăng thành công lên kênh sẽ hiện ở đây.'] }[S.lich];
@@ -246,6 +249,8 @@
   function postable() { return CHANNELS.filter(function (c) { return c[2] === 'social' && D.kenh && D.kenh[c[0]]; }); }
   function vTao() {
     var d = S.draft, ch = postable(), off = S.uploading || S.busy ? ' disabled' : '';
+    // Mặc định chọn sẵn mọi kênh đã kết nối (khách hay quên chọn kênh nên bấm đăng không được).
+    if (!d.kenhTouched && ch.length && !Object.keys(d.kenh).some(function (k) { return d.kenh[k]; })) ch.forEach(function (c) { d.kenh[c[0]] = true; });
     var previews = d.media.map(function (m, i) {
       return '<figure>' + (m.video ? '<video src="' + esc(safeUrl(m.link)) + '#t=0.5" muted playsinline preload="metadata"></video><span class="vtag">Video</span>' : '<img src="' + esc(safeUrl(m.link)) + '" alt="">') +
         (!m.video ? (m.fixed ? '<span class="vtag ok">✨ Đã chỉnh màu</span>' : '<button type="button" class="fix" data-fix="' + i + '" aria-label="Chỉnh màu tự động">✨ Chỉnh màu</button>') : '') +
@@ -255,9 +260,10 @@
       '<label class="upload tap">' + fi('cloud') + '<h3>' + (S.uploading ? 'Đang tải ' + S.uploading + ' tệp…' : d.media.length ? 'Thêm ảnh hoặc video' : 'Chọn ảnh hoặc video') + '</h3><p>' + (d.media.length ? 'Đã chọn ' + d.media.length + '/10 tệp' : 'Tối đa 10 tệp · hoặc bấm camera để chụp, quay') + '</p><input type="file" accept="image/*,video/*" multiple data-file hidden></label>' +
       '<div class="chips"><button type="button" class="chip" data-autocolor aria-pressed="' + S.autoColor + '">✨ Tự chỉnh màu ảnh</button><a class="chip press" href="#thu-vien">' + ic('image') + 'Thư viện</a></div>' +
       (previews ? '<div class="previews">' + previews + '</div>' : '') +
+      (!feat().ai_viet ? lockCard('AI viết bài có ở gói Pro', 'Gói Starter có chatbot trả lời bình luận, tin nhắn. Nâng gói để AI viết bài theo thương hiệu.') :
       '<section class="card aiw"><div class="aiw-head">' + fi('spark') + '<div><b>AI viết bài từ thương hiệu</b><small>Đúng giọng văn, sản phẩm, ưu đãi của bạn' + (d.media.length ? ', hợp với ảnh vừa chọn' : '') + '</small></div></div>' +
       '<input class="field" data-topic maxlength="600" placeholder="Ý chính (không bắt buộc): ưu đãi cuối tuần, sản phẩm mới…" value="' + esc(d.topic) + '">' +
-      '<button type="button" class="btn primary" data-aiwrite' + (S.writing ? ' disabled' : '') + '>' + (S.writing ? '<span class="spin"></span>AI đang viết…' : '✨ ' + (d.text ? 'Viết lại bằng AI' : 'AI viết bài')) + '</button></section>' +
+      '<button type="button" class="btn primary" data-aiwrite' + (S.writing ? ' disabled' : '') + '>' + (S.writing ? '<span class="spin"></span>AI đang viết…' : '✨ ' + (d.text ? 'Viết lại bằng AI' : 'AI viết bài')) + '</button></section>') +
       '<div class="compose"><textarea class="field" data-text maxlength="5000" aria-label="Nội dung bài đăng" placeholder="Viết nội dung bài đăng, hoặc bấm AI viết bài…">' + esc(d.text) + '</textarea><span class="count" data-count>' + d.text.length + '/5000</span></div>' +
       '<h2 class="sect">Đăng lên' + (ch.length ? '<small>' + ch.filter(function (c) { return d.kenh[c[0]]; }).length + ' kênh đã chọn</small>' : '') + '</h2>' +
       (ch.length ? '<div class="chips">' + ch.map(function (c) { return '<button type="button" class="chip" data-kenh="' + c[0] + '" aria-pressed="' + !!d.kenh[c[0]] + '">' + logo(c[0]) + c[1] + '</button>'; }).join('') + '</div>'
@@ -265,6 +271,7 @@
       '<h2 class="sect">Thời gian</h2><div class="chips">' + [['gio_vang', 'Giờ vàng'], ['dang_ngay', 'Đăng ngay'], ['hen_gio', 'Chọn giờ']].map(function (o) { return '<button type="button" class="chip" data-cach="' + o[0] + '" aria-pressed="' + (d.cach === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
       (d.cach === 'hen_gio' ? '<input class="field" type="datetime-local" data-gio aria-label="Giờ đăng" value="' + esc(d.gio) + '">' : '') +
       '<p class="hint">' + (d.cach === 'dang_ngay' ? 'Bài được đưa vào hàng đăng và lên kênh trong khoảng 15 phút.' : d.cach === 'gio_vang' ? 'Bài tự đăng vào khung giờ vàng kế tiếp, lúc khách hay lướt mạng.' : 'Chọn ngày giờ trong vòng 60 ngày tới.') + '</p>' +
+      (d.err ? '<p class="err" role="alert">' + esc(d.err) + '</p>' : '') +
       '<div class="stack"><button type="button" class="btn primary wide big" data-send="' + d.cach + '"' + off + '>' + (S.busy ? '<span class="spin"></span>' : ic('check')) + (d.cach === 'dang_ngay' ? 'Duyệt và đăng' : 'Duyệt và lên lịch') + '</button>' +
       '<button type="button" class="btn soft wide" data-send="nhap"' + off + '>Lưu nháp</button></div>';
   }
@@ -339,21 +346,25 @@
     S.writing = true; if (route() === 'tao') render();
     var names = postable().filter(function (c) { return d.kenh[c[0]]; }).map(function (c) { return c[1]; });
     post('/api/social/write', { chu_de: d.topic, kenh: names, media: d.media.length }).then(function (j) {
-      d.text = j.noi_dung;
+      d.text = j.noi_dung; d.err = '';
       toast(j.thieu_thuong_hieu ? 'AI đã viết. Điền Thương hiệu để bài đúng sản phẩm, giọng văn hơn.' : 'AI đã viết xong, bạn sửa thêm nếu cần.');
-    }).catch(function (e) { toast(e.message); }).then(function () { S.writing = false; if (route() === 'tao') render(); });
+    }).catch(function (e) { d.err = e.message; }).then(function () { S.writing = false; if (route() === 'tao') render(); });
   }
   function send(cach) {
     var d = S.draft;
     var names = postable().filter(function (c) { return d.kenh[c[0]]; }).map(function (c) { return c[1]; });
+    if (!d.text.trim() && !d.media.length) { d.err = 'Viết nội dung hoặc chọn ảnh, video trước khi đăng.'; render(); return; }
+    if (cach !== 'nhap' && !names.length) { d.err = postable().length ? 'Chọn ít nhất một kênh ở mục "Đăng lên".' : 'Chưa kết nối kênh nào. Vào tab Kênh để kết nối Fanpage trước, hoặc bấm Lưu nháp.'; render(); return; }
+    if (cach === 'hen_gio' && !d.gio) { d.err = 'Chọn ngày giờ đăng.'; render(); return; }
+    d.err = '';
     var gio = d.gio ? d.gio + '+07:00' : '';
     S.busy = true; render();
     post('/api/social/post', { noi_dung: d.text, media: d.media.map(function (m) { return m.link; }), kenh: names, cach: cach, gio: gio }).then(function (j) {
       S.draft = { text: '', topic: '', media: [], kenh: {}, cach: 'gio_vang', gio: '' };
-      S.lich = cach === 'nhap' ? 'duyet' : 'sap'; S.busy = false; location.hash = 'lich';
-      toast(cach === 'nhap' ? 'Đã lưu nháp ở mục Chờ duyệt.' : cach === 'dang_ngay' ? 'Đã đưa vào hàng đăng.' : 'Đã lên lịch' + (j.gio ? ' lúc ' + j.gio : '') + '.');
+      S.lich = cach === 'nhap' ? 'duyet' : 'sap'; S.busy = false; S.flash = j.id; location.hash = 'lich';
+      toast(cach === 'nhap' ? 'Đã lưu nháp ở mục Chờ duyệt.' : cach === 'dang_ngay' ? 'Đã duyệt. Bài lên kênh trong khoảng 15 phút.' : 'Đã lên lịch' + (j.gio ? ' lúc ' + j.gio : '') + '.');
       load();
-    }).catch(function (e) { S.busy = false; render(); toast(e.message); });
+    }).catch(function (e) { S.busy = false; d.err = e.message; render(); });
   }
 
   // ---------- Nút camera (thanh dưới) ----------
@@ -363,7 +374,7 @@
   function closeSheet() { sheet.classList.remove('on'); setTimeout(function () { sheet.hidden = true; }, 180); }
   sheet.addEventListener('click', function (e) {
     if (e.target.closest('[data-close]')) closeSheet();
-    if (e.target.closest('[data-aiwrite-sheet]')) { closeSheet(); location.hash = 'tao'; if (!S.draft.text) setTimeout(aiWrite, 50); }
+    if (e.target.closest('[data-aiwrite-sheet]')) { closeSheet(); if (!feat().ai_viet) { toast('AI viết bài có ở gói Pro.'); location.hash = 'thanh-toan'; return; } location.hash = 'tao'; if (!S.draft.text) setTimeout(aiWrite, 50); }
   });
   ['camPhoto', 'camVideo', 'pickFiles'].forEach(function (id) {
     var inp = document.getElementById(id);
@@ -410,11 +421,13 @@
       return CHANNELS.filter(function (c) { return c[2] === g || (g === 'social' && c[2] === 'soon'); }).map(function (c) {
         var k = D.kenh && D.kenh[c[0]];
         var sub = D.kenh === null ? '<small>Chưa kiểm tra được</small>' : k ? '<small class="on">● Đã kết nối' + (c[0] === 'upload_post' ? ' qua Upload-Post' : ' ' + k + ' tài khoản') + '</small>' : c[2] === 'soon' ? '<small>Sắp có</small>' : '<small>' + (c[0] === 'upload_post' ? 'Đăng video, ảnh qua Upload-Post' : 'Chưa kết nối') + '</small>';
+        var lockAds = c[2] === 'ads' && !feat().quang_cao;
         return '<div class="card ch"><span class="lg">' + logo(c[0]) + '</span><div><b>' + c[1] + '</b>' + sub + '</div>' +
-          (c[2] === 'soon' ? '<span class="pill">Sắp có</span>' : '<button type="button" class="btn ' + (k ? 'soft' : 'outline') + '" data-connect="' + c[0] + '">' + (k ? '+ Thêm' : 'Kết nối') + '</button>') + '</div>';
+          (c[2] === 'soon' ? '<span class="pill">Sắp có</span>' : lockAds ? '<a class="btn soft fixw press" href="#thanh-toan">🔒 Gói Pro</a>' : '<button type="button" class="btn ' + (k ? 'soft' : 'outline') + ' fixw" data-connect="' + c[0] + '">' + (k ? '+ Thêm' : 'Kết nối') + '</button>') + '</div>';
       }).join('');
     };
-    var sum = '<section class="card sum">' + fi('link') + '<div><b>' + (D.kenh === null ? 'Chưa kiểm tra được kênh' : n ? 'Đã kết nối ' + n + '/' + avail.length + ' kênh' : 'Chưa kết nối kênh nào') + '</b><small>Kết nối một lần, đăng lên nhiều nơi cùng lúc</small>' +
+    var lim = feat().so_kenh;
+    var sum = '<section class="card sum">' + fi('link') + '<div><b>' + (D.kenh === null ? 'Chưa kiểm tra được kênh' : n ? 'Đã kết nối ' + n + ' kênh' : 'Chưa kết nối kênh nào') + '</b><small>' + (lim ? 'Gói của bạn: tối đa ' + lim + ' kênh mạng xã hội' : 'Kết nối một lần, đăng lên nhiều nơi cùng lúc') + '</small>' +
       '<div class="prog"><i style="width:' + Math.round(n / avail.length * 100) + '%"></i></div></div></section>';
     var tk = D.kenh && D.kenh.upload_post ? '' : '<p class="hint">TikTok: tạo tài khoản ở upload-post.com (gói có TikTok), nối TikTok trong đó, lấy khoá API rồi bấm Kết nối ở dòng TikTok và dán khoá. Bài đăng công khai ngay, không cần chờ TikTok duyệt app.</p>';
     return bar('Kênh kết nối') + sum + '<h2 class="sect">Mạng xã hội</h2><div class="list">' + group('social') + '</div>' + tk + '<h2 class="sect">Email báo cáo<small>Gửi báo cáo hằng ngày cho bạn</small></h2><div class="list">' + group('email') + '</div><h2 class="sect">Nền tảng quảng cáo</h2><div class="list">' + group('ads') + '</div>' +
@@ -503,9 +516,9 @@
     ]).then(function (r) {
       S.ai = { links: r[0].links || [], brand: r[1].brand || {}, skill: r[2].skill || [], lenh: r[2].lenh_mau || [] };
       if (!S.bd) S.bd = brandDraft(S.ai.brand);
-      if (/^(ai|thuong-hieu)$/.test(route())) render();
+      if (/^(ai|thuong-hieu|bat-dau)$/.test(route())) render();
     });
-    ensureLink().catch(function () {});
+    if (route() === 'ai' && feat().mcp) ensureLink().catch(function () {});
   }
   var REF_LABEL = { video_mau: 'Video mẫu', anh_mau: 'Ảnh mẫu', logo: 'Logo', tu_lieu: 'Tư liệu, link', nhac: 'Nhạc nền', giong_mau: 'Giọng mẫu' };
   function mediaThumb(link, loai) {
@@ -515,6 +528,8 @@
     return '<span class="lnk">' + ic('link') + '</span>';
   }
   function vAI() {
+    if (!feat().mcp) return bar('Kết nối AI') + lockCard('Kết nối AI của bạn có ở gói Pro', 'Nối Claude của bạn để AI đọc thương hiệu, thư viện, skill rồi làm và đăng bài giúp bạn.') +
+      '<section class="card aihero">' + fi('spark') + '<div><b>Gói Pro có gì thêm?</b><small>AI viết bài, Cài đặt Claude 1 bấm, lệnh mẫu P1–P8, skill S1…, 5 thương hiệu, kết nối quảng cáo.</small></div></section>';
     if (S.ai === null) loadAi();
     var A = S.ai && S.ai !== 'loading' ? S.ai : null;
     var used = A ? A.links.filter(function (l) { return l.dung; }).sort(function (a, b) { return String(b.dung.luc).localeCompare(String(a.dung.luc)); })[0] : null;
@@ -592,7 +607,7 @@
     if (S.ai === null) loadAi();
     if (!S.bd) return bar('Thương hiệu') + '<div class="empty"><span class="spin"></span></div>';
     var d = S.bd, filled = BF.filter(function (f) { return String(d[f[0]] || '').trim(); }).length;
-    return bar('Thương hiệu') +
+    return bar('Thương hiệu') + bizBar() +
       '<section class="card learn">' + '<div class="aiw-head">' + fi('spark') + '<div><b>AI học thương hiệu</b><small>Dán website, Fanpage. AI đọc rồi điền sẵn, bạn chỉ cần kiểm tra.</small></div></div>' +
       '<input class="field" data-bf="web" inputmode="url" placeholder="Website: tenmien.vn" value="' + esc(d.web) + '">' +
       '<input class="field" data-bf="fan" inputmode="url" placeholder="Fanpage: facebook.com/tenpage" value="' + esc(d.fan) + '">' +
@@ -630,15 +645,19 @@
   }
 
   // ---------- Thanh toán ----------
+  // Mã gói gửi máy chủ: social_<gói>[_nam][+th<n>] (Starter mua thêm thương hiệu, 100.000đ/tháng/thương hiệu, billing.js priceOf).
   function quote() {
     var g = D.goi, p = g.ds.filter(function (x) { return x.id === S.plan; })[0] || g.ds[0], year = S.cycle === 'nam';
-    var id = p.id + (year ? '_nam' : ''), full = year ? p.nam : p.thang, off = !year && g.uu_dai && g.uu_dai.goi.indexOf(p.id) >= 0;
-    return { id: id, full: full, pay: off ? Math.round(full * (100 - g.uu_dai.phan_tram) / 100) : full, off: off, name: p.ten };
+    var th = p.id === 'social_starter' ? (S.addon || 0) : 0, per = g.them_thuong_hieu || 100000;
+    var id = p.id + (year ? '_nam' : '') + (th ? '+th' + th : ''), pay = (year ? p.nam : p.thang) + th * per * (year ? 12 : 1);
+    var gift = !year && g.uu_dai && g.uu_dai.goi.indexOf(p.id) >= 0;
+    return { id: id, pay: pay, gift: gift, name: p.ten, th: th };
   }
   function vPay() {
     var g = D.goi, a = g.tai_khoan, q = quote(), year = S.cycle === 'nam';
     var cards = g.ds.map(function (p) {
-      var id = p.id + (year ? '_nam' : ''), using = a && a.con_han && a.plan === id, sel = S.plan === p.id;
+      var id = p.id + (year ? '_nam' : ''), sel = S.plan === p.id;
+      var using = a && a.con_han && String(a.plan || '').split('+')[0] === id;
       return '<article class="card plan' + (p.id === 'social_business' ? ' biz' : '') + '" data-sel="' + sel + '" data-card="' + p.id + '">' + (p.nhan ? '<span class="tag">' + p.nhan + '</span>' : '') +
         '<b>' + p.ten + '</b><div class="price">' + vnd(year ? p.nam : p.thang) + '<small>' + (year ? '/năm' : '/tháng') + '</small></div><ul>' + p.loi_ich.map(function (t) { return '<li><span>' + esc(t) + (/MCP/.test(t) ? '<em>Mới</em>' : '') + '</span></li>'; }).join('') + '</ul>' +
         '<button type="button" class="btn ' + (sel ? 'primary' : 'outline') + '" data-plan="' + p.id + '" aria-pressed="' + sel + '">' + (using ? '✓ Đang sử dụng' : sel ? '✓ Đã chọn' : 'Chọn gói') + '</button></article>';
@@ -649,8 +668,9 @@
       '<div class="plans-head"><h2 class="sect">' + fi('diamond') + 'Gói dịch vụ</h2><div class="cycle" role="group" aria-label="Chu kỳ"><button type="button" data-cycle="thang" aria-pressed="' + !year + '">Hàng tháng</button><button type="button" data-cycle="nam" aria-pressed="' + year + '">Hàng năm</button><em>Tiết kiệm 20%</em></div></div>' +
       '<div class="plans">' + cards + '</div>' +
       '<h2 class="sect">' + ic('card') + 'Phương thức thanh toán</h2><div class="methods">' + method('card', 'card', 'Thẻ tín dụng / Ghi nợ', false) + method('momo', 'wallet', 'Ví MoMo', false) + method('bank', 'bank', 'Chuyển khoản ngân hàng', true) + method('qr', 'qr', 'Quét mã VietQR', true) + '</div>' +
-      (g.uu_dai ? '<h2 class="sect">' + fi('gift').replace('class="fi"', 'class="fi" style="width:26px;height:26px"') + 'Ưu đãi hiện có</h2><div class="offer">' + fi('tag') + '<div><b>Giảm ' + g.uu_dai.phan_tram + '% cho ' + g.uu_dai.so_thang + ' tháng đầu tiên</b><small>Áp dụng cho khách hàng mới đăng ký hàng tháng gói Pro trở lên. Còn ' + g.uu_dai.con + ' lần.</small></div><span class="tick">' + ic('check') + '</span></div>' : '') +
-      '<section class="total"><div class="total-row"><div class="total-l">' + fi('doc') + '<strong>Tổng thanh toán</strong></div><div class="total-r">' + (q.off ? '<s>' + vnd(q.full) + '</s>' : '') + '<b>' + vnd(q.pay) + '</b></div></div>' +
+      (S.plan === 'social_starter' ? '<section class="card addon"><div><b>Mua thêm thương hiệu</b><small>+' + vnd(g.them_thuong_hieu || 100000) + '/tháng mỗi thương hiệu, tối đa 4</small></div><div class="stepper"><button type="button" data-addon="-1" aria-label="Bớt"' + ((S.addon || 0) <= 0 ? ' disabled' : '') + '>−</button><b>' + (S.addon || 0) + '</b><button type="button" data-addon="1" aria-label="Thêm"' + ((S.addon || 0) >= 4 ? ' disabled' : '') + '>+</button></div></section>' : '') +
+      (g.uu_dai ? '<h2 class="sect">' + fi('gift').replace('class="fi"', 'class="fi" style="width:26px;height:26px"') + 'Ưu đãi hiện có</h2><div class="offer">' + fi('tag') + '<div><b>Thanh toán 1 tháng, tặng thêm 1 tháng</b><small>Áp dụng cho đơn đầu tiên trả theo tháng (mọi gói). Từ tháng thứ 3 tính đúng giá gói.</small></div><span class="tick">' + ic('check') + '</span></div>' : '') +
+      '<section class="total"><div class="total-row"><div class="total-l">' + fi('doc') + '<strong>Tổng thanh toán</strong></div><div class="total-r">' + (q.gift ? '<span class="gift">+1 tháng tặng</span>' : '') + '<b>' + vnd(q.pay) + '</b></div></div>' +
       '<div class="total-row bot"><div class="safe">' + fi('shield') + '<span>Thanh toán an toàn và bảo mật</span></div>' +
       '<button type="button" class="btn primary" data-pay>' + ic('card') + 'Thanh toán ngay →</button></div></section><div data-order></div>' +
       '<a class="help press" href="chinh-sach.html">' + ic('help') + 'Cần hỗ trợ? Liên hệ ngay ›</a>';
@@ -678,14 +698,80 @@
     }).catch(function (e) { btn.disabled = false; btn.innerHTML = label; toast(e.message); });
   }
 
-  var VIEWS = { '': vHome, lich: vLich, tao: vTao, 'hop-thu': vThu, kenh: vKenh, 'bao-cao': vBaoCao, 'thu-vien': vThuVien, 'tai-khoan': vTaiKhoan, 'thanh-toan': vPay, ai: vAI, 'thuong-hieu': vBrand };
+  // ---------- 3 bước bắt buộc khi vào app: thương hiệu → kênh → thanh toán (bỏ qua được bằng X) ----------
+  function skipPay() { return lsGet('sessionStorage', 'social.skipPay') === '1'; }
+  function needStart() { var b = D && D.bat_dau; return !!b && (!b.thuong_hieu || !b.kenh || (!b.da_tra && !skipPay())); }
+  function startStep() { var b = D.bat_dau; return !b.thuong_hieu ? 1 : !b.kenh ? 2 : 3; }
+  function vStart() {
+    var st = startStep(), names = ['Thương hiệu', 'Kết nối kênh', 'Thanh toán'];
+    var head = '<header class="start-head">' + LOGO + '<div class="grow"><h1>Thiết lập Social AI</h1><p>Bước ' + st + '/3 · ' + names[st - 1] + '</p></div>' +
+      (st === 3 ? '<button type="button" class="iconbtn press" data-skippay aria-label="Để sau">' + ic('x') + '</button>' : '') + '</header>' +
+      '<ol class="stepper3">' + names.map(function (n, i) { return '<li class="' + (i + 1 < st ? 'done' : i + 1 === st ? 'on' : '') + '"><span>' + (i + 1 < st ? '✓' : i + 1) + '</span>' + n + '</li>'; }).join('') + '</ol>';
+    if (st === 1) {
+      if (S.ai === null) loadAi();
+      if (!S.bd) return head + '<div class="card skel" style="height:320px"></div>';
+      var d = S.bd, f = function (k, label, ph, rows) { return '<label><span>' + label + '</span>' + (rows ? '<textarea class="field" rows="' + rows + '" data-bf="' + k + '" placeholder="' + esc(ph) + '">' + esc(d[k]) + '</textarea>' : '<input class="field" data-bf="' + k + '" placeholder="' + esc(ph) + '" value="' + esc(d[k]) + '">') + '</label>'; };
+      return head + '<section class="card learn"><div class="aiw-head">' + fi('spark') + '<div><b>Để AI học thương hiệu giúp bạn</b><small>Dán website hoặc Fanpage, AI điền sẵn các ô bên dưới.</small></div></div>' +
+        '<input class="field" data-bf="web" inputmode="url" placeholder="Website: tenmien.vn" value="' + esc(d.web) + '"><input class="field" data-bf="fan" inputmode="url" placeholder="Fanpage: facebook.com/tenpage" value="' + esc(d.fan) + '">' +
+        '<button type="button" class="btn soft fixw" data-learn' + (S.learning ? ' disabled' : '') + '>' + (S.learning ? '<span class="spin dark"></span>AI đang đọc' : '✨ AI học thương hiệu') + '</button></section>' +
+        '<section class="card form">' + f('name', 'Tên doanh nghiệp *', 'Ví dụ: Nhà Xinh Minh Thùy') + f('industry', 'Ngành, lĩnh vực', 'Bất động sản, spa, cà phê…') + f('products', 'Sản phẩm, dịch vụ chính *', 'Sản phẩm, điểm nổi bật, giá nếu muốn AI nhắc', 3) + f('customers', 'Khách hàng mục tiêu', 'Ai hay mua, cần gì', 2) + '</section>' +
+        '<p class="err" data-err>' + esc(S.startErr || '') + '</p><button type="button" class="btn primary wide big" data-start1>Lưu và tiếp tục →</button>';
+    }
+    if (st === 2) {
+      var list = CHANNELS.filter(function (c) { return c[2] === 'social'; }).map(function (c) {
+        var k = D.kenh && D.kenh[c[0]];
+        return '<div class="card ch"><span class="lg">' + logo(c[0]) + '</span><div><b>' + c[1] + '</b>' + (k ? '<small class="on">● Đã kết nối</small>' : '<small>' + (c[0] === 'upload_post' ? 'Qua Upload-Post' : 'Chưa kết nối') + '</small>') + '</div>' +
+          '<button type="button" class="btn ' + (k ? 'soft' : 'outline') + ' fixw" data-connect="' + c[0] + '">' + (k ? '+ Thêm' : 'Kết nối') + '</button></div>';
+      }).join('');
+      return head + '<section class="card sum">' + fi('link') + '<div><b>Kết nối ít nhất 1 kênh</b><small>Facebook Fanpage là kênh nên nối đầu tiên: đăng bài và chatbot trả lời khách.</small></div></section>' +
+        '<div class="list">' + list + '</div><button type="button" class="btn primary wide big" data-recheck>' + ic('check') + 'Tôi đã kết nối, tiếp tục</button>';
+    }
+    return head + vPay().replace(/^<header class="bar">[\s\S]*?<\/header>/, '');
+  }
+
+  // ---------- Khoá tính năng theo gói ----------
+  function feat() { return (D && D.goi && D.goi.tinh_nang) || { ai_viet: true, mcp: true, quang_cao: true }; }
+  function lockCard(title, text) {
+    return '<section class="card lock">' + fi('crown') + '<div><b>' + title + '</b><small>' + text + '</small></div><a class="btn primary fixw press" href="#thanh-toan">Nâng gói</a></section>';
+  }
+
+  // ---------- Nhiều thương hiệu (dùng /api/doanh-nghiep của Crewzy; gói Starter 1 + mua thêm, Pro 5, Business 10) ----------
+  function loadBiz() { S.biz = 'loading'; fetch('/api/doanh-nghiep?uid=' + encodeURIComponent(uid), { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : Promise.reject(); }).then(function (j) { S.biz = j; }).catch(function () { S.biz = { items: [], dang_chon: 0, toi_da: 1, chinh: 'Thương hiệu chính' }; }).then(function () { if (route() === 'thuong-hieu') render(); }); }
+  function bizBar() {
+    if (S.biz === undefined || S.biz === null) loadBiz();
+    var B = S.biz && S.biz !== 'loading' ? S.biz : null;
+    if (!B) return '<div class="bizbar"><span class="chip skel" style="width:140px"></span></div>';
+    var all = [{ n: 0, ten: B.chinh || 'Thương hiệu chính' }].concat(B.items || []);
+    return '<section class="bizbar"><div class="chips">' + all.map(function (b) { return '<button type="button" class="chip" data-biz="' + b.n + '" aria-pressed="' + (Number(B.dang_chon || 0) === b.n) + '">' + esc(b.ten) + '</button>'; }).join('') +
+      '<button type="button" class="chip add" data-biznew aria-label="Thêm thương hiệu">' + ic('plus') + 'Thêm</button></div>' +
+      '<small class="hint">' + all.length + '/' + (B.toi_da || 1) + ' thương hiệu theo gói. Mỗi thương hiệu có hồ sơ, kênh, thư viện riêng.</small>' +
+      (S.bizNew !== undefined && S.bizNew !== null ? '<div class="newbiz"><input class="field" data-biznewname maxlength="80" placeholder="Tên thương hiệu mới" value="' + esc(S.bizNew) + '"><button type="button" class="btn primary fixw" data-bizsave>Tạo</button></div>' : '') + '</section>';
+  }
+  function resetAll() { D = null; S.ai = null; S.bd = null; S.biz = null; S.mem = null; S.lib = null; lsSet('sessionStorage', CACHE, 'null'); render(); load(); }
+
+  // Số đếm chạy lên khi mở Trang chủ (chỉ khi đổi tab).
+  function countUp() {
+    Array.prototype.forEach.call(app.querySelectorAll('[data-num]'), function (el) {
+      var to = Number(el.getAttribute('data-num')) || 0, t0 = performance.now();
+      if (!to || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      (function step(t) { var k = Math.min(1, (t - t0) / 650); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); })(t0);
+    });
+  }
+
+  var SKELETON = '<div class="skel" style="height:52px;border-radius:16px"></div><div class="skel" style="height:220px"></div><div class="skel" style="height:190px"></div><div class="grid2"><div class="skel" style="height:104px"></div><div class="skel" style="height:104px"></div></div>';
+  var VIEWS = { '': vHome, lich: vLich, tao: vTao, 'hop-thu': vThu, kenh: vKenh, 'bao-cao': vBaoCao, 'thu-vien': vThuVien, 'tai-khoan': vTaiKhoan, 'thanh-toan': vPay, ai: vAI, 'thuong-hieu': vBrand, 'bat-dau': vStart };
   function render() {
     var r = route(), keepY = r === lastRoute ? window.scrollY : 0;
     var strip = app.querySelector('.plans'), keepX = strip && r === lastRoute ? strip.scrollLeft : null;
     drawTabs();
     if (locked) { app.innerHTML = empty('shield', 'Chế độ Social chưa mở', 'Tài khoản này chưa được mở chế độ Social.', '<a class="btn primary press" href="index.html">Về Crewzy</a>'); return; }
-    if (!D) { app.innerHTML = loadErr ? empty('cloud', 'Chưa tải được dữ liệu', esc(loadErr), '<button type="button" class="btn primary" data-retry>Thử lại</button>') : '<div class="boot"><span class="spin"></span></div>'; return; }
+    if (!D) { app.innerHTML = loadErr ? empty('cloud', 'Chưa tải được dữ liệu', esc(loadErr), '<button type="button" class="btn primary" data-retry>Thử lại</button>') : SKELETON; return; }
+    // Bắt buộc 3 bước đầu (thương hiệu, kênh, thanh toán bỏ qua được) trước khi dùng app.
+    if (needStart() && r !== 'bat-dau' && !(r === 'thanh-toan' && startStep() === 3)) { location.replace('#bat-dau'); return; }
+    if (r === 'bat-dau' && !needStart()) { location.replace('#'); return; }
+    tabsEl.hidden = locked || !!NOTABS[r]; app.classList.toggle('notabs', tabsEl.hidden);
     app.innerHTML = (VIEWS[r] || vHome)();
+    if (r !== lastRoute && r === '') countUp();
     // Chỉ chạy hiệu ứng hiện dần khi đổi tab, không chạy lại khi cập nhật cùng tab.
     if (r === lastRoute) Array.prototype.forEach.call(app.children, function (el) { el.style.animation = 'none'; });
     strip = app.querySelector('.plans');
@@ -698,14 +784,14 @@
 
   app.addEventListener('click', function (e) {
     var el = e.target.closest('[data-seg],[data-go-lich],[data-go-thu],[data-kenh],[data-cach],[data-rm],[data-send],[data-approve],[data-called],[data-connect],[data-use],[data-cycle],[data-plan],[data-card],[data-method],[data-pay],[data-copy],[data-retry],[data-logout],' +
-      '[data-bot],[data-trtype],[data-trsave],[data-trrm],[data-cam],[data-aiwrite],[data-fix],[data-autocolor],[data-expand],[data-rmlib],[data-install-claude],[data-copylink],[data-rftype],[data-addref],[data-rmref],[data-skillopen],[data-skillclose],[data-pick],[data-pickitem],[data-sfrm],[data-saveskill],[data-rmskill],[data-learn],[data-savebrand]');
+      '[data-skippay],[data-start1],[data-recheck],[data-addon],[data-biznew],[data-bizsave],[data-biz],[data-bot],[data-trtype],[data-trsave],[data-trrm],[data-cam],[data-aiwrite],[data-fix],[data-autocolor],[data-expand],[data-rmlib],[data-install-claude],[data-copylink],[data-rftype],[data-addref],[data-rmref],[data-skillopen],[data-skillclose],[data-pick],[data-pickitem],[data-sfrm],[data-saveskill],[data-rmskill],[data-learn],[data-savebrand]');
     if (!el) return;
     var a = function (n) { return el.getAttribute(n); };
     if (extraClick(el, a)) return;
     if (el.hasAttribute('data-go-lich')) { S.lich = a('data-go-lich'); return; }
     if (el.hasAttribute('data-go-thu')) { S.thu = a('data-go-thu'); return; }
     if (el.hasAttribute('data-seg')) { S[a('data-seg')] = a('data-v'); render(); }
-    else if (el.hasAttribute('data-kenh')) { S.draft.kenh[a('data-kenh')] = !S.draft.kenh[a('data-kenh')]; render(); }
+    else if (el.hasAttribute('data-kenh')) { S.draft.kenhTouched = true; S.draft.kenh[a('data-kenh')] = !S.draft.kenh[a('data-kenh')]; S.draft.err = ''; render(); }
     else if (el.hasAttribute('data-cach')) { S.draft.cach = a('data-cach'); render(); }
     else if (el.hasAttribute('data-rm')) { S.draft.media.splice(Number(a('data-rm')), 1); render(); }
     else if (el.hasAttribute('data-send')) send(a('data-send'));
@@ -745,6 +831,7 @@
     else if (t.matches('[data-sf]') && S.skillForm) S.skillForm[t.getAttribute('data-sf')] = t.value;
     else if (t.matches('[data-rf]')) S.refForm[t.getAttribute('data-rf')] = t.value;
     else if (t.matches('[data-tr]') && S.train) S.train.noi_dung = t.value;
+    else if (t.matches('[data-biznewname]')) S.bizNew = t.value;
   });
   app.addEventListener('change', function (e) {
     var t = e.target, f = t.files;
@@ -776,6 +863,29 @@
   function extraClick(el, a) {
     var h = function (n) { return el.hasAttribute(n); };
     if (h('data-cam')) { openSheet(); return true; }
+    if (h('data-skippay')) { lsSet('sessionStorage', 'social.skipPay', '1'); location.replace('#'); return true; }
+    if (h('data-start1')) {
+      var bd = S.bd || {};
+      if (!String(bd.name || '').trim() || !String(bd.products || '').trim()) { S.startErr = 'Điền Tên doanh nghiệp và Sản phẩm, dịch vụ chính (hoặc bấm AI học thương hiệu).'; render(); return true; }
+      S.startErr = ''; el.disabled = true; el.innerHTML = '<span class="spin"></span>Đang lưu';
+      saveBrand(brandPayload()).then(function () { D.bat_dau.thuong_hieu = true; toast('Đã lưu thương hiệu.'); render(); load(); }).catch(function (x) { S.startErr = x.message; render(); });
+      return true;
+    }
+    if (h('data-recheck')) { el.disabled = true; el.innerHTML = '<span class="spin"></span>Đang kiểm tra'; loadedAt = 0; reloadNow(function () { if (D.bat_dau && !D.bat_dau.kenh) toast('Chưa thấy kênh nào. Bấm Kết nối ở Facebook Fanpage trước.'); }); return true; }
+    if (h('data-addon')) { S.addon = Math.max(0, Math.min(4, (S.addon || 0) + Number(a('data-addon')))); render(); return true; }
+    if (h('data-biznew')) { S.bizNew = S.bizNew === null || S.bizNew === undefined ? '' : null; render(); var inp = app.querySelector('[data-biznewname]'); if (inp) inp.focus(); return true; }
+    if (h('data-bizsave')) {
+      if (!String(S.bizNew || '').trim()) { toast('Nhập tên thương hiệu mới.'); return true; }
+      el.disabled = true;
+      post('/api/doanh-nghiep', { action: 'tao', ten: S.bizNew, app: 'social' }).then(function () { S.bizNew = null; toast('Đã tạo thương hiệu mới. Điền hồ sơ và kết nối kênh cho thương hiệu này.'); resetAll(); })
+        .catch(function (x) { el.disabled = false; toast(x.message); if (x.data && x.data.nang_goi) location.hash = 'thanh-toan'; });
+      return true;
+    }
+    if (h('data-biz')) {
+      if (el.getAttribute('aria-pressed') === 'true') return true;
+      post('/api/doanh-nghiep', { action: 'chon', n: Number(a('data-biz')) }).then(function () { toast('Đã chuyển thương hiệu.'); resetAll(); }).catch(function (x) { toast(x.message); });
+      return true;
+    }
     if (h('data-bot')) {
       var k = a('data-bot'), on = el.getAttribute('aria-checked') !== 'true', body = {};
       body[k] = on; el.disabled = true;
