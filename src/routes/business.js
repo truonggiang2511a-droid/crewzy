@@ -3,7 +3,7 @@
 // POST { action:'tao', ten } | { action:'chon', n } (0 = doanh nghiệp chính) | { action:'doi_ten', n, ten }
 // Dữ liệu mỗi doanh nghiệp con nằm ở mã khách "<chủ>-b<n>" (resolveUid đọc cookie cz_biz); gói/credit tính theo chủ.
 import { resolveUid, kvGetJson, kvPutJson, json, BIZ_COOKIE } from '../lib/common.js';
-import { getFeatures, upgradeHint } from '../lib/billing.js';
+import { getFeatures, upgradeHint, isAdminEmail } from '../lib/billing.js';
 import { getBrand } from '../lib/brand.js';
 
 const clean = (t) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 60);
@@ -20,9 +20,11 @@ export default async (req, env) => {
   const key = 'biz:' + owner;
   const data = (await kvGetJson(env, key)) || { items: [] };
   const feat = await getFeatures(env, owner, who.session.email).catch(() => null);
-  const max = Math.max(1, (feat && feat.doanh_nghiep) || 1);
+  // Admin (ADMIN_EMAILS) tạo thương hiệu thoải mái (tới 40, giới hạn mã b1–b40), không bị đẩy sang Thanh toán (29/11 tối, Giang).
+  const admin = isAdminEmail(env, who.session.email);
+  const max = admin ? 40 : Math.max(1, (feat && feat.doanh_nghiep) || 1);
   const mainBrand = await getBrand(env, owner).catch(() => null);
-  const view = (extra = {}) => json({ items: data.items, dang_chon: who.biz || 0, toi_da: max, chinh: (mainBrand && mainBrand.name) || 'Doanh nghiệp chính', ...extra });
+  const view = (extra = {}) => json({ items: data.items, dang_chon: who.biz || 0, toi_da: max, admin, chinh: (mainBrand && mainBrand.name) || 'Doanh nghiệp chính', ...extra });
 
   if (req.method === 'GET') return view();
   if (req.method !== 'POST') return json({ error: 'Không hỗ trợ.' }, 405);

@@ -102,7 +102,8 @@ export const ownerUid = (uid) => String(uid || '').replace(/-b\d{1,2}$/, '');
 export async function getFeatures(env, uid, email) {
   if (!billingOn(env) || !uid) return ALL_FEATURES;
   const acc = await getAccount(env, uid).catch(() => null);
-  if (acc && isAdminEmail(env, acc.email || email)) return ALL_FEATURES;
+  // Admin nhận đủ tính năng kể cả khi chưa có dòng tài khoản trong D1 (trước đây acc rỗng → rơi về gói rỗng, bị chặn tạo thương hiệu).
+  if (isAdminEmail(env, (acc && acc.email) || email)) return ALL_FEATURES;
   return isActive(acc) ? planFeatures(acc.plan) : NO_FEATURES;
 }
 

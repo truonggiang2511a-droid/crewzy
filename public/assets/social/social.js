@@ -945,7 +945,7 @@
     var all = [{ n: 0, ten: B.chinh || 'Thương hiệu chính' }].concat(B.items || []);
     return '<section class="bizbar"><div class="chips">' + all.map(function (b) { return '<button type="button" class="chip" data-biz="' + b.n + '" aria-pressed="' + (Number(B.dang_chon || 0) === b.n) + '">' + esc(b.ten) + '</button>'; }).join('') +
       '<button type="button" class="chip add" data-biznew aria-label="Thêm thương hiệu">' + ic('plus') + 'Thêm</button></div>' +
-      '<small class="hint">' + all.length + '/' + (B.toi_da || 1) + ' thương hiệu theo gói. Mỗi thương hiệu có hồ sơ, kênh, thư viện riêng.</small>' +
+      '<small class="hint">' + (B.admin ? all.length + ' thương hiệu · Admin tạo không giới hạn.' : all.length + '/' + (B.toi_da || 1) + ' thương hiệu theo gói.') + ' Mỗi thương hiệu có hồ sơ, kênh, thư viện riêng.</small>' +
       (S.bizNew !== undefined && S.bizNew !== null ? '<div class="newbiz"><input class="field" data-biznewname maxlength="80" placeholder="Tên thương hiệu mới" value="' + esc(S.bizNew) + '"><button type="button" class="btn primary fixw" data-bizsave>Tạo</button></div>' : '') + '</section>';
   }
   function resetAll() { D = null; S.ai = null; S.bd = null; S.biz = null; S.mem = null; S.lib = null; lsSet('sessionStorage', CACHE, 'null'); render(); load(); }
