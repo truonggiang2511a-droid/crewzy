@@ -225,3 +225,6 @@ Chuyển từ CLAUDE.md mục 5 ngày 23/11/2026. GHI MỤC MỚI VÀO CUỐI FI
 - 29/11/2026 15:0x (Giang: Vbee ở Thương hiệu có logo + hướng dẫn App ID/Token; đăng nhập hiện logo Social AI; trợ lý ong vàng Haiku; hỏi quảng cáo, Meta duyệt app, đúng luật; "đưa lên hết").
   Đã làm Vbee (kiểm khoá bằng danh sách giọng, token mã hoá, chọn giọng → Brain), đăng nhập Social AI, Ong Vàng (/api/social/help). Trả lời: managed app Composio cho khách nối ngay, app Meta riêng làm song song.
   Đã thử: npm test (vbee, help), Playwright 320/390/1440. CHƯA thử thật: khoá Vbee thật, Ong Vàng gọi Haiku thật, logo Vbee (favicon Google) trên điện thoại.
+- 29/11/2026 17:1x (Giang: nhập thương hiệu bị văng chữ, ô không giữ lại).
+  Nguyên nhân: render() thay toàn bộ innerHTML khi dữ liệu nền về (load, loadAi, loadMem…) → ô đang gõ mất focus, chữ gõ tiếp rơi vào khoảng trống. Sửa: render() nhớ ô đang gõ (data-bf/sf/rf/tr/text…) + con trỏ rồi trả lại; load() không vẽ đè khi đang gõ. Đã thử Playwright 320/390/1440: bản cũ mất chữ (reproduce được), bản mới giữ đủ.
+  CHƯA thử thật: bàn phím điện thoại thật.
