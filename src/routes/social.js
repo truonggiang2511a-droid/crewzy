@@ -12,7 +12,7 @@ import { listLeads, leadStats, LEAD_STATES } from '../lib/leads.js';
 import { connectedApps } from '../lib/connected.js';
 import { getBrand } from '../lib/brand.js';
 import { goldenTimes } from '../lib/publish.js';
-import { socialTargets, expandTargets, schedulePerTarget, facebookPages } from '../lib/postNow.js';
+import { socialTargets, expandTargets, schedulePerTarget, facebookPages, releasePost } from '../lib/postNow.js';
 import { runDuePosts } from '../lib/ops.js';
 import { getAccount, publicAccount, billingOn, isAdminEmail, gate, isActive, trialAvailable, startTrial, socialTrialConfig, socialChannelCount } from '../lib/billing.js';
 import { socialAllowed, socialPlanList, promoLeft, PROMO } from '../lib/social.js';
@@ -130,6 +130,17 @@ export default async (req, env, ctx) => {
     const blocked = await gate(env, uid, { email });
     if (blocked) return Response.json({ error: blocked.error }, { status: blocked.status });
     const job = (await listJobs(env, uid)).find((j) => j.id === String(body.id || ''));
+    // "Đăng ngay" cho bài đã duyệt mà quá giờ/chưa có giờ (kể cả bài đã xếp Trợ lý nhưng không lên): đăng lại ngay, Facebook/Instagram bằng code.
+    if (body.ngay && job && job.loai === 'bai_dang' && ['da_duyet', 'cho_duyet'].includes(job.trang_thai)) {
+      if (!((job.ket_qua && job.ket_qua.kenh) || []).length && !job.dich) return Response.json({ error: 'Bài chưa ghi kênh đăng.' }, { status: 400 });
+      const targets = job.dich ? [job.dich] : expandTargets(job.ket_qua.kenh, await socialTargets(env, uid).catch(() => []));
+      if (job.xep_dang) await releasePost(env, job.id);
+      const ap = await schedulePerTarget(env, uid, [job.id], targets, Date.now(), 'Bạn');
+      if (ap.error) return Response.json({ error: ap.error }, { status: 400 });
+      await runDuePosts(env, { only: [uid] }).catch((e) => console.error('post now failed', e && e.message));
+      const now2 = await listJobs(env, uid);
+      return Response.json({ ok: true, lich: ap.lich.map((l) => { const j = now2.find((x) => x.id === l.id); return { ten: l.ten, gio: vnTime(l.gio_dang), da_dang: !!(j && j.trang_thai === 'da_dang'), loi: (j && j.trang_thai === 'cho_duyet' && j.ket_qua && j.ket_qua.ghi_chu) || '' }; }) });
+    }
     if (!job || job.loai !== 'bai_dang' || job.trang_thai !== 'cho_duyet') return Response.json({ error: 'Bài này không còn chờ duyệt.' }, { status: 400 });
     if (!((job.ket_qua && job.ket_qua.kenh) || []).length) return Response.json({ error: 'Bài chưa ghi kênh đăng.' }, { status: 400 });
     const targets = expandTargets(job.ket_qua.kenh, await socialTargets(env, uid).catch(() => []));

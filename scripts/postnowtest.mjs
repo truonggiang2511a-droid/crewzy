@@ -63,8 +63,8 @@ const r2 = await runDueForUser(env, uid, { nowMs: t0 + GAP_MS + 1000, run });
 assert.equal(r2.done.length, 1);
 assert.equal(calls[1].acc, 'ca_2', 'Fanpage của tài khoản Facebook thứ 2');
 const r3 = await runDueForUser(env, uid, { nowMs: t0 + 3 * GAP_MS, run });
-assert.equal(r3.rest.length, 1, 'Instagram để Trợ lý đăng');
-assert.equal(calls.length, 2);
+assert.equal(r3.done.length, 1, 'Instagram cũng đăng bằng code (29/11 tối)');
+assert.ok(calls.slice(2).some((c) => c.slug === 'INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH'));
 
 // Khoá D1: cùng phiếu chỉ đăng 1 lần
 assert.equal(await claimPost(env, 'abc'), true);
@@ -184,6 +184,53 @@ assert.match(ui, /Đăng ngay/);
   assert.deepEqual(deleted, ['ca_2']);
   assert.deepEqual(JSON.parse(store.get('inbox:acc-1')).pages, [], 'đọc lại Fanpage sau khi gỡ');
   assert.match((await listAccounts(env, 'acc-1', '../x', { composio })).error, /không hợp lệ/);
+}
+
+// Instagram bằng code + đổi PNG → JPEG + bài 30 ngày quá giờ / kẹt Trợ lý được đăng lại lệch 2 phút
+{
+  const { publishInstagram, jpegLink, prepareDue } = await import('../src/lib/postNow.js');
+  const r2 = new Map([['media/abc', new Uint8Array([1, 2, 3])]]);
+  const MEDIA = { async head(k) { return r2.has(k) ? {} : null; }, async get(k) { return r2.has(k) ? { body: new Response(r2.get(k)).body } : null; }, async put(k, v) { r2.set(k, v); } };
+  const IMAGES = { input() { return { output: async (o) => { assert.equal(o.format, 'image/jpeg'); return { response: () => new Response(new Uint8Array([9])) }; } }; } };
+  const envI = { ...env, MEDIA, IMAGES };
+  assert.equal(await jpegLink(envI, 'https://x.test/api/media/abc.png'), 'https://x.test/api/media/abcj.jpg');
+  assert.ok(r2.has('media/abcj'));
+  assert.equal(await jpegLink(envI, 'https://x.test/api/media/abc.jpg'), 'https://x.test/api/media/abc.jpg', 'JPEG giữ nguyên');
+  const calls2 = [];
+  const igRun = async (e, u, slug, args) => { calls2.push({ slug, args }); return slug === 'INSTAGRAM_GET_USER_INFO' ? { data: { id: '178' } } : slug === 'INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH' ? { data: { id: '999', permalink: 'https://www.instagram.com/p/AbC/' } } : { data: { id: 'c1' } }; };
+  const out = await publishInstagram(envI, uid, { ket_qua: { noi_dung: 'Bài IG', media: [{ loai: 'image', link: 'https://x.test/api/media/abc.png' }] } }, { run: igRun });
+  assert.deepEqual(calls2.map((c) => c.slug), ['INSTAGRAM_GET_USER_INFO', 'INSTAGRAM_POST_IG_USER_MEDIA', 'INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH']);
+  assert.equal(calls2[1].args.image_url, 'https://x.test/api/media/abcj.jpg', 'Instagram nhận JPEG');
+  assert.equal(calls2[2].args.creation_id, 'c1');
+  assert.equal(out.link, 'https://www.instagram.com/p/AbC/');
+  calls2.length = 0;
+  await publishInstagram(envI, uid, { ket_qua: { noi_dung: 'Carousel', media: [{ loai: 'image', link: 'https://x.test/a.jpg' }, { loai: 'image', link: 'https://x.test/b.jpg' }] } }, { run: igRun });
+  assert.equal(calls2[1].slug, 'INSTAGRAM_CREATE_CAROUSEL_CONTAINER');
+
+  // 3 bài IG đã quá giờ (giống bài 30 ngày): 1 bài kẹt ở Trợ lý quá 40 phút, 2 bài chưa xếp → xếp lại lệch 2 phút, đăng bằng code
+  const U = 'ig-late';
+  const t = Date.now();
+  const mkIg = async (title, gio, xep) => {
+    const [j] = await createJobs(env, U, [{ tieu_de: title, yeu_cau: 'x' }]);
+    await submitResult(env, U, 'https://x.test', { id: j.id, tieu_de: title, loai: 'bai_dang', noi_dung: title, media: ['https://x.test/api/media/abc.jpg'], kenh: ['Instagram · Bảng tin 4:5'], trang_thai: 'cho_duyet' });
+    const all = await listJobs(env, U); const k = all.find((x) => x.id === j.id); k.trang_thai = 'da_duyet'; k.gio_dang = new Date(gio).toISOString(); if (xep) k.xep_dang = new Date(xep).toISOString();
+    store.set('jobs:' + U, JSON.stringify(all)); return j.id;
+  };
+  const a1 = await mkIg('IG 1', t - 4 * 86400e3, t - 4 * 86400e3);
+  await mkIg('IG 2', t - 3 * 86400e3);
+  await mkIg('IG 3', t - 2 * 86400e3);
+  const n = await prepareDue(env, U, { nowMs: t, targets: [{ id: 'instagram', ten: 'Instagram', nen: 'instagram' }] });
+  assert.equal(n, 3);
+  let J = await listJobs(env, U);
+  const gios = J.filter((x) => x.trang_thai === 'da_duyet').map((x) => Date.parse(x.gio_dang) - t).sort((p, q) => p - q);
+  assert.deepEqual(gios, [0, GAP_MS, 2 * GAP_MS], 'quá giờ → lệch 2 phút từ bây giờ');
+  assert.equal(J.find((x) => x.id === a1).thu_lai, 1);
+  calls2.length = 0;
+  const rr = await runDueForUser(env, U, { nowMs: t + 1000, run: igRun, prepare: false });
+  assert.equal(rr.done.length, 1, 'mỗi lượt chỉ bài tới giờ');
+  assert.equal(calls2[1].args.image_url, 'https://x.test/api/media/abc.jpg');
+  J = await listJobs(env, U);
+  assert.equal(J.filter((x) => x.trang_thai === 'da_dang').length, 1);
 }
 
 console.log('postnow: OK');

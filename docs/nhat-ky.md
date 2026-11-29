@@ -236,4 +236,7 @@ Chuyển từ CLAUDE.md mục 5 ngày 23/11/2026. GHI MỤC MỚI VÀO CUỐI FI
   CHƯA thử thật: Facebook đăng bằng code trên Fanpage thật, cron mỗi phút trên bản thật, bảng Social AI trong Claude thật, email HTML qua Gmail thật, METAADS thật, gỡ tài khoản Composio thật. Khách đang nối Claude phải ngắt/nối lại connector để thấy bảng.
 - 29/11/2026 18:35 (Giang: nối Facebook qua Composio khách có chọn trang không hay vào hết; "đưa lên luôn"). Màn đăng nhập Meta cho chọn trang cấp quyền nhưng thường tick sẵn hết → thêm công tắc từng Fanpage ở Kênh → Quản lý (trang tắt không đăng, chatbot không trực). Gộp main.
   CHƯA thử thật: công tắc Fanpage với tài khoản Facebook thật.
+- 29/11/2026 19:xx (Giang: nối Instagram trên điện thoại báo "Trang cá nhân không tồn tại"; 30 bài IG đã duyệt từ trước không lên đúng giờ; hỏi Composio có hẹn giờ không, có cần khoá AI không).
+  Đọc phiếu thật qua MCP Social AI: IG 1–4 (25–28/11) da_duyet kẹt xep_dang (đã xếp Trợ lý nhưng không đăng), bài Facebook da_duyet không có giờ (Facebook chưa nối). Đã làm: Instagram đăng bằng code + đổi JPEG,
+  prepareDue (xếp lại bài quá giờ lệch 2 phút, thử lại bài kẹt), nút Đăng ngay ở Lịch, thẻ hướng dẫn nối Instagram trên điện thoại. CHƯA thử thật: Instagram đăng bằng code, Images binding trên bản thật.
 

@@ -13,6 +13,8 @@
   },
   // Workers AI: tạo ảnh (flux-2-klein-4b, dự phòng flux-1-schnell) cho công cụ CREWZY_TAO_ANH.
   "ai": { "binding": "AI" },
+  // Cloudflare Images: đổi ảnh PNG/WebP sang JPEG trước khi đăng Instagram (Instagram chỉ nhận JPEG). 5.000 lần đổi/tháng miễn phí (src/lib/postNow.js jpegLink).
+  "images": { "binding": "IMAGES" },
   "kv_namespaces": [
     { "binding": "KV", "id": "cefc3dfec3b248929a490ff8cd5cc216" }
   ],

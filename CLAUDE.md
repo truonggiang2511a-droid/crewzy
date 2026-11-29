@@ -311,6 +311,12 @@ CHẾ ĐỘ SOCIAL (29/11)     /social (public/social.html + assets/social/, CSS
                           GỠ TÀI KHOẢN: src/lib/socialAccounts.js + GET/POST /api/social/accounts (list/delete Composio, chỉ id của chính khách, gỡ Facebook xoá pages trong inbox) → Kênh "Quản lý, gỡ tài khoản".
                           BẬT/TẮT FANPAGE: Meta cho app vào mọi trang khách tick lúc đăng nhập (thường tick sẵn tất cả) → KV socialpages:<uid> {tat:[page_id]} (socialAccounts.setPage/offPages,
                           POST /api/social/accounts action 'trang'); trang tắt bị lọc ở socialTargets, GET /api/social fanpage, inbox.watchUser (chatbot). Test: postnowtest
+  (29/11 19:xx)           BÀI HẸN GIỜ KHÔNG LÊN (Giang, 30 bài IG Vị Trí Studio): cũ = runDuePosts xếp Trợ lý (cần ANTHROPIC_API_KEY + credit, evq trần 20/ngày) → AI lỗi thì phiếu kẹt xep_dang mãi.
+                          Sửa: INSTAGRAM ĐĂNG BẰNG CODE (postNow.publishInstagram: GET_USER_INFO → POST_IG_USER_MEDIA / CREATE_CAROUSEL_CONTAINER → POST_IG_USER_MEDIA_PUBLISH), ảnh PNG/WebP
+                          đổi JPEG bằng binding IMAGES (wrangler "images", jpegLink, R2 khoá <id>j). postNow.prepareDue mỗi lượt: phiếu quá giờ chưa có đích → gán đích (expandTargets) + xếp lại
+                          lệch 2 phút từ bây giờ; phiếu kẹt Trợ lý >40 phút → thử lại (thu_lai ≤2). Lịch Social: bài da_duyet quá giờ/chưa có giờ có nút "Đăng ngay" (POST /api/social/approve {id, ngay:true}).
+                          Composio KHÔNG tự hẹn giờ: chỉ chạy lệnh khi được gọi; hẹn giờ là cron của Crewzy. YouTube/TikTok vẫn qua Trợ lý (cần khoá Claude).
+                          INSTAGRAM TRÊN ĐIỆN THOẠI: link instagram.com bị app Instagram cướp (universal link) → "Trang cá nhân không tồn tại" → Kênh hiện thẻ .igbox: Chép link, dán vào thanh địa chỉ.
 package.json              @composio/core 0.31, @anthropic-ai/sdk, openai; dev: wrangler (npm run dev / npm run deploy)
 ```
 

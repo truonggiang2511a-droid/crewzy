@@ -220,11 +220,15 @@
     } else if ((j.lien_ket || []).length) {
       acts = '<div class="row-btns"><a class="btn soft press" href="' + esc(safeUrl(j.lien_ket[0])) + '" target="_blank" rel="noopener">' + ic('ext') + 'Mở bài đã đăng</a></div>';
     }
+    // Bài đã duyệt nhưng quá giờ (hoặc chưa có giờ) mà chưa lên: cho bấm Đăng ngay (Facebook, Instagram đăng bằng code trong vài giây).
+    var late = j.trang_thai === 'da_duyet' && (!j.gio_dang || Date.parse(j.gio_dang) < Date.now() - 5 * 60000);
+    if (late) acts = '<div class="row-btns"><button type="button" class="btn primary" data-postnow="' + esc(j.id) + '">' + ic('play') + 'Đăng ngay</button></div>';
+    if (j.trang_thai === 'cho_duyet' && j.ghi_chu && /Chưa đăng được/.test(j.ghi_chu)) acts = '<p class="err">' + esc(j.ghi_chu) + '</p>' + acts;
     // Bài tự soạn: tiêu đề = dòng đầu nội dung → phần mô tả bỏ dòng đó cho khỏi lặp.
     var desc = String(j.noi_dung || ''), t0 = String(j.tieu_de || '');
     if (t0 && desc.indexOf(t0) === 0) desc = desc.slice(t0.length).replace(/^\s+/, '');
     var due = j.trang_thai === 'da_duyet' && j.gio_dang && Date.parse(j.gio_dang) <= Date.now() + 60000;
-    var time = due ? '⏳ Đang chờ đăng, khoảng 15 phút' : j.gio_dang && j.trang_thai !== 'da_dang' ? '⏰ ' + when(j.gio_dang) : when(j.cap_nhat);
+    var time = late ? (j.gio_dang ? '⚠ Quá giờ ' + when(j.gio_dang) + ', chưa lên' : '⚠ Chưa có giờ đăng') : due ? '⏳ Đang đăng…' : j.gio_dang && j.trang_thai !== 'da_dang' ? '⏰ ' + when(j.gio_dang) : when(j.cap_nhat);
     return '<article class="card item' + (S.flash === j.id ? ' flash' : '') + '">' + thumb(j) + '<div class="body"><div class="meta"><span class="pill ' + st[1] + '">' + st[0] + '</span><span>' + time + '</span></div>' +
       '<b>' + esc(j.tieu_de) + '</b>' + (desc ? '<p>' + esc(desc) + '</p>' : '') + ((j.kenh || []).length ? '<div class="chans">' + j.kenh.map(function (k) { return '<span>' + esc(k) + '</span>'; }).join('') + '</div>' : '') + acts + '</div></article>';
   }
@@ -461,7 +465,10 @@
     var sum = '<section class="card sum">' + fi('link') + '<div><b>' + (D.kenh === null ? 'Chưa kiểm tra được kênh' : n ? 'Đã kết nối ' + n + ' nền tảng' : 'Chưa kết nối kênh nào') + '</b><small>' + limText + '</small>' +
       '<div class="prog"><i style="width:' + (lim ? Math.min(100, Math.round(used / lim * 100)) : Math.round(n / avail.length * 100)) + '%"></i></div></div>' + (lim && used >= lim ? '<a class="btn primary fixw press" href="#thanh-toan">Nâng gói</a>' : '') + '</section>';
     var tk = D.kenh && D.kenh.upload_post ? '' : '<p class="hint">TikTok: tạo tài khoản ở upload-post.com (gói có TikTok), nối TikTok trong đó, lấy khoá API rồi bấm Kết nối ở dòng TikTok và dán khoá. Bài đăng công khai ngay, không cần chờ TikTok duyệt app.</p>';
-    return bar('Kênh kết nối') + trialBanner() + sum + multiGuide() + '<h2 class="sect">Mạng xã hội</h2><div class="list">' + group('social') + '</div>' + tk + '<h2 class="sect">Email báo cáo<small>Gửi báo cáo hằng ngày cho bạn</small></h2><div class="list">' + group('email') + '</div><h2 class="sect">Nền tảng quảng cáo</h2><div class="list">' + group('ads') + '</div>' +
+    var igBox = S.igLink ? '<section class="card igbox"><b>Nối Instagram trên điện thoại</b><p>Nếu bấm thẳng, máy sẽ mở app Instagram và báo "Trang cá nhân không tồn tại". Làm 3 bước:</p>' +
+      '<ol><li>Bấm <b>Chép link</b> bên dưới.</li><li>Mở <b>tab mới</b> trên Safari/Chrome, <b>dán vào thanh địa chỉ</b> rồi bấm Đi.</li><li>Đăng nhập Instagram (tài khoản Business hoặc Creator), bấm Cho phép. Xong sẽ tự quay lại đây.</li></ol>' +
+      '<div class="row-btns"><button type="button" class="btn primary" data-copy="' + esc(S.igLink) + '">' + ic('copy') + 'Chép link</button><a class="btn soft press" href="' + esc(S.igLink) + '" rel="noopener">Mở thử</a><button type="button" class="btn ghost" data-igclose>Đóng</button></div></section>' : '';
+    return bar('Kênh kết nối') + igBox + trialBanner() + sum + multiGuide() + '<h2 class="sect">Mạng xã hội</h2><div class="list">' + group('social') + '</div>' + tk + '<h2 class="sect">Email báo cáo<small>Gửi báo cáo hằng ngày cho bạn</small></h2><div class="list">' + group('email') + '</div><h2 class="sect">Nền tảng quảng cáo</h2><div class="list">' + group('ads') + '</div>' +
       (D.kenh && D.kenh.metaads ? '<a class="banner press" href="#quang-cao">' + fi('bars') + '<div><b>Báo cáo quảng cáo</b><small>Giữ mẫu nào, tắt mẫu nào, chiến lược tuần tới</small></div>' + ic('right') + '</a>' : '') +
       '<a class="banner press" href="#ai">' + fi('spark') + '<div><b>Kết nối AI của bạn (MCP)</b><small>Claude, ChatGPT làm nội dung theo thương hiệu và thư viện</small></div>' + ic('right') + '</a>';
   }
@@ -1002,7 +1009,7 @@
   app.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('guide')) S.guideOpen = e.target.open; }, true);
   app.addEventListener('click', function (e) {
     var el = e.target.closest('[data-seg],[data-go-lich],[data-go-thu],[data-kenh],[data-cach],[data-page],[data-rm],[data-send],[data-approve],[data-called],[data-connect],[data-use],[data-cycle],[data-plan],[data-card],[data-method],[data-pay],[data-copy],[data-retry],[data-logout],' +
-      '[data-vbsave],[data-vbcut],[data-vbvoices],[data-skippay],[data-start1],[data-recheck],[data-addon],[data-biznew],[data-bizsave],[data-biz],[data-bot],[data-trtype],[data-trsave],[data-trrm],[data-cam],[data-aiwrite],[data-fix],[data-autocolor],[data-expand],[data-rmlib],[data-install-claude],[data-copylink],[data-rftype],[data-addref],[data-rmref],[data-skillopen],[data-skillclose],[data-pick],[data-pickitem],[data-sfrm],[data-saveskill],[data-rmskill],[data-learn],[data-savebrand],[data-adsre],[data-adoff],[data-acc],[data-accrm],[data-fp]');
+      '[data-vbsave],[data-vbcut],[data-vbvoices],[data-skippay],[data-start1],[data-recheck],[data-addon],[data-biznew],[data-bizsave],[data-biz],[data-bot],[data-trtype],[data-trsave],[data-trrm],[data-cam],[data-aiwrite],[data-fix],[data-autocolor],[data-expand],[data-rmlib],[data-install-claude],[data-copylink],[data-rftype],[data-addref],[data-rmref],[data-skillopen],[data-skillclose],[data-pick],[data-pickitem],[data-sfrm],[data-saveskill],[data-rmskill],[data-learn],[data-savebrand],[data-adsre],[data-adoff],[data-acc],[data-accrm],[data-fp],[data-postnow],[data-igclose]');
     if (!el) return;
     var a = function (n) { return el.getAttribute(n); };
     if (extraClick(el, a)) return;
@@ -1034,7 +1041,11 @@
         return;
       }
       el.disabled = true; el.innerHTML = '<span class="spin" style="width:16px;height:16px;border-width:2px"></span>Đang mở';
-      req('/api/connect?toolkit=' + a('data-connect') + '&back=social&uid=' + encodeURIComponent(uid)).then(function (j) { location.href = j.redirectUrl; }).catch(function (x) { toast(x.message); render(); if (x.data && x.data.nang_goi) location.hash = 'thanh-toan'; });
+      req('/api/connect?toolkit=' + a('data-connect') + '&back=social&uid=' + encodeURIComponent(uid)).then(function (j) {
+        // Instagram trên điện thoại: bấm link instagram.com là máy tự mở app Instagram → báo "Trang cá nhân không tồn tại". Dán link vào thanh địa chỉ trình duyệt thì không bị.
+        if (slugC === 'instagram' && /iPhone|iPad|Android/i.test(navigator.userAgent)) { S.igLink = j.redirectUrl; if (route() !== 'kenh') location.hash = 'kenh'; render(); window.scrollTo(0, 0); return; }
+        location.href = j.redirectUrl;
+      }).catch(function (x) { toast(x.message); render(); if (x.data && x.data.nang_goi) location.hash = 'thanh-toan'; });
     } else if (el.hasAttribute('data-use')) {
       var m = S.lib.filter(function (x) { return x.id === a('data-use'); })[0];
       if (m && S.draft.media.length < 10) { S.draft.media.push({ link: m.url, video: m.kind === 'video' }); location.hash = 'tao'; toast('Đã thêm vào bài đăng.'); }
@@ -1212,6 +1223,16 @@
       el.disabled = true; el.innerHTML = '<span class="spin dark"></span>';
       post('/api/social/accounts', { action: 'go', toolkit: slg, id: a('data-accrm') }).then(function () { toast('Đã gỡ tài khoản.'); loadAcc(slg); load(); })
         .catch(function (x) { el.disabled = false; el.textContent = 'Gỡ'; toast(x.message); });
+      return true;
+    }
+    if (h('data-igclose')) { S.igLink = null; render(); return true; }
+    if (h('data-postnow')) {
+      el.disabled = true; el.innerHTML = '<span class="spin"></span>Đang đăng';
+      post('/api/social/approve', { id: a('data-postnow'), ngay: true }).then(function (j) {
+        var L = j.lich || [], ok = L.filter(function (x) { return x.da_dang; }).length, loi = L.filter(function (x) { return x.loi; })[0];
+        toast(ok ? '✓ Đã đăng ' + ok + ' nơi' + (L.length > ok ? ', còn ' + (L.length - ok) + ' nơi cách nhau 2 phút' : '') + '.' : loi ? 'Chưa đăng được: ' + loi.loi : 'Đang đăng, xem lại sau ít phút.');
+        load();
+      }).catch(function (x) { el.disabled = false; el.textContent = 'Đăng ngay'; toast(x.message); });
       return true;
     }
     if (h('data-adsre')) { loadAds(true); render(); return true; }

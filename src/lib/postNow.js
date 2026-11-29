@@ -9,6 +9,7 @@ import { kvGetJson, kvPutJson } from './common.js';
 import { listJobs, saveJobs, newId, markPostIndex, takeDuePosts } from './jobs.js';
 import { runTool } from './notify.js';
 import { ensurePages, inboxKey } from './inbox.js';
+import { r2Key, putMedia } from './media.js';
 
 const MIN = 60e3;
 export const GAP_MS = 2 * MIN;
@@ -132,18 +133,96 @@ export async function publishFacebook(env, uid, job, { run = runTool } = {}) {
   return { link: pid ? 'https://www.facebook.com/' + pid : '', raw_id: pid };
 }
 
-// Đăng các phiếu đã tới giờ của 1 khách: Facebook bằng code, còn lại trả về cho Trợ lý (rest).
-export async function runDueForUser(env, uid, { nowMs = Date.now(), run = runTool, take } = {}) {
+// INSTAGRAM BẰNG CODE (29/11 tối, Giang: bài IG hẹn giờ không lên). Tên công cụ/tham số kiểm ở docs.composio.dev/toolkits/instagram.md 29/11:
+// INSTAGRAM_GET_USER_INFO (ig_user_id "me" → id) → INSTAGRAM_POST_IG_USER_MEDIA {ig_user_id, image_url | video_url, caption} hoặc
+// INSTAGRAM_CREATE_CAROUSEL_CONTAINER {ig_user_id, child_image_urls, caption} → INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH {ig_user_id, creation_id, max_wait_seconds}.
+// Instagram CHỈ nhận ảnh JPEG: ảnh PNG/WebP ở /api/media đổi sang JPEG bằng Cloudflare Images binding (env.IMAGES, 5.000 lần/tháng miễn phí), lưu R2 khoá <id>j (đổi 1 lần).
+export async function jpegLink(env, link) {
+  const m = String(link || '').match(/^(https:\/\/[^/]+)\/api\/media\/([A-Za-z0-9_-]+)\.(png|webp|gif|bmp|heic)(\?|$)/i);
+  if (!m || !env.MEDIA || !env.IMAGES) return link;
+  const [, origin, id] = m;
+  const jid = id + 'j';
+  if (await env.MEDIA.head(r2Key(jid)).catch(() => null)) return `${origin}/api/media/${jid}.jpg`;
+  const obj = await env.MEDIA.get(r2Key(id));
+  if (!obj) return link;
+  const out = await env.IMAGES.input(obj.body).output({ format: 'image/jpeg', quality: 92 });
+  const res = out.response();
+  return putMedia(env, '', origin, new Uint8Array(await res.arrayBuffer()), 'image/jpeg', link, jid);
+}
+const caption = (job) => String((job.ket_qua && job.ket_qua.noi_dung) || job.tieu_de || '').split(/\n\s*BÌNH LUẬN ĐẦU TIÊN[:：]/i)[0].trim().slice(0, 2200);
+const idOf = (r) => { const d = (r && r.data) || {}; return String(d.id || d.creation_id || (d.data && (d.data.id || d.data.creation_id)) || (d.response_data && d.response_data.id) || ''); };
+export async function publishInstagram(env, uid, job, { run = runTool, jpeg = jpegLink } = {}) {
+  const acc = job.dich && job.dich.acc;
+  const me = await run(env, uid, 'INSTAGRAM_GET_USER_INFO', { ig_user_id: 'me' }, acc);
+  const ig = idOf(me);
+  if (!ig) throw new Error('Không đọc được tài khoản Instagram (cần tài khoản Business/Creator, kết nối lại ở Kênh).');
+  const media = (job.ket_qua && job.ket_qua.media) || [];
+  const vid = media.find((x) => x.loai === 'video' && /^https:\/\//.test(x.link));
+  const imgs = [];
+  for (const x of media.filter((y) => y.loai === 'image' && /^https:\/\//.test(y.link)).slice(0, 10)) imgs.push(await jpeg(env, x.link).catch(() => x.link));
+  if (!vid && !imgs.length) throw new Error('Instagram cần ít nhất 1 ảnh hoặc video.');
+  const cap = caption(job);
+  let c;
+  if (vid) c = await run(env, uid, 'INSTAGRAM_POST_IG_USER_MEDIA', { ig_user_id: ig, video_url: vid.link, media_type: 'REELS', caption: cap }, acc);
+  else if (imgs.length > 1) c = await run(env, uid, 'INSTAGRAM_CREATE_CAROUSEL_CONTAINER', { ig_user_id: ig, child_image_urls: imgs, caption: cap }, acc);
+  else c = await run(env, uid, 'INSTAGRAM_POST_IG_USER_MEDIA', { ig_user_id: ig, image_url: imgs[0], caption: cap }, acc);
+  const cid = idOf(c);
+  if (!cid) throw new Error('Instagram không trả mã bài (container).');
+  const p = await run(env, uid, 'INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH', { ig_user_id: ig, creation_id: cid, max_wait_seconds: vid ? 180 : 60 }, acc);
+  const d = (p && p.data) || {};
+  const permalink = d.permalink || (d.data && d.data.permalink) || '';
+  return { link: permalink || 'https://www.instagram.com/', raw_id: idOf(p) };
+}
+
+// Phiếu cũ/không có đích cụ thể (vd. bài 30 ngày Claude nộp với kênh "Instagram · Bảng tin 4:5", hay "Facebook") tới giờ → gán đích + xếp lại lệch 2 phút;
+// phiếu đã xếp Trợ lý mà quá 40 phút vẫn chưa đăng (AI lỗi, hết lượt, kênh lỗi) → thử lại (tối đa 2 lần). Trả số phiếu đã chỉnh.
+const STUCK_MS = 40 * MIN;
+export async function prepareDue(env, uid, { nowMs = Date.now(), targets } = {}) {
+  const jobs = await listJobs(env, uid);
+  const late = jobs.filter((j) => j.trang_thai === 'da_duyet' && j.gio_dang && Date.parse(j.gio_dang) <= nowMs && (
+    (!j.xep_dang && !j.dich) || (j.xep_dang && nowMs - Date.parse(j.xep_dang) > STUCK_MS && (j.thu_lai || 0) < 2)));
+  if (!late.length) return 0;
+  const T = targets || (await socialTargets(env, uid).catch(() => []));
+  late.sort((a, b) => Date.parse(a.gio_dang) - Date.parse(b.gio_dang));
+  let k = 0;
+  const soon = [];
+  const at = new Date(nowMs).toISOString();
+  for (const j of late) {
+    if (j.xep_dang) { delete j.xep_dang; j.thu_lai = (j.thu_lai || 0) + 1; j.lich_su = [...(j.lich_su || []), { luc: at, viec: 'Chưa đăng được, Social AI thử lại' }].slice(-20); }
+    const list = j.dich ? [j.dich] : expandTargets((j.ket_qua && j.ket_qua.kenh) || [], T);
+    const fresh = list.length ? list : [null];
+    const idx = jobs.indexOf(j);
+    const clones = fresh.map((t, n) => {
+      const c = n === 0 ? j : { ...JSON.parse(JSON.stringify(j)), id: newId(), nhom: j.nhom || j.id };
+      if (t && !c.dich) { c.dich = t; c.ket_qua = { ...(c.ket_qua || {}), kenh: [label(t)] }; }
+      const g = nowMs + (k++) * GAP_MS;
+      c.gio_dang = new Date(g).toISOString();
+      soon.push(g);
+      return c;
+    });
+    jobs.splice(idx, 1, ...clones);
+  }
+  await saveJobs(env, uid, jobs);
+  if (soon.length > 1) await addSoon(env, uid, soon.slice(1));
+  return late.length;
+}
+
+// Đăng các phiếu đã tới giờ của 1 khách: Facebook, Instagram bằng code; còn lại trả về cho Trợ lý (rest).
+export async function runDueForUser(env, uid, { nowMs = Date.now(), run = runTool, take, prepare = true } = {}) {
+  if (prepare) await prepareDue(env, uid, { nowMs }).catch((e) => console.error('prepare due failed', uid, e && e.message));
   const { due } = await (take || takeDuePosts)(env, uid, nowMs);
   const done = [], rest = [], fail = [];
   for (const j of due) {
-    if (!(j.dich && j.dich.nen === 'facebook' && j.dich.page_id)) { rest.push(j); continue; }
+    const fb = j.dich && j.dich.nen === 'facebook' && j.dich.page_id;
+    const ig = (j.dich && j.dich.nen === 'instagram') || (!j.dich && ((j.ket_qua && j.ket_qua.kenh) || []).length && ((j.ket_qua && j.ket_qua.kenh) || []).every((k) => slugOf(k) === 'instagram'));
+    if (!fb && !ig) { rest.push(j); continue; }
     if (!(await claimPost(env, j.id))) continue; // máy khác đã nhận
+    const ten = (j.dich && j.dich.ten) || 'Instagram';
     try {
-      const out = await publishFacebook(env, uid, j, { run });
-      done.push({ id: j.id, link: out.link, ten: j.dich.ten });
+      const out = fb ? await publishFacebook(env, uid, j, { run }) : await publishInstagram(env, uid, j, { run });
+      done.push({ id: j.id, link: out.link, ten });
     } catch (e) {
-      fail.push({ id: j.id, loi: clip(e && e.message, 200), ten: j.dich.ten });
+      fail.push({ id: j.id, loi: clip(e && e.message, 200), ten });
       await releasePost(env, j.id); // khách bấm đăng lại được
     }
   }
