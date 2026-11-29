@@ -140,6 +140,7 @@
     req('/api/social?uid=' + encodeURIComponent(uid)).then(function (d) {
       var changed = JSON.stringify(d) !== JSON.stringify(D), first = !D;
       D = d; loadErr = ''; loadedAt = Date.now(); lsSet('sessionStorage', CACHE, JSON.stringify(d));
+      if (d.goi && d.goi.dung_thu && d.goi.dung_thu.vua_bat) toast('Đã bật dùng thử miễn phí ' + d.goi.dung_thu.ngay + ' ngày: kết nối ' + d.goi.dung_thu.so_kenh + ' kênh, dùng mọi tính năng.');
       // Không vẽ đè khi khách đang soạn bài hoặc đang xem mã QR (lần tải đầu thì luôn vẽ).
       if (first || (changed && route() !== 'tao' && !document.querySelector('.qr'))) render();
       drawTabs();
@@ -185,6 +186,7 @@
     return '<header class="top">' + LOGO + '<div class="grow"><h1>Social AI</h1><p>Đăng bài • Chăm sóc khách • Tăng doanh thu</p></div>' +
       '<a class="iconbtn press" href="#lich" data-go-lich="duyet" aria-label="Việc cần xem: ' + alerts + '">' + ic('bell') + (alerts ? '<i class="badge">' + alerts + '</i>' : '') + '</a>' +
       '<a class="avatar press" href="#tai-khoan" aria-label="Tài khoản">' + avatarHtml() + '</a></header>' +
+      trialBanner() +
       '<section class="hello"><div class="hello-top"><h2><span class="hug" aria-hidden="true">🤗</span>Xin chào, ' + esc(name) + '! 👋</h2><p>Hôm nay bạn muốn làm gì?</p>' + ROCKET + '</div>' +
       '<div class="card stats"><div class="stats-row">' +
       stat('#lich', 'data-go-lich="dang"', 'video', D.so.da_dang, 'Bài đã đăng') +
@@ -417,21 +419,33 @@
   // ---------- Kênh ----------
   function vKenh() {
     var avail = CHANNELS.filter(function (c) { return c[2] === 'social' || c[2] === 'ads'; }), n = avail.filter(function (c) { return D.kenh && D.kenh[c[0]]; }).length;
+    var F = feat(), maxTk = F.tai_khoan || 10;
     var group = function (g) {
       return CHANNELS.filter(function (c) { return c[2] === g || (g === 'social' && c[2] === 'soon'); }).map(function (c) {
         var k = D.kenh && D.kenh[c[0]];
-        var sub = D.kenh === null ? '<small>Chưa kiểm tra được</small>' : k ? '<small class="on">● Đã kết nối' + (c[0] === 'upload_post' ? ' qua Upload-Post' : ' ' + k + ' tài khoản') + '</small>' : c[2] === 'soon' ? '<small>Sắp có</small>' : '<small>' + (c[0] === 'upload_post' ? 'Đăng video, ảnh qua Upload-Post' : 'Chưa kết nối') + '</small>';
-        var lockAds = c[2] === 'ads' && !feat().quang_cao;
+        var sub = D.kenh === null ? '<small>Chưa kiểm tra được</small>' : k ? '<small class="on">● ' + k + ' tài khoản' + (c[0] === 'upload_post' ? ' Upload-Post' : '') + (c[0] === 'facebook' ? ' · Fanpage tính riêng' : '') + '</small>' : c[2] === 'soon' ? '<small>Sắp có</small>' : '<small>' + (c[0] === 'upload_post' ? 'Đăng video, ảnh qua Upload-Post' : 'Chưa kết nối') + '</small>';
+        var lockAds = c[2] === 'ads' && !F.quang_cao, full = k && k >= maxTk;
         return '<div class="card ch"><span class="lg">' + logo(c[0]) + '</span><div><b>' + c[1] + '</b>' + sub + '</div>' +
-          (c[2] === 'soon' ? '<span class="pill">Sắp có</span>' : lockAds ? '<a class="btn soft fixw press" href="#thanh-toan">🔒 Gói Pro</a>' : '<button type="button" class="btn ' + (k ? 'soft' : 'outline') + ' fixw" data-connect="' + c[0] + '">' + (k ? '+ Thêm' : 'Kết nối') + '</button>') + '</div>';
+          (c[2] === 'soon' ? '<span class="pill">Sắp có</span>' : lockAds ? '<a class="btn soft fixw press" href="#thanh-toan">🔒 Gói Pro</a>' : full ? '<span class="pill">Tối đa ' + maxTk + '</span>' : '<button type="button" class="btn ' + (k ? 'soft' : 'outline') + ' fixw" data-connect="' + c[0] + '"' + (k ? ' data-more="1"' : '') + '>' + (k ? '+ Tài khoản' : 'Kết nối') + '</button>') + '</div>';
       }).join('');
     };
-    var lim = feat().so_kenh;
-    var sum = '<section class="card sum">' + fi('link') + '<div><b>' + (D.kenh === null ? 'Chưa kiểm tra được kênh' : n ? 'Đã kết nối ' + n + ' kênh' : 'Chưa kết nối kênh nào') + '</b><small>' + (lim ? 'Gói của bạn: tối đa ' + lim + ' kênh mạng xã hội' : 'Kết nối một lần, đăng lên nhiều nơi cùng lúc') + '</small>' +
-      '<div class="prog"><i style="width:' + Math.round(n / avail.length * 100) + '%"></i></div></div></section>';
+    var lim = F.so_kenh, used = F.da_noi || 0;
+    var limText = lim ? 'Đã dùng ' + used + '/' + lim + ' kênh' + (F.fanpage ? ' · ' + F.fanpage + ' Fanpage tính riêng' : '') : 'Không giới hạn kênh · mỗi nền tảng tới ' + maxTk + ' tài khoản';
+    var sum = '<section class="card sum">' + fi('link') + '<div><b>' + (D.kenh === null ? 'Chưa kiểm tra được kênh' : n ? 'Đã kết nối ' + n + ' nền tảng' : 'Chưa kết nối kênh nào') + '</b><small>' + limText + '</small>' +
+      '<div class="prog"><i style="width:' + (lim ? Math.min(100, Math.round(used / lim * 100)) : Math.round(n / avail.length * 100)) + '%"></i></div></div>' + (lim && used >= lim ? '<a class="btn primary fixw press" href="#thanh-toan">Nâng gói</a>' : '') + '</section>';
     var tk = D.kenh && D.kenh.upload_post ? '' : '<p class="hint">TikTok: tạo tài khoản ở upload-post.com (gói có TikTok), nối TikTok trong đó, lấy khoá API rồi bấm Kết nối ở dòng TikTok và dán khoá. Bài đăng công khai ngay, không cần chờ TikTok duyệt app.</p>';
-    return bar('Kênh kết nối') + sum + '<h2 class="sect">Mạng xã hội</h2><div class="list">' + group('social') + '</div>' + tk + '<h2 class="sect">Email báo cáo<small>Gửi báo cáo hằng ngày cho bạn</small></h2><div class="list">' + group('email') + '</div><h2 class="sect">Nền tảng quảng cáo</h2><div class="list">' + group('ads') + '</div>' +
+    return bar('Kênh kết nối') + trialBanner() + sum + multiGuide() + '<h2 class="sect">Mạng xã hội</h2><div class="list">' + group('social') + '</div>' + tk + '<h2 class="sect">Email báo cáo<small>Gửi báo cáo hằng ngày cho bạn</small></h2><div class="list">' + group('email') + '</div><h2 class="sect">Nền tảng quảng cáo</h2><div class="list">' + group('ads') + '</div>' +
       '<a class="banner press" href="#ai">' + fi('spark') + '<div><b>Kết nối AI của bạn (MCP)</b><small>Claude, ChatGPT làm nội dung theo thương hiệu và thư viện</small></div>' + ic('right') + '</a>';
+  }
+  // Hướng dẫn nối nhiều tài khoản cùng nền tảng (nhiều Fanpage từ nhiều Facebook cá nhân). Composio giữ mọi tài khoản đã nối, nối thêm không mất tài khoản cũ.
+  function multiGuide() {
+    return '<details class="card guide"' + (S.guideOpen ? ' open' : '') + '><summary>' + fi('users') + '<div><b>Nối nhiều Fanpage từ nhiều tài khoản Facebook</b><small>Tài khoản cũ vẫn giữ, Fanpage của mọi tài khoản đều đăng và trả lời được</small></div>' + ic('right') + '</summary>' +
+      '<ol><li><b>Đăng xuất Facebook cũ trên trình duyệt này.</b> Mở facebook.com → ảnh đại diện → Đăng xuất. (Hoặc khi Facebook hỏi "Tiếp tục với tên…", bấm <i>Không phải bạn?</i> / <i>Dùng tài khoản khác</i>.)</li>' +
+      '<li><b>Quay lại đây, bấm "+ Tài khoản" ở dòng Facebook Fanpage</b>, đăng nhập tài khoản Facebook mới.</li>' +
+      '<li><b>Tick chọn tất cả Fanpage</b> muốn dùng khi Facebook hỏi quyền, bấm Tiếp tục → Lưu.</li>' +
+      '<li>Xong: tài khoản cũ vẫn còn, số tài khoản tăng lên. Lặp lại cho tài khoản tiếp theo.</li></ol>' +
+      '<p class="hint">Instagram đăng nhập qua Facebook nên làm giống trên. YouTube: Google hiện bảng chọn tài khoản, chọn tài khoản khác. LinkedIn, Pinterest: đăng xuất trên web của nền tảng trước rồi bấm "+ Tài khoản". Fanpage tính riêng, không trừ vào số kênh của gói.</p>' +
+      '<a class="btn soft wide" href="https://www.facebook.com/" target="_blank" rel="noopener">' + ic('right') + 'Mở Facebook để đăng xuất</a></details>';
   }
 
   // ---------- Báo cáo ----------
@@ -653,8 +667,13 @@
     var gift = !year && g.uu_dai && g.uu_dai.goi.indexOf(p.id) >= 0;
     return { id: id, pay: pay, gift: gift, name: p.ten, th: th };
   }
+  function trialCard(T) {
+    if (!T) return '';
+    var st = T.dang_dung ? '<span class="pill ok">Đang dùng · còn ' + leftText(T.het_han) + '</span>' : T.het ? '<span class="pill wait">Đã hết hạn</span>' : '<span class="pill">Tự bật khi xong bước Thương hiệu</span>';
+    return '<section class="card trialc">' + fi('gift') + '<div><b>Dùng thử 0đ · ' + T.ngay + ' ngày</b><small>' + T.so_kenh + ' kênh + ' + T.so_kenh + ' Fanpage, đủ tính năng: AI viết bài, chatbot, MCP, quảng cáo. Mỗi tài khoản 1 lần.</small></div>' + st + '</section>';
+  }
   function vPay() {
-    var g = D.goi, a = g.tai_khoan, q = quote(), year = S.cycle === 'nam';
+    var g = D.goi, a = g.tai_khoan, q = quote(), year = S.cycle === 'nam', T = trial();
     var cards = g.ds.map(function (p) {
       var id = p.id + (year ? '_nam' : ''), sel = S.plan === p.id;
       var using = a && a.con_han && String(a.plan || '').split('+')[0] === id;
@@ -664,13 +683,15 @@
     }).join('');
     var method = function (id, icon, label, ready) { return '<button type="button" class="method" data-method="' + id + '" aria-pressed="' + (S.method === id) + '"' + (ready ? '' : ' disabled') + '>' + fi(icon) + '<span>' + label + '</span>' + (ready ? '' : '<em>Sắp có</em>') + '</button>'; };
     return bar('Thanh toán', '<a class="iconbtn press" href="chinh-sach.html" aria-label="Hỗ trợ">' + ic('headset') + '</a>') +
-      '<section class="up-hero">' + fi('crown') + '<div><h2>Nâng cấp gói dịch vụ</h2><p>Mở khóa nhiều tính năng hơn, phát triển kinh doanh mạnh mẽ hơn!</p></div>' + ROCKET + '</section>' +
+      (T && T.het ? '<section class="up-hero over">' + fi('crown') + '<div><h2>Đã hết ' + T.ngay + ' ngày dùng thử</h2><p>Chọn gói để chatbot, lịch đăng và AI chạy tiếp. Kênh, thương hiệu, bài viết vẫn giữ nguyên.</p></div>' + ROCKET + '</section>'
+        : '<section class="up-hero">' + fi('crown') + '<div><h2>Nâng cấp gói dịch vụ</h2><p>Mở khóa nhiều tính năng hơn, phát triển kinh doanh mạnh mẽ hơn!</p></div>' + ROCKET + '</section>') +
+      trialCard(T) +
       '<div class="plans-head"><h2 class="sect">' + fi('diamond') + 'Gói dịch vụ</h2><div class="cycle" role="group" aria-label="Chu kỳ"><button type="button" data-cycle="thang" aria-pressed="' + !year + '">Hàng tháng</button><button type="button" data-cycle="nam" aria-pressed="' + year + '">Hàng năm</button><em>Tiết kiệm 20%</em></div></div>' +
       '<div class="plans">' + cards + '</div>' +
       '<h2 class="sect">' + ic('card') + 'Phương thức thanh toán</h2><div class="methods">' + method('card', 'card', 'Thẻ tín dụng / Ghi nợ', false) + method('momo', 'wallet', 'Ví MoMo', false) + method('bank', 'bank', 'Chuyển khoản ngân hàng', true) + method('qr', 'qr', 'Quét mã VietQR', true) + '</div>' +
       (S.plan === 'social_starter' ? '<section class="card addon"><div><b>Mua thêm thương hiệu</b><small>+' + vnd(g.them_thuong_hieu || 100000) + '/tháng mỗi thương hiệu, tối đa 4</small></div><div class="stepper"><button type="button" data-addon="-1" aria-label="Bớt"' + ((S.addon || 0) <= 0 ? ' disabled' : '') + '>−</button><b>' + (S.addon || 0) + '</b><button type="button" data-addon="1" aria-label="Thêm"' + ((S.addon || 0) >= 4 ? ' disabled' : '') + '>+</button></div></section>' : '') +
       (g.uu_dai ? '<h2 class="sect">' + fi('gift').replace('class="fi"', 'class="fi" style="width:26px;height:26px"') + 'Ưu đãi hiện có</h2><div class="offer">' + fi('tag') + '<div><b>Thanh toán 1 tháng, tặng thêm 1 tháng</b><small>Áp dụng cho đơn đầu tiên trả theo tháng (mọi gói). Từ tháng thứ 3 tính đúng giá gói.</small></div><span class="tick">' + ic('check') + '</span></div>' : '') +
-      '<section class="total"><div class="total-row"><div class="total-l">' + fi('doc') + '<strong>Tổng thanh toán</strong></div><div class="total-r">' + (q.gift ? '<span class="gift">+1 tháng tặng</span>' : '') + '<b>' + vnd(q.pay) + '</b></div></div>' +
+      '<section class="total' + (T && T.het ? ' hot' : '') + '"><div class="total-row"><div class="total-l">' + fi('doc') + '<strong>Tổng thanh toán</strong></div><div class="total-r">' + (q.gift ? '<span class="gift">+1 tháng tặng</span>' : '') + '<b>' + vnd(q.pay) + '</b></div></div>' +
       '<div class="total-row bot"><div class="safe">' + fi('shield') + '<span>Thanh toán an toàn và bảo mật</span></div>' +
       '<button type="button" class="btn primary" data-pay>' + ic('card') + 'Thanh toán ngay →</button></div></section><div data-order></div>' +
       '<a class="help press" href="chinh-sach.html">' + ic('help') + 'Cần hỗ trợ? Liên hệ ngay ›</a>';
@@ -704,7 +725,7 @@
   function startStep() { var b = D.bat_dau; return !b.thuong_hieu ? 1 : !b.kenh ? 2 : 3; }
   function vStart() {
     var st = startStep(), names = ['Thương hiệu', 'Kết nối kênh', 'Thanh toán'];
-    var head = '<header class="start-head">' + LOGO + '<div class="grow"><h1>Thiết lập Social AI</h1><p>Bước ' + st + '/3 · ' + names[st - 1] + '</p></div>' +
+    var head = '<header class="start-head">' + LOGO + '<div class="grow"><h1>' + (st === 3 && trial() && trial().het ? 'Hết thời gian dùng thử' : 'Thiết lập Social AI') + '</h1><p>Bước ' + st + '/3 · ' + names[st - 1] + '</p></div>' +
       (st === 3 ? '<button type="button" class="iconbtn press" data-skippay aria-label="Để sau">' + ic('x') + '</button>' : '') + '</header>' +
       '<ol class="stepper3">' + names.map(function (n, i) { return '<li class="' + (i + 1 < st ? 'done' : i + 1 === st ? 'on' : '') + '"><span>' + (i + 1 < st ? '✓' : i + 1) + '</span>' + n + '</li>'; }).join('') + '</ol>';
     if (st === 1) {
@@ -723,7 +744,8 @@
         return '<div class="card ch"><span class="lg">' + logo(c[0]) + '</span><div><b>' + c[1] + '</b>' + (k ? '<small class="on">● Đã kết nối</small>' : '<small>' + (c[0] === 'upload_post' ? 'Qua Upload-Post' : 'Chưa kết nối') + '</small>') + '</div>' +
           '<button type="button" class="btn ' + (k ? 'soft' : 'outline') + ' fixw" data-connect="' + c[0] + '">' + (k ? '+ Thêm' : 'Kết nối') + '</button></div>';
       }).join('');
-      return head + '<section class="card sum">' + fi('link') + '<div><b>Kết nối ít nhất 1 kênh</b><small>Facebook Fanpage là kênh nên nối đầu tiên: đăng bài và chatbot trả lời khách.</small></div></section>' +
+      var T2 = trial();
+      return head + (T2 && T2.dang_dung ? '<section class="card trialc">' + fi('gift') + '<div><b>Đã bật dùng thử miễn phí ' + T2.ngay + ' ngày</b><small>Kết nối tối đa ' + T2.so_kenh + ' kênh + ' + T2.so_kenh + ' Fanpage, dùng mọi tính năng kể cả MCP. Không cần thẻ, không tự trừ tiền.</small></div></section>' : '') + '<section class="card sum">' + fi('link') + '<div><b>Kết nối ít nhất 1 kênh</b><small>Facebook Fanpage là kênh nên nối đầu tiên: đăng bài và chatbot trả lời khách.</small></div></section>' +
         '<div class="list">' + list + '</div><button type="button" class="btn primary wide big" data-recheck>' + ic('check') + 'Tôi đã kết nối, tiếp tục</button>';
     }
     return head + vPay().replace(/^<header class="bar">[\s\S]*?<\/header>/, '');
@@ -731,6 +753,14 @@
 
   // ---------- Khoá tính năng theo gói ----------
   function feat() { return (D && D.goi && D.goi.tinh_nang) || { ai_viet: true, mcp: true, quang_cao: true }; }
+  // Dùng thử 0đ (29/11): còn bao lâu, đã hết chưa.
+  function trial() { return (D && D.goi && D.goi.dung_thu) || null; }
+  function leftText(ms) { var h = Math.max(0, Math.floor((ms - Date.now()) / 3600000)); return h >= 24 ? Math.floor(h / 24) + ' ngày ' + (h % 24) + ' giờ' : h ? h + ' giờ' : 'dưới 1 giờ'; }
+  function trialBanner() {
+    var t = trial();
+    if (!t || !t.dang_dung) return '';
+    return '<a class="trialbar press" href="#thanh-toan">' + fi('gift') + '<div><b>Đang dùng thử miễn phí · còn ' + leftText(t.het_han) + '</b><small>' + t.so_kenh + ' kênh, đủ tính năng kể cả AI viết bài và MCP. Chọn gói trước khi hết hạn để không gián đoạn.</small></div><span class="btn primary fixw">Chọn gói</span></a>';
+  }
   function lockCard(title, text) {
     return '<section class="card lock">' + fi('crown') + '<div><b>' + title + '</b><small>' + text + '</small></div><a class="btn primary fixw press" href="#thanh-toan">Nâng gói</a></section>';
   }
@@ -782,6 +812,7 @@
     window.scrollTo(0, keepY); lastRoute = r;
   }
 
+  app.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('guide')) S.guideOpen = e.target.open; }, true);
   app.addEventListener('click', function (e) {
     var el = e.target.closest('[data-seg],[data-go-lich],[data-go-thu],[data-kenh],[data-cach],[data-rm],[data-send],[data-approve],[data-called],[data-connect],[data-use],[data-cycle],[data-plan],[data-card],[data-method],[data-pay],[data-copy],[data-retry],[data-logout],' +
       '[data-skippay],[data-start1],[data-recheck],[data-addon],[data-biznew],[data-bizsave],[data-biz],[data-bot],[data-trtype],[data-trsave],[data-trrm],[data-cam],[data-aiwrite],[data-fix],[data-autocolor],[data-expand],[data-rmlib],[data-install-claude],[data-copylink],[data-rftype],[data-addref],[data-rmref],[data-skillopen],[data-skillclose],[data-pick],[data-pickitem],[data-sfrm],[data-saveskill],[data-rmskill],[data-learn],[data-savebrand]');
@@ -805,8 +836,17 @@
       el.disabled = true;
       post('/api/leads', { action: 'cap_nhat', id: a('data-called'), trang_thai: 'da_goi' }).then(function () { toast('Đã đánh dấu đã gọi.'); load(); }).catch(function (x) { el.disabled = false; toast(x.message); });
     } else if (el.hasAttribute('data-connect')) {
+      // Thêm tài khoản thứ 2 trở đi: lần bấm đầu nhắc đăng xuất tài khoản cũ trên web nền tảng (nếu không, nền tảng tự đăng nhập lại tài khoản cũ).
+      var slugC = a('data-connect');
+      S.moreAsk = S.moreAsk || {};
+      if (el.hasAttribute('data-more') && /^(facebook|instagram|linkedin|pinterest)$/.test(slugC) && !S.moreAsk[slugC]) {
+        S.moreAsk[slugC] = 1; S.guideOpen = true; render();
+        var gd = app.querySelector('.guide'); if (gd) gd.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        toast('Đăng xuất tài khoản cũ trên web ' + (slugC === 'instagram' ? 'Facebook/Instagram' : slugC) + ' trước, rồi bấm lại "+ Tài khoản".');
+        return;
+      }
       el.disabled = true; el.innerHTML = '<span class="spin" style="width:16px;height:16px;border-width:2px"></span>Đang mở';
-      req('/api/connect?toolkit=' + a('data-connect') + '&back=social&uid=' + encodeURIComponent(uid)).then(function (j) { location.href = j.redirectUrl; }).catch(function (x) { toast(x.message); render(); });
+      req('/api/connect?toolkit=' + a('data-connect') + '&back=social&uid=' + encodeURIComponent(uid)).then(function (j) { location.href = j.redirectUrl; }).catch(function (x) { toast(x.message); render(); if (x.data && x.data.nang_goi) location.hash = 'thanh-toan'; });
     } else if (el.hasAttribute('data-use')) {
       var m = S.lib.filter(function (x) { return x.id === a('data-use'); })[0];
       if (m && S.draft.media.length < 10) { S.draft.media.push({ link: m.url, video: m.kind === 'video' }); location.hash = 'tao'; toast('Đã thêm vào bài đăng.'); }

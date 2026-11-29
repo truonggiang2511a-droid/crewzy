@@ -7,7 +7,7 @@
 import { kvGetJson, kvPutJson } from './common.js';
 import { connectedApps } from './connected.js';
 import { addLead, markLead } from './leads.js';
-import { mailOwner, pushCrm, runTool } from './notify.js';
+import { mailOwner, pushCrm, runTool, listAccountIds } from './notify.js';
 import { enqueue, listEvents, PHONE } from './events.js';
 import { botUsers } from './socialBot.js';
 
@@ -73,12 +73,13 @@ export function replyPrompt({ comments, messages }, leads, hhmm) {
   const L = [`TRỰC FANPAGE (Crewzy phát hiện lúc ${hhmm}): ${comments.length} bình luận và ${messages.length} tin nhắn MỚI của khách cần trả lời NGAY. CHỈ xử lý đúng các mục dưới, không quét lại cả trang, không làm việc khác.`];
   if (comments.length) {
     L.push('BÌNH LUẬN → trả lời bằng FACEBOOK_CREATE_COMMENT (object_id = comment_id, message = câu trả lời):');
-    for (const c of comments) L.push(`- Fanpage "${c.page.name}" · bài ${c.post_id}${c.bai ? ` ("${c.bai}")` : ''} · comment_id ${c.id} · ${c.ten}: "${c.noi_dung}"`);
+    for (const c of comments) L.push(`- Fanpage "${c.page.name}"${c.page.acc ? ` (tài khoản Facebook ${c.page.acc})` : ''} · bài ${c.post_id}${c.bai ? ` ("${c.bai}")` : ''} · comment_id ${c.id} · ${c.ten}: "${c.noi_dung}"`);
   }
   if (messages.length) {
     L.push('TIN NHẮN MESSENGER → đọc FACEBOOK_GET_CONVERSATION_MESSAGES (page_id, conversation_id, limit 10) để hiểu ngữ cảnh rồi gửi FACEBOOK_SEND_MESSAGE (page_id, recipient_id = PSID, messaging_type "RESPONSE", message_text):');
-    for (const m of messages) L.push(`- Fanpage "${m.page.name}" page_id ${m.page.id} · conversation_id ${m.conv} · ${m.ten}${m.psid ? ' (PSID ' + m.psid + ')' : ''}: "${m.noi_dung}"`);
+    for (const m of messages) L.push(`- Fanpage "${m.page.name}"${m.page.acc ? ` (tài khoản Facebook ${m.page.acc})` : ''} page_id ${m.page.id} · conversation_id ${m.conv} · ${m.ten}${m.psid ? ' (PSID ' + m.psid + ')' : ''}: "${m.noi_dung}"`);
   }
+  if ([...comments, ...messages].some((x) => x.page.acc)) L.push('Khách có NHIỀU tài khoản Facebook: mỗi Fanpage ghi kèm mã tài khoản (ca_…) đang quản lý trang đó → khi gọi công cụ Facebook cho trang nào thì chọn đúng tài khoản đó (connected account), không dùng tài khoản mặc định.');
   if (leads.length) L.push(`Crewzy ĐÃ tự lưu lead và báo chủ cho khách để lại số: ${leads.join(', ')} → không gọi CREWZY_BAO_LEAD lại cho họ, chỉ trả lời "nhân viên sẽ gọi anh/chị trong ít phút".`);
   L.push('TỰ TRẢ LỜI ĐÃ BẬT: chủ đã cho phép trả lời ngay, không cần hỏi. Viết 1–3 câu, đúng giọng Brain thương hiệu và bộ nhớ về khách, chỉ dùng giá/thông tin có trong Brain (không bịa), KHÔNG ghi số điện thoại hay thông tin cá nhân của khách vào bình luận công khai.',
     'Hỏi giá/hỏi mua/muốn xem: trả lời ngắn theo Brain rồi mời nhắn tin hoặc để lại số điện thoại; bình luận chỉ gồm từ khoá của bài (ví dụ "POST") → trả lời cảm ơn trong bình luận VÀ nhắn riêng thông tin đã hứa. Khách nóng chưa có số → CREWZY_BAO_LEAD (nguon "facebook", muc_do am).',
@@ -95,25 +96,38 @@ export function inboxWanted(schedules) {
 }
 
 // Danh sách Fanpage (làm mới 1 lần/ngày). Trả null nếu chưa nối Facebook.
-async function ensurePages(env, uid, st, { run, now, connected }) {
+// 29/11: nhiều tài khoản Facebook cá nhân (mỗi tài khoản quản lý Fanpage khác nhau) → đọc Fanpage của TỪNG tài khoản, nhớ page.acc để quét/trả lời đúng tài khoản.
+async function ensurePages(env, uid, st, { run, now, connected, accounts = listAccountIds }) {
   if (st.pages && st.pages.length && now - (st.pages_at || 0) < 24 * H) return false;
   const apps = connected || (await connectedApps(env, uid));
   if (!apps) return false; // Composio lỗi: giữ nguyên, thử lại lượt sau
   st.khac = OTHER_CHANNELS.filter((k) => apps[k]);
   if (!apps.facebook) { const had = st.pages && st.pages.length; st.pages = []; st.pages_at = now; return !!had; }
-  const r = await run(env, uid, 'FACEBOOK_LIST_MANAGED_PAGES', { fields: 'id,name', limit: 100 });
-  st.pages = listOf(r && r.data).map((p) => ({ id: String(p.id), name: clip(p.name, 60) || 'Fanpage' })).filter((p) => p.id).slice(0, 200);
+  const accs = apps.facebook > 1 ? await accounts(env, uid, 'facebook').catch(() => []) : [];
+  const seenIds = new Set(), list = [];
+  for (const acc of accs.length > 1 ? accs : [undefined]) {
+    let r;
+    try { r = await run(env, uid, 'FACEBOOK_LIST_MANAGED_PAGES', { fields: 'id,name', limit: 100 }, acc); }
+    catch (e) { if (!acc) throw e; console.error('inbox pages failed', uid, acc, e && e.message); continue; }
+    for (const p of listOf(r && r.data)) {
+      if (!p.id || seenIds.has(String(p.id))) continue;
+      seenIds.add(String(p.id));
+      list.push({ id: String(p.id), name: clip(p.name, 60) || 'Fanpage', ...(acc ? { acc } : {}) });
+    }
+  }
+  st.pages = list.slice(0, 200);
+  st.fb_n = apps.facebook;
   st.pages_at = now;
   st.cursor = 0;
   return true;
 }
 
-export async function watchUser(env, uid, { run = runTool, now = new Date(), connected, pagesPerTick } = {}) {
+export async function watchUser(env, uid, { run = runTool, now = new Date(), connected, pagesPerTick, accounts } = {}) {
   const t = now.getTime();
   const st = (await kvGetJson(env, inboxKey(uid))) || {};
   let dirty = false;
   if (!st.since) { st.since = t; dirty = true; } // lần đầu: chỉ trả lời việc mới từ lúc bật
-  if (await ensurePages(env, uid, st, { run, now: t, connected })) dirty = true;
+  if (await ensurePages(env, uid, st, { run, now: t, connected, ...(accounts ? { accounts } : {}) })) dirty = true;
   const pages = st.pages || [];
   if (!pages.length) { if (dirty) await kvPutJson(env, inboxKey(uid), st); return { pages: 0 }; }
   // Nhiều Fanpage: mỗi lượt quét tối đa N trang, xoay vòng (con trỏ chỉ ghi khi có mục mới để tiết kiệm lượt ghi KV).
@@ -125,8 +139,8 @@ export async function watchUser(env, uid, { run = runTool, now = new Date(), con
   for (const page of batch) {
     try {
       const [p, c] = await Promise.all([
-        run(env, uid, 'FACEBOOK_GET_PAGE_POSTS', { page_id: page.id, limit: 10, fields: 'id,message,permalink_url,created_time,updated_time,comments.order(reverse_chronological).limit(10){id,from,message,created_time}' }),
-        run(env, uid, 'FACEBOOK_GET_PAGE_CONVERSATIONS', { page_id: page.id, limit: 10, fields: 'id,updated_time,link,snippet,participants,messages.limit(1){id,from,message,created_time}' }).catch((e) => { errors++; console.error('inbox conv failed', uid, page.id, e && e.message); return null; }),
+        run(env, uid, 'FACEBOOK_GET_PAGE_POSTS', { page_id: page.id, limit: 10, fields: 'id,message,permalink_url,created_time,updated_time,comments.order(reverse_chronological).limit(10){id,from,message,created_time}' }, page.acc),
+        run(env, uid, 'FACEBOOK_GET_PAGE_CONVERSATIONS', { page_id: page.id, limit: 10, fields: 'id,updated_time,link,snippet,participants,messages.limit(1){id,from,message,created_time}' }, page.acc).catch((e) => { errors++; console.error('inbox conv failed', uid, page.id, e && e.message); return null; }),
       ]);
       const n = newItems(page, listOf(p && p.data), listOf(c && c.data), { since: st.since, seen: st.seen, now: t });
       found.comments.push(...n.comments); found.messages.push(...n.messages);
@@ -159,6 +173,17 @@ export async function watchUser(env, uid, { run = runTool, now = new Date(), con
     tieu_de: queued ? `Fanpage: ${found.comments.length} bình luận, ${found.messages.length} tin nhắn mới → AI đang trả lời` : `Fanpage: ${items.length} mục mới nhưng đã hết ${Number(env.INBOX_RUNS_PER_DAY) || RUNS_PER_DAY} lượt tự trả lời hôm nay`, da_bao: leadNames.length > 0 });
   await kvPutJson(env, 'evlog:' + uid, log.slice(0, 60));
   return { pages: batch.length, moi: items.length, binh_luan: found.comments.length, tin_nhan: found.messages.length, lead: leadNames.length, xep: queued, errors };
+}
+
+// Khách vừa nối/gỡ 1 tài khoản Facebook (số tài khoản khác lần đọc Fanpage trước) → đọc lại Fanpage ở lượt quét tới (không đợi 24 giờ).
+export async function refreshPagesIfChanged(env, uid, apps) {
+  if (!apps) return false;
+  const st = await kvGetJson(env, inboxKey(uid));
+  if (!st || !st.pages_at || (st.fb_n || 0) === (apps.facebook || 0) || (st.fb_n === undefined && (apps.facebook || 0) <= 1)) return false;
+  st.pages_at = 0;
+  st.fb_n = apps.facebook || 0;
+  await kvPutJson(env, inboxKey(uid), st);
+  return true;
 }
 
 // Cron: quét mọi khách đang trực Fanpage.

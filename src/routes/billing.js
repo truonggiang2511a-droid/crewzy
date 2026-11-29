@@ -183,7 +183,9 @@ export default async (req, env, ctx) => {
     // Dùng lại đơn đang chờ cùng gói trong 24 giờ (khách bấm lại không sinh thêm mã).
     const now = Date.now();
     const old = await env.DB.prepare("SELECT * FROM orders WHERE uid = ?1 AND item = ?2 AND status = 'pending' AND created_at > ?3 ORDER BY created_at DESC LIMIT 1").bind(uid, it.item, now - ORDER_TTL).first();
-    if (old) return Response.json({ don: publicOrder(env, old) });
+    // 29/11: đơn chờ tạo lúc giá/ưu đãi khác (vd. đơn Pro 199.500đ thời giảm 50%) → huỷ, tạo đơn mới đúng giá hiện tại.
+    if (old && Number(old.amount) === Number(it.amount) && Number(old.days) === Number(it.days)) return Response.json({ don: publicOrder(env, old) });
+    if (old) await env.DB.prepare("UPDATE orders SET status = 'cancelled' WHERE id = ?1 AND status = 'pending'").bind(old.id).run();
     const pending = await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE uid = ?1 AND status = 'pending' AND created_at > ?2").bind(uid, now - ORDER_TTL).first();
     if (pending && pending.n >= 5) return Response.json({ error: 'Bạn có nhiều đơn chưa thanh toán. Chuyển khoản đơn cũ hoặc đợi 24 giờ.' }, { status: 429 });
     for (let i = 0; i < 3; i++) {

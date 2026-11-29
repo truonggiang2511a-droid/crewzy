@@ -24,6 +24,8 @@ export const FB_PAGES_PER_PROFILE = 20;
 export const PRICE = { thang: 199000, fanpage_thang: 10000, agency_thang: 5000000, thuong_hieu_thang: 100000 };
 // Kênh mạng xã hội (đếm cho Agency: mỗi thương hiệu tối đa kenh_moi_dn tài khoản kênh).
 export const SOCIAL_APPS = ['facebook', 'instagram', 'youtube', 'tiktok', 'linkedin', 'pinterest', 'threads', 'reddit', 'twitter', 'upload_post'];
+// Số kênh theo gói Social: tổng tài khoản mạng xã hội đã nối, KHÔNG tính Facebook (Fanpage tính riêng theo fanpage).
+export const socialChannelCount = (apps) => Object.entries(apps || {}).filter(([k, n]) => SOCIAL_APPS.includes(k) && k !== 'facebook' && n > 0).reduce((t, [, n]) => t + Number(n), 0);
 export const PLAN_FEATURES = {
   thang:  { tro_ly: true, ai: 'tiet_kiem', opus: false, anh_dep: false, video: false, video_dep: false, lich: 3,  tu_tra_loi: true, kho_gb: 2,   mcp_ngoai: 3,
             tai_khoan: 1,  fanpage: 3,  fanpage_max: 3,   bai_ngay: 2, anh_thang: 30,  video_thang: 0,  doanh_nghiep: 1, kenh_moi_dn: 0, thang: 1 },
@@ -47,14 +49,18 @@ const NO_FEATURES = { ...PLAN_FEATURES.thang, tro_ly: false, kho_gb: 0.2, bai_ng
 // Gói chế độ Social (src/lib/social.js). Hạn mức đang chặn thật: kho, bài/ngày/tài khoản, số tài khoản. Trần bài theo THÁNG chưa chặn.
 const SOCIAL_BASE = { ...PLAN_FEATURES.sau_thang, video: false, video_thang: 0, thang: 1 };
 for (const [id, f] of Object.entries({
-  // so_kenh: số nền tảng mạng xã hội được nối · bai_thang: bài/tháng (0 = không giới hạn) · ai_viet / mcp_social / quang_cao: false = khoá trong Social.
-  social_starter: { ...PLAN_FEATURES.thang, tai_khoan: 1, fanpage: 5, fanpage_max: 5, bai_ngay: 3, anh_thang: 30, kho_gb: 2,
+  // so_kenh: tổng tài khoản mạng xã hội được nối, không tính Facebook (0 = không giới hạn) · bai_thang: bài/tháng (0 = không giới hạn) · ai_viet / mcp_social / quang_cao: false = khoá trong Social.
+  // 29/11 chiều (Giang): kênh = tài khoản mạng xã hội đã nối (nhiều tài khoản cùng nền tảng được), Fanpage TÍNH RIÊNG (tài khoản Facebook cá nhân không trừ vào số kênh).
+  // Composio cho tối đa 10 tài khoản mỗi nền tảng trong 1 phiên (multiAccount.maxAccountsPerToolkit 2–10) → tai_khoan không quá 10.
+  social_starter: { ...PLAN_FEATURES.thang, tai_khoan: 5, fanpage: 5, fanpage_max: 5, bai_ngay: 3, anh_thang: 30, kho_gb: 2,
     so_kenh: 5, bai_thang: 60, ai_viet: false, mcp_social: false, quang_cao: false, doanh_nghiep: 1, doanh_nghiep_max: 5 },
-  social_pro: { ...SOCIAL_BASE, tai_khoan: 5, fanpage: 10, fanpage_max: 10, bai_ngay: 5, anh_thang: 60, kho_gb: 10,
-    so_kenh: 0, bai_thang: 300, ai_viet: true, mcp_social: true, quang_cao: true, doanh_nghiep: 5, doanh_nghiep_max: 5 },
-  social_business: { ...SOCIAL_BASE, ai: 'manh', opus: true, tai_khoan: 10, fanpage: 20, fanpage_max: 20, bai_ngay: 10, anh_thang: 120, lich: 20, kho_gb: 30,
+  social_pro: { ...SOCIAL_BASE, tai_khoan: 10, fanpage: 10, fanpage_max: 10, bai_ngay: 5, anh_thang: 60, kho_gb: 10,
+    so_kenh: 30, bai_thang: 300, ai_viet: true, mcp_social: true, quang_cao: true, doanh_nghiep: 5, doanh_nghiep_max: 5 },
+  social_business: { ...SOCIAL_BASE, ai: 'manh', opus: true, tai_khoan: 10, fanpage: 50, fanpage_max: 50, bai_ngay: 10, anh_thang: 120, lich: 20, kho_gb: 30,
     so_kenh: 0, bai_thang: 0, ai_viet: true, mcp_social: true, quang_cao: true, doanh_nghiep: 10, doanh_nghiep_max: 10 },
 })) { PLAN_FEATURES[id] = f; PLAN_FEATURES[id + '_nam'] = { ...f, thang: 12 }; }
+// Dùng thử Social 0đ (29/11): đủ tính năng như Pro (AI viết, MCP, quảng cáo), 3 kênh + 3 Fanpage, 1 thương hiệu. Không bán (không có trong SOCIAL_PLANS).
+PLAN_FEATURES.social_trial = { ...PLAN_FEATURES.social_pro, tai_khoan: 3, fanpage: 3, fanpage_max: 3, so_kenh: 3, bai_thang: 30, anh_thang: 10, kho_gb: 1, doanh_nghiep: 1, doanh_nghiep_max: 1 };
 const PLAN_ORDER = ['thang', 'sau_thang', 'mot_nam', 'agency'];
 // Tên gói thấp nhất có tính năng (để báo khách nâng gói).
 const FEATURE_NAMES = { tro_ly: 'Trợ lý Crewzy trong app', opus: 'bộ não Mạnh nhất (Opus)', anh_dep: 'AI làm ảnh của Crewzy', video: 'AI làm video của Crewzy', video_dep: 'video Đẹp', tu_tra_loi: 'tự trả lời bình luận', lich: 'hẹn giờ tự chạy', doanh_nghiep: 'nhiều doanh nghiệp/thương hiệu' };
@@ -176,16 +182,19 @@ export async function trialAvailable(env, uid) {
   return !(row && row.n > 0);
 }
 // Nguyên tử: ghi sổ chỉ khi chưa từng dùng thử/mua gói, rồi mới cộng credit + hạn (bấm 2 lần cũng chỉ được 1 lần).
-export async function startTrial(env, uid, email) {
+// Dùng thử Social: SOCIAL_TRIAL_JSON {"ngay":3,"credits":300}, tắt bằng SOCIAL_TRIAL=off. Chung lượt 1 lần/tài khoản với dùng thử Crewzy.
+export const DEFAULT_SOCIAL_TRIAL = { ngay: 3, credits: 300, plan: 'social_trial' };
+export const socialTrialConfig = (env) => (String(env.SOCIAL_TRIAL || '').toLowerCase() === 'off' ? null : { ...DEFAULT_SOCIAL_TRIAL, ...parseJson(env.SOCIAL_TRIAL_JSON, {}), plan: 'social_trial' });
+export async function startTrial(env, uid, email, cfg) {
   uid = ownerUid(uid);
-  const t = trialConfig(env);
+  const t = cfg === undefined ? trialConfig(env) : cfg;
   if (!t) return { ok: false, error: 'Hiện chưa mở dùng thử.' };
   await ensureAccount(env, uid, email);
   const now = Date.now();
   const [ins] = await env.DB.batch([
     env.DB.prepare(`INSERT INTO ledger (uid, delta, reason, ref, created_at) SELECT ?1, ?2, 'dung_thu', ?3, ?4
       WHERE NOT EXISTS (SELECT 1 FROM ledger WHERE uid = ?1 AND reason = 'dung_thu') AND NOT EXISTS (SELECT 1 FROM orders WHERE uid = ?1 AND status = 'paid')`).bind(uid, t.credits, t.ngay + ' ngày', now),
-    env.DB.prepare(`UPDATE accounts SET credits = credits + ?2, plan_until = MAX(plan_until, ?3) + ?4 * ${DAY}, plan = 'dung_thu', updated_at = ?3 WHERE uid = ?1 AND changes() > 0`).bind(uid, t.credits, now, t.ngay),
+    env.DB.prepare(`UPDATE accounts SET credits = credits + ?2, plan_until = MAX(plan_until, ?3) + ?4 * ${DAY}, plan = ?5, updated_at = ?3 WHERE uid = ?1 AND changes() > 0`).bind(uid, t.credits, now, t.ngay, t.plan || 'dung_thu'),
   ]);
   return ins.meta.changes ? { ok: true, ...t } : { ok: false, error: 'Tài khoản này đã dùng thử rồi. Chọn một gói để dùng tiếp nhé.' };
 }
@@ -216,7 +225,7 @@ export const isActive = (acc, now = Date.now()) => !!(acc && acc.plan_until > no
 export function publicAccount(env, acc) {
   if (!acc) return null;
   const pr = acc.plan ? priceOf(env, acc.plan) : null;
-  const legacy = { mcp_for_you: 'MCP For You', co_ban: 'Cơ bản', tang_truong: 'Tăng trưởng', doanh_nghiep: 'Doanh nghiệp', mcp_1t: 'MCP For You · 1 tháng', mcp_ai_6t: 'MCP + AI Crewzy · 6 tháng', mcp_ai_1n: 'MCP + AI Crewzy · 1 năm', dung_thu: 'Dùng thử' };
+  const legacy = { mcp_for_you: 'MCP For You', co_ban: 'Cơ bản', tang_truong: 'Tăng trưởng', doanh_nghiep: 'Doanh nghiệp', mcp_1t: 'MCP For You · 1 tháng', mcp_ai_6t: 'MCP + AI Crewzy · 6 tháng', mcp_ai_1n: 'MCP + AI Crewzy · 1 năm', dung_thu: 'Dùng thử', social_trial: 'Dùng thử miễn phí' };
   return { plan: acc.plan || null, ten_goi: pr ? pr.ten : legacy[acc.plan] || null, het_han: acc.plan_until || 0, con_han: isActive(acc), credits: acc.credits || 0, ai: acc.ai_choice || null };
 }
 
@@ -362,7 +371,7 @@ export async function gate(env, uid, { email, needCredits = 0 } = {}) {
   if (!billingOn(env) || !uid) return null;
   const acc = await ensureAccount(env, uid, email);
   if (isAdminEmail(env, (acc && acc.email) || email)) return null;
-  if (!isActive(acc)) return { status: 402, error: acc && acc.plan === 'dung_thu' ? 'Đã hết thời gian dùng thử. Vào Crewzy → Gói và credit chọn gói để dùng tiếp (kết quả, kết nối, Brain vẫn giữ nguyên).' : 'Tài khoản chưa kích hoạt gói hoặc gói đã hết hạn. Vào Crewzy → Gói và credit để thanh toán.', can: 'thanh_toan' };
+  if (!isActive(acc)) return { status: 402, error: acc && acc.plan === 'social_trial' ? 'Đã hết thời gian dùng thử miễn phí. Chọn gói ở mục Thanh toán để dùng tiếp (kênh, thương hiệu, bài viết vẫn giữ nguyên).' : acc && acc.plan === 'dung_thu' ? 'Đã hết thời gian dùng thử. Vào Crewzy → Gói và credit chọn gói để dùng tiếp (kết quả, kết nối, Brain vẫn giữ nguyên).' : 'Tài khoản chưa kích hoạt gói hoặc gói đã hết hạn. Vào Crewzy → Gói và credit để thanh toán.', can: 'thanh_toan' };
   if (needCredits && (acc.credits || 0) < needCredits) return { status: 402, error: `Còn ${acc.credits || 0} credit, cần ít nhất ${needCredits}. Vào Gói và credit để nạp thêm.`, can: 'nap_credit' };
   return null;
 }

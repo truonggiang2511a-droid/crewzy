@@ -79,4 +79,22 @@ mem.set('sched:u4', JSON.stringify([{ nguon: 'cay', bat: true, che_do: 'ai_cua_t
 mem.set('inbox:u3', JSON.stringify({ since: T0, pages: [PAGE], pages_at: T0, khac: [] }));
 r = await runInbox(env, { now: new Date(T0 + 5 * 60e3), run });
 assert.equal(r.users, 1);
+// 29/11: 2 tài khoản Facebook cá nhân → đọc Fanpage từng tài khoản, quét đúng tài khoản, lời dặn AI ghi mã tài khoản
+{
+  const seen = [];
+  const run2 = async (_e, _u, slug, args, acc) => {
+    seen.push(slug + ':' + (acc || '-'));
+    if (slug === 'FACEBOOK_LIST_MANAGED_PAGES') return { data: { data: acc === 'ca_A' ? [{ id: 'pA', name: 'Trang A' }] : [{ id: 'pB', name: 'Trang B' }, { id: 'pA', name: 'Trang A' }] } };
+    if (slug === 'FACEBOOK_GET_PAGE_POSTS') return { data: { data: [] } };
+    return { data: { data: [] } };
+  };
+  await watchUser(env, 'u-2tk', { run: run2, now: new Date(T0), connected: { facebook: 2 }, accounts: async () => ['ca_A', 'ca_B'] });
+  const st = JSON.parse(mem.get('inbox:u-2tk'));
+  assert.deepEqual(st.pages.map((p) => p.id + '@' + p.acc), ['pA@ca_A', 'pB@ca_B'], 'Fanpage của cả 2 tài khoản, không trùng');
+  assert.ok(seen.includes('FACEBOOK_GET_PAGE_POSTS:ca_B'), JSON.stringify(seen) + 'quét trang B bằng tài khoản B');
+  const { replyPrompt, refreshPagesIfChanged } = await import('../src/lib/inbox.js');
+  assert.match(replyPrompt({ comments: [{ id: 'c', post_id: 'p', ten: 'X', noi_dung: 'giá', page: { id: 'pB', name: 'Trang B', acc: 'ca_B' } }], messages: [] }, [], '10:00'), /ca_B/);
+  assert.equal(await refreshPagesIfChanged(env, 'u-2tk', { facebook: 2 }), false);
+  assert.equal(await refreshPagesIfChanged(env, 'u-2tk', { facebook: 3 }), true, 'nối thêm tài khoản → đọc lại Fanpage');
+}
 console.log('inboxtest OK');

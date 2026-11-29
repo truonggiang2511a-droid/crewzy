@@ -12,15 +12,15 @@ import { listLeads, leadStats, LEAD_STATES } from '../lib/leads.js';
 import { connectedApps } from '../lib/connected.js';
 import { getBrand } from '../lib/brand.js';
 import { approvePosts } from '../lib/publish.js';
-import { getAccount, publicAccount, billingOn, isAdminEmail, gate } from '../lib/billing.js';
+import { getAccount, publicAccount, billingOn, isAdminEmail, gate, isActive, trialAvailable, startTrial, socialTrialConfig, socialChannelCount } from '../lib/billing.js';
 import { socialAllowed, socialPlanList, promoLeft, PROMO } from '../lib/social.js';
 import { listSkills, saveSkill, removeSkill, PROMPTS } from '../lib/skills.js';
 import { getBrand as loadBrand, brandText, BRAND_FIELDS } from '../lib/brand.js';
 import { appAnthropic } from '../lib/ai.js';
-import { makeMeter, getFeatures } from '../lib/billing.js';
+import { makeMeter, getFeatures, PLAN_FEATURES } from '../lib/billing.js';
 import { readWebsite } from '../lib/webRead.js';
 import { runTool } from '../lib/notify.js';
-import { listOf } from '../lib/inbox.js';
+import { listOf, refreshPagesIfChanged } from '../lib/inbox.js';
 import { getBot, setBot } from '../lib/socialBot.js';
 
 const noStore = { 'cache-control': 'no-store' };
@@ -88,8 +88,10 @@ async function learnBrand(env, uid, email, body) {
 }
 const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
 // Tính năng theo gói cho giao diện (khoá nút, hiện số đã dùng). undefined (gói Crewzy, admin) = mở.
-const featView = (f, used) => ({ ai_viet: !f || f.ai_viet !== false, mcp: !f || f.mcp_social !== false, quang_cao: !f || f.quang_cao !== false,
-  so_kenh: (f && f.so_kenh) || 0, bai_thang: (f && f.bai_thang) || 0, da_dang_thang: used, thuong_hieu: (f && f.doanh_nghiep) || 1 });
+// so_kenh: 0 = không giới hạn; da_noi: kênh đã nối (không tính Facebook) · fanpage: Fanpage theo gói (tính riêng) · tai_khoan: tối đa mỗi nền tảng.
+const featView = (f, used, apps) => ({ ai_viet: !f || f.ai_viet !== false, mcp: !f || f.mcp_social !== false, quang_cao: !f || f.quang_cao !== false,
+  so_kenh: (f && f.so_kenh) || 0, da_noi: socialChannelCount(apps), fanpage: (f && f.fanpage) || 0, tai_khoan: Math.min(10, (f && f.tai_khoan) || 10),
+  bai_thang: (f && f.bai_thang) || 0, da_dang_thang: used, thuong_hieu: (f && f.doanh_nghiep) || 1 });
 const brief = (j) => {
   const r = j.ket_qua || {};
   return { id: j.id, tieu_de: j.tieu_de, loai: j.loai, trang_thai: j.trang_thai, gio_dang: j.gio_dang || '', xep_dang: !!j.xep_dang, cap_nhat: j.cap_nhat,
@@ -203,10 +205,20 @@ export default async (req, env) => {
   }
 
   const owner = who.owner || uid;
+  // Dùng thử 0đ (29/11): khách chưa từng có gói, đã xong bước Thương hiệu → tự bật 3 ngày, 3 kênh, đủ tính năng (kể cả MCP). Hết hạn → ép bảng giá.
+  const trialCfg = socialTrialConfig(env);
+  let trialNew = false;
+  if (trialCfg && billingOn(env) && env.DB && !isAdminEmail(env, email)) {
+    const acc0 = await getAccount(env, owner).catch(() => null);
+    if (!isActive(acc0) && (!acc0 || !acc0.plan) && onboardOf(await getBrand(env, uid).catch(() => null), {}, null, false).thuong_hieu && (await trialAvailable(env, owner).catch(() => false))) {
+      trialNew = !!(await startTrial(env, owner, email, trialCfg).catch(() => ({}))).ok;
+    }
+  }
   const [jobs, leads, apps, brand, acc, left, bot, feat] = await Promise.all([
     listJobs(env, uid), listLeads(env, uid), connectedApps(env, uid).catch(() => null), getBrand(env, uid).catch(() => null),
     env.DB ? getAccount(env, owner).catch(() => null) : null, promoLeft(env, owner).catch(() => 0), getBot(env, uid), getFeatures(env, owner, email).catch(() => null),
   ]);
+  if (apps && bot && bot.bot) await refreshPagesIfChanged(env, uid, apps).catch(() => {});
   const posts = jobs.filter((j) => j.loai === 'bai_dang').slice(0, 60);
   const care = jobs.filter((j) => j.loai === 'cham_soc').slice(0, 30);
   return Response.json({
@@ -226,7 +238,9 @@ export default async (req, env) => {
       ...leadStats(leads),
     },
     goi: { ds: socialPlanList(), uu_dai: left > 0 ? { ...PROMO, con: left } : null, tai_khoan: acc ? publicAccount(env, acc) : null, bat: billingOn(env), admin: isAdminEmail(env, email),
-      tinh_nang: featView(feat, monthPosts(jobs)), them_thuong_hieu: 100000 },
+      tinh_nang: featView(feat, monthPosts(jobs), apps), them_thuong_hieu: 100000,
+      dung_thu: trialCfg ? { ngay: trialCfg.ngay, so_kenh: PLAN_FEATURES.social_trial.so_kenh, dang_dung: !!(acc && acc.plan === 'social_trial' && isActive(acc)),
+        het: !!(acc && acc.plan === 'social_trial' && !isActive(acc)), het_han: acc && acc.plan === 'social_trial' ? acc.plan_until : 0, vua_bat: trialNew } : null },
     bat_dau: onboardOf(brand, apps, acc ? publicAccount(env, acc) : null, isAdminEmail(env, email) || !billingOn(env)),
   }, { headers: noStore });
 };

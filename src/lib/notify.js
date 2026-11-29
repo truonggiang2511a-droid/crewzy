@@ -4,9 +4,16 @@ import { Composio } from '@composio/core';
 import { getApiKey, userIdFor } from './common.js';
 import { ownerEmail } from './leads.js';
 
-export const runTool = async (env, uid, slug, args) => {
+// acc: mã tài khoản đã nối (ca_…) khi khách có nhiều tài khoản cùng nền tảng (vd. 2 Facebook cá nhân, mỗi tài khoản quản lý Fanpage khác nhau).
+// Mã các tài khoản ACTIVE của 1 nền tảng (nhiều tài khoản cùng nền tảng).
+export async function listAccountIds(env, uid, toolkit) {
+  if (!getApiKey(env) || env.TEST_OFFLINE) return [];
+  const r = await new Composio({ apiKey: getApiKey(env) }).connectedAccounts.list({ userIds: [userIdFor(uid)], toolkitSlugs: [toolkit], statuses: ['ACTIVE'], limit: 20 });
+  return (r.items || []).map((i) => i.id).filter(Boolean);
+}
+export const runTool = async (env, uid, slug, args, acc) => {
   if (!getApiKey(env) || env.TEST_OFFLINE) throw new Error('chưa có khoá Composio');
-  const r = await new Composio({ apiKey: getApiKey(env) }).tools.execute(slug, { userId: userIdFor(uid), dangerouslySkipVersionCheck: true, arguments: args });
+  const r = await new Composio({ apiKey: getApiKey(env) }).tools.execute(slug, { userId: userIdFor(uid), dangerouslySkipVersionCheck: true, arguments: args, ...(acc ? { connectedAccountId: acc } : {}) });
   if (r && r.successful === false) throw new Error(String(r.error || 'không thành công').slice(0, 200));
   return r;
 };

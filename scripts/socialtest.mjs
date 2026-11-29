@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import social from '../src/routes/social.js';
 import billingRoute from '../src/routes/billing.js';
 import { socialAllowed, yearPrice, promoLeft, promoDays } from '../src/lib/social.js';
-import { priceOf, planFeatures, DEFAULT_PLANS } from '../src/lib/billing.js';
+import { priceOf, planFeatures, DEFAULT_PLANS, socialChannelCount } from '../src/lib/billing.js';
 import { listJobs, takeDuePosts } from '../src/lib/jobs.js';
 import { signSession, sessionCookie } from '../src/lib/common.js';
 import { saveSkill, listSkills, skillTool, skillsBlock, PROMPTS } from '../src/lib/skills.js';
@@ -18,13 +18,15 @@ db.exec(readFileSync(new URL('../migrations/0001_billing.sql', import.meta.url),
 const DB = { prepare(sql) { let p = []; const s = {
   bind(...a) { p = a.map((v) => (v === undefined ? null : v)); return s; },
   async run() { return { meta: { changes: Number(db.prepare(sql).run(...p).changes) } }; },
-  async first() { return db.prepare(sql).get(...p) ?? null; }, async all() { return { results: db.prepare(sql).all(...p) }; } }; return s; } };
+  async first() { return db.prepare(sql).get(...p) ?? null; }, async all() { return { results: db.prepare(sql).all(...p) }; } }; return s; },
+  async batch(stmts) { const out = []; for (const st of stmts) out.push(await st.run()); return out; } };
 const store = new Map();
 const KV = { async get(k, o) { const v = store.get(k); if (v == null) return null; return (o === 'json' || (o && o.type === 'json')) ? JSON.parse(v) : v; }, async put(k, v) { store.set(k, v); } };
 globalThis.fetch = async () => new Response('offline', { status: 503 });
-const env = { DB, KV, COMPOSIO_API_KEY: 'ak_test', GOOGLE_CLIENT_ID: 'x', SESSION_SECRET: 's', ADMIN_EMAILS: 'chu@example.com', SEPAY_WEBHOOK_KEY: 'k', SEPAY_BANK: 'MBBank', SEPAY_ACCOUNT: '1' };
+const env = { DB, KV, COMPOSIO_API_KEY: 'ak_test', GOOGLE_CLIENT_ID: 'x', SESSION_SECRET: 's', ADMIN_EMAILS: 'chu@example.com', SEPAY_WEBHOOK_KEY: 'k', SEPAY_BANK: 'MBBank', SEPAY_ACCOUNT: '1', SOCIAL_MODE: 'admin', TEST_OFFLINE: '1' };
 
-// Công tắc
+// Công tắc (mặc định từ 29/11 chiều: mở cho mọi khách)
+assert.equal(socialAllowed({ GOOGLE_CLIENT_ID: 'x' }, 'khach@example.com'), true, 'mặc định all');
 assert.equal(socialAllowed(env, 'khach@example.com'), false);
 assert.equal(socialAllowed(env, 'chu@example.com'), true);
 assert.equal(socialAllowed({ ...env, SOCIAL_MODE: 'all' }, 'khach@example.com'), true);
@@ -119,4 +121,43 @@ assert.equal((await call(social, '/api/social', A)).j.bot.bot, false);
 const rp = replyPrompt({ comments: [], messages: [{ conv: 'c1', ten: 'Lan', psid: '9', noi_dung: 'giá bao nhiêu', page: { id: 'p', name: 'Shop' } }] }, [], '10:00');
 assert.match(rp, /ƯU TIÊN XIN SỐ ĐIỆN THOẠI/);
 assert.match(rp, /CREWZY_KHO/);
+
+// 29/11 chiều: đơn chờ cũ sai giá (Pro 199.500đ thời giảm 50%) → huỷ, tạo đơn đúng 399.000đ
+db.prepare("INSERT INTO orders (id, uid, kind, item, amount, credits, days, code, status, created_at) VALUES ('cu1', 'khach-social-9', 'plan', 'social_pro', 199500, 3000, 30, 'CZOLD001', 'pending', ?)").run(Date.now() - 60e3);
+const re = await call(billingRoute, '/api/billing/order', 'chu@example.com', { item: 'social_pro' }, 'khach-social-9');
+assert.equal(re.j.don.amount, 399000, 'không dùng lại đơn chờ sai giá');
+assert.notEqual(re.j.don.code, 'CZOLD001');
+assert.equal(db.prepare("SELECT status FROM orders WHERE id = 'cu1'").get().status, 'cancelled');
+assert.equal((await call(billingRoute, '/api/billing/order', 'chu@example.com', { item: 'social_pro' }, 'khach-social-9')).j.don.code, re.j.don.code, 'đơn đúng giá vẫn dùng lại');
+assert.equal((await call(billingRoute, '/api/billing/order', 'chu@example.com', { item: 'social_trial' }, 'khach-social-9')).status, 400, 'gói dùng thử không bán');
+
+// Kênh: tổng tài khoản (nhiều tài khoản cùng nền tảng), Facebook không tính (Fanpage tính riêng). Pro 30 kênh, Business không giới hạn
+assert.equal(socialChannelCount({ facebook: 3, instagram: 2, youtube: 1, gmail: 1 }), 3);
+assert.equal(planFeatures('social_pro').so_kenh, 30);
+assert.equal(planFeatures('social_pro').fanpage, 10);
+assert.equal(planFeatures('social_business').so_kenh, 0);
+assert.ok(planFeatures('social_business').tai_khoan <= 10 && planFeatures('social_pro').tai_khoan <= 10, 'Composio tối đa 10 tài khoản/nền tảng');
+
+// Dùng thử 0đ: khách mới xong bước Thương hiệu → tự bật 3 ngày, 3 kênh, đủ tính năng (MCP, AI viết); hết hạn → ép bảng giá, không bật lại
+const envAll = Object.assign(env, { SOCIAL_MODE: 'all' });
+const K = 'khach@example.com', KU = 'khach-thu-1';
+let g = await call(social, '/api/social', K, null, KU);
+assert.equal(g.status, 200);
+assert.equal(g.j.goi.dung_thu.dang_dung, false, 'chưa có thương hiệu thì chưa bật dùng thử');
+await KV.put('brand:' + KU, JSON.stringify({ name: 'Shop Lan', products: 'Áo dài' }));
+g = await call(social, '/api/social', K, null, KU);
+assert.equal(g.j.goi.dung_thu.dang_dung, true);
+assert.equal(g.j.goi.dung_thu.vua_bat, true);
+assert.equal(g.j.goi.tai_khoan.plan, 'social_trial');
+assert.equal(g.j.goi.tinh_nang.so_kenh, 3);
+assert.equal(g.j.goi.tinh_nang.mcp, true);
+assert.equal(g.j.goi.tinh_nang.ai_viet, true);
+assert.equal(g.j.bat_dau.da_tra, true, 'đang dùng thử thì không ép thanh toán');
+assert.ok(Math.abs(g.j.goi.dung_thu.het_han - (Date.now() + 3 * 86400e3)) < 60e3, '3 ngày');
+db.prepare("UPDATE accounts SET plan_until = ? WHERE uid = ?").run(Date.now() - 1000, KU);
+g = await call(social, '/api/social', K, null, KU);
+assert.equal(g.j.goi.dung_thu.het, true);
+assert.equal(g.j.goi.dung_thu.dang_dung, false);
+assert.equal(g.j.bat_dau.da_tra, false, 'hết dùng thử → hiện bảng giá');
+assert.equal((await call(social, '/api/social/post', K, { noi_dung: 'x', cach: 'dang_ngay', kenh: ['Facebook'] }, KU)).status, 402);
 console.log('social: OK');
