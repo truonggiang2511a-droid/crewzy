@@ -142,7 +142,8 @@
       D = d; loadErr = ''; loadedAt = Date.now(); lsSet('sessionStorage', CACHE, JSON.stringify(d));
       if (d.goi && d.goi.dung_thu && d.goi.dung_thu.vua_bat) toast('Đã bật dùng thử miễn phí ' + d.goi.dung_thu.ngay + ' ngày: kết nối ' + d.goi.dung_thu.so_kenh + ' kênh, dùng mọi tính năng.');
       // Không vẽ đè khi khách đang soạn bài hoặc đang xem mã QR (lần tải đầu thì luôn vẽ).
-      if (first || (changed && route() !== 'tao' && !document.querySelector('.qr'))) render();
+      var typing = document.activeElement && app.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+      if (first || (changed && !typing && route() !== 'tao' && !document.querySelector('.qr'))) render();
       drawTabs();
     }).catch(function (e) {
       if (e.data && e.data.khoa) { locked = true; D = null; lsSet('sessionStorage', CACHE, 'null'); render(); }
@@ -186,7 +187,7 @@
     return '<header class="top">' + LOGO + '<div class="grow"><h1>Social AI</h1><p>Đăng bài • Chăm sóc khách • Tăng doanh thu</p></div>' +
       '<a class="iconbtn press" href="#lich" data-go-lich="duyet" aria-label="Việc cần xem: ' + alerts + '">' + ic('bell') + (alerts ? '<i class="badge">' + alerts + '</i>' : '') + '</a>' +
       '<a class="avatar press" href="#tai-khoan" aria-label="Tài khoản">' + avatarHtml() + '</a></header>' +
-      trialBanner() +
+      trialBanner() + setupCard() +
       '<section class="hello"><div class="hello-top"><h2><span class="hug" aria-hidden="true">🤗</span>Xin chào, ' + esc(name) + '! 👋</h2><p>Hôm nay bạn muốn làm gì?</p>' + ROCKET + '</div>' +
       '<div class="card stats"><div class="stats-row">' +
       stat('#lich', 'data-go-lich="dang"', 'video', D.so.da_dang, 'Bài đã đăng') +
@@ -739,22 +740,24 @@
   }
 
   // ---------- 3 bước bắt buộc khi vào app: thương hiệu → kênh → thanh toán (bỏ qua được bằng X) ----------
+  // Bấm X ở bước nào cũng thoát vào app (29/11 chiều); phiên sau nhắc lại, Trang chủ có thẻ "Hoàn tất thiết lập".
   function skipPay() { return lsGet('sessionStorage', 'social.skipPay') === '1'; }
-  function needStart() { var b = D && D.bat_dau; return !!b && (!b.thuong_hieu || !b.kenh || (!b.da_tra && !skipPay())); }
+  function startLeft() { var b = D && D.bat_dau; return b ? [!b.thuong_hieu && ['#thuong-hieu', 'Nhập tên thương hiệu', 'AI viết bài, chatbot trả lời đúng sản phẩm của bạn'], !b.kenh && ['#kenh', 'Kết nối kênh', 'Facebook Fanpage, Instagram, YouTube, TikTok…'], !b.da_tra && ['#thanh-toan', 'Chọn gói', 'Dùng tiếp sau khi hết dùng thử']].filter(Boolean) : []; }
+  function needStart() { return !skipPay() && startLeft().length > 0; }
   function startStep() { var b = D.bat_dau; return !b.thuong_hieu ? 1 : !b.kenh ? 2 : 3; }
   function vStart() {
     var st = startStep(), names = ['Thương hiệu', 'Kết nối kênh', 'Thanh toán'];
     var head = '<header class="start-head">' + LOGO + '<div class="grow"><h1>' + (st === 3 && trial() && trial().het ? 'Hết thời gian dùng thử' : 'Thiết lập Social AI') + '</h1><p>Bước ' + st + '/3 · ' + names[st - 1] + '</p></div>' +
-      (st === 3 ? '<button type="button" class="iconbtn press" data-skippay aria-label="Để sau">' + ic('x') + '</button>' : '') + '</header>' +
+      '<button type="button" class="iconbtn press" data-skippay aria-label="Để sau, vào app">' + ic('x') + '</button></header>' +
       '<ol class="stepper3">' + names.map(function (n, i) { return '<li class="' + (i + 1 < st ? 'done' : i + 1 === st ? 'on' : '') + '"><span>' + (i + 1 < st ? '✓' : i + 1) + '</span>' + n + '</li>'; }).join('') + '</ol>';
     if (st === 1) {
       if (S.ai === null) loadAi();
       if (!S.bd) return head + '<div class="card skel" style="height:320px"></div>';
       var d = S.bd, f = function (k, label, ph, rows) { return '<label><span>' + label + '</span>' + (rows ? '<textarea class="field" rows="' + rows + '" data-bf="' + k + '" placeholder="' + esc(ph) + '">' + esc(d[k]) + '</textarea>' : '<input class="field" data-bf="' + k + '" placeholder="' + esc(ph) + '" value="' + esc(d[k]) + '">') + '</label>'; };
-      return head + '<section class="card learn"><div class="aiw-head">' + fi('spark') + '<div><b>Để AI học thương hiệu giúp bạn</b><small>Dán website hoặc Fanpage, AI điền sẵn các ô bên dưới.</small></div></div>' +
+      return head + '<section class="card form"><div class="aiw-head">' + fi('doc') + '<div><b>Tự nhập thông tin</b><small>Chỉ cần tên doanh nghiệp, các ô khác điền sau cũng được.</small></div></div>' + f('name', 'Tên doanh nghiệp *', 'Ví dụ: Nhà Xinh Minh Thùy') + f('industry', 'Ngành, lĩnh vực', 'Bất động sản, spa, cà phê…') + f('products', 'Sản phẩm, dịch vụ chính', 'Sản phẩm, điểm nổi bật, giá nếu muốn AI nhắc', 3) + f('customers', 'Khách hàng mục tiêu', 'Ai hay mua, cần gì', 2) + '</section>' +
+        '<section class="card learn"><div class="aiw-head">' + fi('spark') + '<div><b>Hoặc để AI học giúp</b><small>Có website hoặc Fanpage thì dán vào, AI điền sẵn các ô ở trên. Không có thì bỏ qua.</small></div></div>' +
         '<input class="field" data-bf="web" inputmode="url" placeholder="Website: tenmien.vn" value="' + esc(d.web) + '"><input class="field" data-bf="fan" inputmode="url" placeholder="Fanpage: facebook.com/tenpage" value="' + esc(d.fan) + '">' +
         '<button type="button" class="btn soft fixw" data-learn' + (S.learning ? ' disabled' : '') + '>' + (S.learning ? '<span class="spin dark"></span>AI đang đọc' : '✨ AI học thương hiệu') + '</button></section>' +
-        '<section class="card form">' + f('name', 'Tên doanh nghiệp *', 'Ví dụ: Nhà Xinh Minh Thùy') + f('industry', 'Ngành, lĩnh vực', 'Bất động sản, spa, cà phê…') + f('products', 'Sản phẩm, dịch vụ chính *', 'Sản phẩm, điểm nổi bật, giá nếu muốn AI nhắc', 3) + f('customers', 'Khách hàng mục tiêu', 'Ai hay mua, cần gì', 2) + '</section>' +
         '<p class="err" data-err>' + esc(S.startErr || '') + '</p><button type="button" class="btn primary wide big" data-start1>Lưu và tiếp tục →</button>';
     }
     if (st === 2) {
@@ -775,6 +778,12 @@
   // Dùng thử 0đ (29/11): còn bao lâu, đã hết chưa.
   function trial() { return (D && D.goi && D.goi.dung_thu) || null; }
   function leftText(ms) { var h = Math.max(0, Math.floor((ms - Date.now()) / 3600000)); return h >= 24 ? Math.floor(h / 24) + ' ngày ' + (h % 24) + ' giờ' : h ? h + ' giờ' : 'dưới 1 giờ'; }
+  function setupCard() {
+    var left = startLeft();
+    if (!left.length) return '';
+    return '<section class="card setup"><div class="aiw-head">' + fi('spark') + '<div><b>Hoàn tất thiết lập · còn ' + left.length + ' bước</b><small>Làm lúc nào cũng được, xong là app chạy đủ tính năng.</small></div></div>' +
+      left.map(function (x) { return '<a class="setup-row press" href="' + x[0] + '"><span class="dot"></span><div><b>' + x[1] + '</b><small>' + x[2] + '</small></div>' + ic('right') + '</a>'; }).join('') + '</section>';
+  }
   function trialBanner() {
     var t = trial();
     if (!t || !t.dang_dung) return '';
@@ -937,7 +946,7 @@
     if (h('data-skippay')) { lsSet('sessionStorage', 'social.skipPay', '1'); location.replace('#'); return true; }
     if (h('data-start1')) {
       var bd = S.bd || {};
-      if (!String(bd.name || '').trim() || !String(bd.products || '').trim()) { S.startErr = 'Điền Tên doanh nghiệp và Sản phẩm, dịch vụ chính (hoặc bấm AI học thương hiệu).'; render(); return true; }
+      if (!String(bd.name || '').trim()) { S.startErr = 'Nhập tên doanh nghiệp (các ô khác điền sau cũng được).'; render(); var nf = app.querySelector('[data-bf=name]'); if (nf) nf.focus(); return true; }
       S.startErr = ''; el.disabled = true; el.innerHTML = '<span class="spin"></span>Đang lưu';
       saveBrand(brandPayload()).then(function () { D.bat_dau.thuong_hieu = true; toast('Đã lưu thương hiệu.'); render(); load(); }).catch(function (x) { S.startErr = x.message; render(); });
       return true;

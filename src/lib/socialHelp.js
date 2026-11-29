@@ -1,7 +1,7 @@
-// TRỢ LÝ ONG VÀNG (29/11): giải đáp thắc mắc + hướng dẫn dùng Social AI. Claude Haiku, khoá của Giang
+// TRỢ LÝ ONG VÀNG (29/11): giải đáp thắc mắc + hướng dẫn dùng Social AI. Claude Haiku (dự phòng Workers AI, src/lib/llm.js), khoá của Giang
 // (SOCIAL_HELP_KEY nếu đặt riêng, không thì ANTHROPIC_API_KEY; đi qua AI Gateway nếu có AI_GATEWAY_URL → đặt giới hạn chi tiêu ở đó).
 // Miễn phí cho khách (kể cả hết hạn, để còn hỏi cách thanh toán), giới hạn trong bộ nhớ Worker: 30 câu/giờ/khách, câu ≤600 chữ, nhớ 8 lượt gần nhất.
-import { appAnthropic } from './ai.js';
+import { aiText, aiReady, socialProvider } from './llm.js';
 
 export const HELP_MODEL = 'claude-haiku-5-5';
 const hits = new Map();
@@ -24,12 +24,13 @@ CÁC MÀN (đưa link dạng #ten để khách bấm):
 - NHIỀU FANPAGE TỪ NHIỀU TÀI KHOẢN FACEBOOK: mở facebook.com trên cùng trình duyệt → Đăng xuất tài khoản cũ (hoặc khi Facebook hỏi bấm "Không phải bạn?/Dùng tài khoản khác") → quay lại #kenh bấm "+ Tài khoản" ở Facebook → đăng nhập tài khoản mới → tick chọn mọi Fanpage. Tài khoản cũ vẫn giữ. Instagram làm giống vậy; YouTube chọn tài khoản Google khác; LinkedIn, Pinterest đăng xuất trên web trước. Mỗi nền tảng tối đa 10 tài khoản.
 - TIKTOK: tạo tài khoản upload-post.com (gói có TikTok), nối TikTok trong đó, lấy khoá API, bấm Kết nối dòng TikTok ở #kenh rồi dán khoá. Bài đăng công khai.
 - Báo cáo (#bao-cao): bài theo ngày, khách theo nguồn.
-- Thương hiệu (#thuong-hieu): AI học từ website/Fanpage để điền hồ sơ; Huấn luyện chatbot (dạy câu trả lời, quy tắc, cách xưng hô); nhiều thương hiệu theo gói; Giọng đọc Vbee (dán App ID + Token tạo ở studio.vbee.vn/apps → Tích hợp API → Tạo ứng dụng, chọn hạn Vĩnh viễn; tiền giọng trừ vào tài khoản Vbee của khách) rồi chọn giọng mặc định.
+- Thiết lập 3 bước lúc đầu (thương hiệu chỉ cần tên → kênh → thanh toán) bấm X để bỏ qua, Trang chủ có thẻ "Hoàn tất thiết lập".
+- Thương hiệu (#thuong-hieu): tự nhập tay các ô hoặc AI học từ website/Fanpage để điền hồ sơ; Huấn luyện chatbot (dạy câu trả lời, quy tắc, cách xưng hô); nhiều thương hiệu theo gói; Giọng đọc Vbee (dán App ID + Token tạo ở studio.vbee.vn/apps → Tích hợp API → Tạo ứng dụng, chọn hạn Vĩnh viễn; tiền giọng trừ vào tài khoản Vbee của khách) rồi chọn giọng mặc định.
 - AI của bạn (#ai): nối Claude 1 bấm (Cài đặt Claude) hoặc chép link MCP cho AI khác; lệnh mẫu P1–P8; mẫu tham khảo mã V/A/L/T; skill mã S. ChatGPT sắp có. Nối xong phải ngắt/nối lại connector nếu app có công cụ mới.
 - Thư viện (#thu-vien): ảnh/video của khách để AI và chatbot dùng.
 - Tài khoản (#tai-khoan): gói, hạn dùng, đăng xuất.
 - Thanh toán (#thanh-toan): chọn gói tháng/năm (năm tiết kiệm 20%), chuyển khoản/quét VietQR, ghi ĐÚNG nội dung chuyển khoản; tiền về thì gói tự kích hoạt trong vài phút. Thẻ và MoMo sắp có.
-GÓI: Dùng thử 0đ 3 ngày (tự bật khi khách mới lưu xong Thương hiệu): 3 kênh + 3 Fanpage, đủ tính năng kể cả AI viết bài và MCP, mỗi tài khoản 1 lần. Starter 199.000đ/tháng: 5 kênh + 5 Fanpage, 60 bài/tháng, chatbot, không có AI viết bài/MCP/quảng cáo, mua thêm thương hiệu 100.000đ/tháng. Pro 399.000đ/tháng: 30 kênh + 10 Fanpage, quảng cáo, 300 bài/tháng, AI viết bài, 5 thương hiệu, MCP. Business 699.000đ/tháng: không giới hạn kênh (mỗi nền tảng tới 10 tài khoản), 50 Fanpage, đăng không giới hạn, 10 thương hiệu, MCP. Fanpage tính riêng, không trừ vào số kênh. Đơn tháng đầu tiên tặng thêm 1 tháng.
+GÓI: Dùng thử 0đ 3 ngày (tự bật ngay lần đầu mở app): 3 kênh + 3 Fanpage, đủ tính năng kể cả AI viết bài và MCP, mỗi tài khoản 1 lần. Starter 199.000đ/tháng: 5 kênh + 5 Fanpage, 60 bài/tháng, chatbot, không có AI viết bài/MCP/quảng cáo, mua thêm thương hiệu 100.000đ/tháng. Pro 399.000đ/tháng: 30 kênh + 10 Fanpage, quảng cáo, 300 bài/tháng, AI viết bài, 5 thương hiệu, MCP. Business 699.000đ/tháng: không giới hạn kênh (mỗi nền tảng tới 10 tài khoản), 50 Fanpage, đăng không giới hạn, 10 thương hiệu, MCP. Fanpage tính riêng, không trừ vào số kênh. Đơn tháng đầu tiên tặng thêm 1 tháng.
 LỖI HAY GẶP: "Không đăng được" → kiểm tra đã chọn kênh, bài nằm ở Lịch "Đang chờ đăng" tối đa 15 phút; kênh báo lỗi → vào #kenh kết nối lại. Chatbot không trả lời → bật ở #hop-thu và đã nối Facebook. Hết gói/dùng thử → #thanh-toan. Thanh toán chưa kích hoạt sau 10 phút → kiểm tra nội dung chuyển khoản đúng mã, rồi bấm "Cần hỗ trợ".`;
 
 export function helpSystem(ctx) {
@@ -41,13 +42,11 @@ TÌNH TRẠNG CỦA KHÁCH NÀY: ${ctx}`;
 }
 
 export async function askHelp(env, messages, ctx) {
-  const key = env.SOCIAL_HELP_KEY || env.ANTHROPIC_API_KEY;
-  if (!key) return { error: 'Trợ lý chưa được bật (thiếu khoá AI).', status: 503 };
+  if (!aiReady(env)) return { error: 'Trợ lý chưa được bật (thiếu khoá AI).', status: 503 };
   const msgs = (Array.isArray(messages) ? messages : []).filter((m) => m && (m.role === 'user' || m.role === 'assistant') && String(m.content || '').trim())
     .slice(-8).map((m) => ({ role: m.role, content: String(m.content).slice(0, 600) }));
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return { error: 'Nhập câu hỏi.', status: 400 };
-  const res = await appAnthropic({ ...env, ANTHROPIC_API_KEY: key }).messages.create({ model: HELP_MODEL, max_tokens: 500, system: helpSystem(ctx), messages: msgs });
-  const text = ((res.content || []).find((b) => b.type === 'text') || {}).text || '';
-  return text.trim() ? { tra_loi: text.trim().slice(0, 2500) } : { error: 'Ong Vàng chưa nghĩ ra, hỏi lại giúp em nhé.', status: 502 };
+  const r = await aiText(env, { system: helpSystem(ctx), messages: msgs, max_tokens: 500, model: HELP_MODEL, key: env.SOCIAL_HELP_KEY || env.ANTHROPIC_API_KEY, provider: socialProvider(env) });
+  return r.text ? { tra_loi: r.text.slice(0, 2500), via: r.via } : { error: 'Ong Vàng chưa nghĩ ra, hỏi lại giúp em nhé.', status: 502 };
 }

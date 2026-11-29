@@ -143,11 +143,11 @@ const envAll = Object.assign(env, { SOCIAL_MODE: 'all' });
 const K = 'khach@example.com', KU = 'khach-thu-1';
 let g = await call(social, '/api/social', K, null, KU);
 assert.equal(g.status, 200);
-assert.equal(g.j.goi.dung_thu.dang_dung, false, 'chưa có thương hiệu thì chưa bật dùng thử');
-await KV.put('brand:' + KU, JSON.stringify({ name: 'Shop Lan', products: 'Áo dài' }));
-g = await call(social, '/api/social', K, null, KU);
+assert.equal(g.j.bat_dau.thuong_hieu, false);
+await KV.put('brand:' + KU, JSON.stringify({ name: 'Shop Lan' }));
+assert.equal((await call(social, '/api/social', K, null, KU)).j.bat_dau.thuong_hieu, true, 'chỉ cần tên là xong bước Thương hiệu');
 assert.equal(g.j.goi.dung_thu.dang_dung, true);
-assert.equal(g.j.goi.dung_thu.vua_bat, true);
+assert.equal(g.j.goi.dung_thu.vua_bat, true, 'bật dùng thử ngay lần đầu mở app');
 assert.equal(g.j.goi.tai_khoan.plan, 'social_trial');
 assert.equal(g.j.goi.tinh_nang.so_kenh, 3);
 assert.equal(g.j.goi.tinh_nang.mcp, true);
@@ -186,6 +186,17 @@ assert.equal((await call(social, '/api/social/post', K, { noi_dung: 'x', cach: '
   assert.equal(helpAllowed('ong1', 2000), false);
   assert.ok(helpAllowed('ong1', 1000 + 3600e3 + 50), 'qua 1 giờ hỏi lại được');
   assert.equal((await askHelp({}, [{ role: 'user', content: 'hi' }], '')).status, 503);
+  // Không có khoá Claude → Ong Vàng dùng Workers AI của Cloudflare
+  const cfEnv = { AI: { run: async (model, inp) => ({ response: 'Dạ em đây (' + model + ', ' + inp.messages[0].role + ')' }) } };
+  const viaCf = await askHelp(cfEnv, [{ role: 'user', content: 'Nối Fanpage' }], '');
+  assert.equal(viaCf.via, 'cloudflare'); assert.match(viaCf.tra_loi, /llama-3\.3-70b/);
+  // Claude lỗi (hết tiền, sai khoá) → tự chuyển Workers AI
+  const { aiText } = await import('../src/lib/llm.js');
+  assert.equal((await aiText({ ...cfEnv, ANTHROPIC_API_KEY: 'sk-sai', AI_PROVIDER: 'cloudflare' }, { system: 's', messages: [{ role: 'user', content: 'x' }] })).via, 'cloudflare');
+  const { socialProvider } = await import('../src/lib/llm.js');
+  assert.equal(socialProvider({ AI: {}, ANTHROPIC_API_KEY: 'sk' }), 'cloudflare', 'Social tạm dùng Workers AI');
+  assert.equal(socialProvider({ AI: {}, SOCIAL_AI: 'claude' }), 'claude');
+  assert.equal((await askHelp({ ...cfEnv, ANTHROPIC_API_KEY: 'sk-that' }, [{ role: 'user', content: 'x' }], '')).via, 'cloudflare', 'có khoá Claude vẫn dùng Workers AI khi chưa bật SOCIAL_AI=claude');
   const sys = helpSystem('gói Pro');
   assert.match(sys, /Đăng xuất tài khoản cũ/); assert.match(sys, /399\.000đ/); assert.match(sys, /#thanh-toan/);
   assert.equal((await call(social, '/api/social/help', A, { messages: [{ role: 'user', content: 'cách nối Fanpage' }] })).status, 503, 'route chạy tới bước gọi AI');
