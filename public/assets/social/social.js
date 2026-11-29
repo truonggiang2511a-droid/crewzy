@@ -110,7 +110,7 @@
     ['facebook', 'Facebook Fanpage', 'social'], ['instagram', 'Instagram', 'social'], ['youtube', 'YouTube', 'social'],
     // TikTok: Composio chưa có đăng nhập TikTok dùng chung (cần app TikTok đã duyệt) → đăng công khai qua Upload-Post (khoá API của khách, cũng nối qua Composio).
     ['upload_post', 'TikTok', 'social'],
-    ['linkedin', 'LinkedIn', 'social'], ['pinterest', 'Pinterest', 'social'], ['metaads', 'Meta Ads', 'ads'], ['googleads', 'Google Ads', 'ads'], ['tiktok_ads', 'TikTok Ads', 'ads']
+    ['linkedin', 'LinkedIn', 'social'], ['pinterest', 'Pinterest', 'social'], ['gmail', 'Gmail', 'email'], ['metaads', 'Meta Ads', 'ads'], ['googleads', 'Google Ads', 'ads'], ['tiktok_ads', 'TikTok Ads', 'ads']
   ];
   function logo(slug) { return '<img src="https://logos.composio.dev/api/' + (slug === 'tiktok_ads' || slug === 'upload_post' ? 'tiktok' : slug) + '" alt="" loading="lazy">'; }
 
@@ -193,7 +193,7 @@
       '<section class="upload">' + fi('cloud') + '<h3>Tải ảnh hoặc video lên</h3><p>Đăng lên nhiều nền tảng cùng lúc</p>' +
       '<a class="btn primary wide big press" href="#tao">' + ic('wand') + '+ Tạo bài đăng</a></section>' +
       '<div class="grid2">' + tile('#lich', 'cal', 'Lịch đăng', 'Quản lý bài viết đã lên lịch') +
-      tile('#hop-thu', 'bubble', 'Hộp thư AI', 'Trả lời bình luận, tin nhắn', D.so.tin_can_xu_ly) +
+      tile('#hop-thu', 'bubble', 'Hộp thư AI', D.bot && D.bot.bot ? '● Chatbot đang trực 24/7' : 'Trả lời bình luận, tin nhắn', D.so.tin_can_xu_ly) +
       tile('#kenh', 'link', 'Kênh kết nối', 'Facebook, TikTok, YouTube…') +
       tile('#bao-cao', 'bars', 'Báo cáo', 'Theo dõi hiệu quả và khách hàng') + '</div>' +
       '<div class="banner">' + fi('gem') + '<div><b>Thư viện nội dung</b><small>Lưu và tái sử dụng hình ảnh, video, bài viết</small></div><a class="btn go press" href="#thu-vien">Xem ngay ›</a></div>';
@@ -388,12 +388,24 @@
       }).join('') : empty('users', 'Chưa có khách tiềm năng', 'Khách để lại số điện thoại hoặc hỏi mua sẽ được lưu ở đây.');
     }
     var sum = '<section class="card sum">' + fi('bubble') + '<div><b>' + (D.so.can_goi ? D.so.can_goi + ' khách đang chờ gọi' : 'Hộp thư gọn gàng') + '</b><small>Hôm nay: ' + (D.so.hom_nay || 0) + ' khách mới' + (D.so.nong_hom_nay ? ', ' + D.so.nong_hom_nay + ' khách nóng' : '') + '</small></div></section>';
-    return bar('Hộp thư AI') + sum + seg('thu', [['khach', 'Khách tiềm năng', D.so.khach_tiem_nang], ['tin', 'Tin cần xử lý', D.so.tin_can_xu_ly]]) + '<div class="list">' + body + '</div>';
+    return bar('Hộp thư AI') + botCard() + sum + seg('thu', [['khach', 'Khách tiềm năng', D.so.khach_tiem_nang], ['tin', 'Tin cần xử lý', D.so.tin_can_xu_ly]]) + '<div class="list">' + body + '</div>';
+  }
+
+  // Thẻ Chatbot: trực Fanpage 15 phút kể cả khi tắt app + email báo cáo 22:00 (máy chủ chạy, không cần mở app).
+  function botCard() {
+    var b = D.bot || {}, fb = D.kenh && D.kenh.facebook, gm = D.kenh && D.kenh.gmail;
+    var sw = function (k, on, title, sub, need) {
+      return '<div class="sw-row"><div><b>' + title + '</b><small>' + sub + '</small>' + (need || '') + '</div><button type="button" class="sw" role="switch" aria-checked="' + !!on + '" data-bot="' + k + '" aria-label="' + title + '"><i></i></button></div>';
+    };
+    return '<section class="card botc"><div class="aiw-head">' + fi('bubble') + '<div><b>Chatbot bán hàng</b><small>Đọc thương hiệu, trả lời đúng giá, ưu tiên xin số điện thoại, gửi ảnh thật trong Thư viện để tư vấn. Có số là lưu ngay vào Khách tiềm năng.</small></div></div>' +
+      sw('bot', b.bot, 'Tự trả lời bình luận, tin nhắn', 'Chạy nền 24/7, cả khi bạn tắt app (Fanpage, kiểm tra mỗi 15 phút)', fb ? '' : '<a class="need" href="#kenh">Cần kết nối Facebook Fanpage ›</a>') +
+      sw('bao_cao', b.bao_cao, 'Email báo cáo hằng ngày', 'Lúc 22:00: bài đã đăng, tin đã trả lời, khách mới, khách cần gọi', gm ? '' : '<a class="need" href="#kenh">Cần kết nối Gmail ›</a>') +
+      '<a class="btn ghost" href="#thuong-hieu">' + ic('wand') + 'Huấn luyện chatbot ›</a></section>';
   }
 
   // ---------- Kênh ----------
   function vKenh() {
-    var avail = CHANNELS.filter(function (c) { return c[2] !== 'soon'; }), n = channelCount();
+    var avail = CHANNELS.filter(function (c) { return c[2] === 'social' || c[2] === 'ads'; }), n = avail.filter(function (c) { return D.kenh && D.kenh[c[0]]; }).length;
     var group = function (g) {
       return CHANNELS.filter(function (c) { return c[2] === g || (g === 'social' && c[2] === 'soon'); }).map(function (c) {
         var k = D.kenh && D.kenh[c[0]];
@@ -405,7 +417,7 @@
     var sum = '<section class="card sum">' + fi('link') + '<div><b>' + (D.kenh === null ? 'Chưa kiểm tra được kênh' : n ? 'Đã kết nối ' + n + '/' + avail.length + ' kênh' : 'Chưa kết nối kênh nào') + '</b><small>Kết nối một lần, đăng lên nhiều nơi cùng lúc</small>' +
       '<div class="prog"><i style="width:' + Math.round(n / avail.length * 100) + '%"></i></div></div></section>';
     var tk = D.kenh && D.kenh.upload_post ? '' : '<p class="hint">TikTok: tạo tài khoản ở upload-post.com (gói có TikTok), nối TikTok trong đó, lấy khoá API rồi bấm Kết nối ở dòng TikTok và dán khoá. Bài đăng công khai ngay, không cần chờ TikTok duyệt app.</p>';
-    return bar('Kênh kết nối') + sum + '<h2 class="sect">Mạng xã hội</h2><div class="list">' + group('social') + '</div>' + tk + '<h2 class="sect">Nền tảng quảng cáo</h2><div class="list">' + group('ads') + '</div>' +
+    return bar('Kênh kết nối') + sum + '<h2 class="sect">Mạng xã hội</h2><div class="list">' + group('social') + '</div>' + tk + '<h2 class="sect">Email báo cáo<small>Gửi báo cáo hằng ngày cho bạn</small></h2><div class="list">' + group('email') + '</div><h2 class="sect">Nền tảng quảng cáo</h2><div class="list">' + group('ads') + '</div>' +
       '<a class="banner press" href="#ai">' + fi('spark') + '<div><b>Kết nối AI của bạn (MCP)</b><small>Claude, ChatGPT làm nội dung theo thương hiệu và thư viện</small></div>' + ic('right') + '</a>';
   }
 
@@ -590,9 +602,25 @@
       '<section class="card form">' + BF.map(function (f) {
         return '<label><span>' + f[1] + '</span>' + (f[3] > 1 ? '<textarea class="field" rows="' + f[3] + '" data-bf="' + f[0] + '" placeholder="' + esc(f[2]) + '">' + esc(d[f[0]]) + '</textarea>' : '<input class="field" data-bf="' + f[0] + '" placeholder="' + esc(f[2]) + '" value="' + esc(d[f[0]]) + '">') + '</label>';
       }).join('') + '</section>' +
-      '<div class="savebar"><button type="button" class="btn primary wide big" data-savebrand>' + ic('save') + 'Lưu thương hiệu</button></div>' +
+      '<div class="savebar"><button type="button" class="btn primary wide big" data-savebrand>' + ic('save') + 'Lưu thương hiệu</button></div>' + trainCard() +
       '<a class="banner press" href="#ai">' + fi('gem') + '<div><b>Mẫu tham khảo, skill cho AI</b><small>Video, ảnh bạn thích có mã V1, A1, S1 để gõ với AI</small></div>' + ic('right') + '</a>';
   }
+  // Huấn luyện chatbot = bộ nhớ AI (KV mem:<uid>, /api/bo-nho): chatbot, AI viết bài và AI của khách qua MCP đều đọc mỗi lượt.
+  // Khách sửa/từ chối bài, câu trả lời → AI tự ghi thêm (jobs.js) nên càng dùng càng thông minh.
+  var TRAIN = [['thong_tin', 'Kiến thức, câu trả lời'], ['quy_tac', 'Quy tắc bắt buộc'], ['tu_ngu', 'Cách xưng hô, từ ngữ']];
+  function loadMem() { S.mem = 'loading'; req('/api/bo-nho?uid=' + encodeURIComponent(uid)).then(function (j) { S.mem = j.items || []; }).catch(function () { S.mem = []; }).then(function () { if (route() === 'thuong-hieu') render(); }); }
+  function trainCard() {
+    if (S.mem === undefined || S.mem === null) loadMem();
+    var t = S.train || (S.train = { loai: 'thong_tin', noi_dung: '' }), list = Array.isArray(S.mem) ? S.mem : null;
+    return '<section class="card panel train"><div class="aiw-head">' + fi('bubble') + '<div><b>Huấn luyện chatbot</b><small>Dạy chatbot trả lời khách đúng ý bạn. Ví dụ: "Khách hỏi giá thì báo 5,6 tỷ, có hỗ trợ vay, xin số để gửi sổ" hoặc "Luôn xưng em, gọi anh chị".</small></div></div>' +
+      '<div class="chips">' + TRAIN.map(function (k) { return '<button type="button" class="chip" data-trtype="' + k[0] + '" aria-pressed="' + (t.loai === k[0]) + '">' + k[1] + '</button>'; }).join('') + '</div>' +
+      '<textarea class="field" rows="3" maxlength="400" data-tr placeholder="Câu hỏi khách hay hỏi và câu trả lời mẫu, hoặc quy tắc…">' + esc(t.noi_dung) + '</textarea>' +
+      '<button type="button" class="btn primary" data-trsave>' + ic('plus') + 'Dạy chatbot</button>' +
+      (list === null ? '<div class="empty"><span class="spin"></span></div>' : list.length ? '<div class="mem">' + list.slice(0, 40).map(function (m) {
+        return '<div class="mem-row"><span class="pill">' + esc((TRAIN.filter(function (k) { return k[0] === m.loai; })[0] || [0, m.loai === 'gop_y' ? 'Góp ý khi duyệt' : m.loai === 'phong_cach' ? 'Phong cách' : 'Cách làm'])[1]) + '</span><p>' + esc(m.noi_dung) + '</p><button type="button" class="mini" data-trrm="' + esc(m.id) + '" aria-label="Xoá">' + ic('trash') + '</button></div>';
+      }).join('') + '</div>' : '<p class="hint">Chưa có bài học nào. Mỗi lần bạn sửa hoặc từ chối câu trả lời, AI cũng tự ghi nhớ.</p>') + '</section>';
+  }
+
   function brandPayload() {
     var d = S.bd, out = {};
     BF.forEach(function (f) { out[f[0]] = String(d[f[0]] || '').trim(); });
@@ -670,7 +698,7 @@
 
   app.addEventListener('click', function (e) {
     var el = e.target.closest('[data-seg],[data-go-lich],[data-go-thu],[data-kenh],[data-cach],[data-rm],[data-send],[data-approve],[data-called],[data-connect],[data-use],[data-cycle],[data-plan],[data-card],[data-method],[data-pay],[data-copy],[data-retry],[data-logout],' +
-      '[data-cam],[data-aiwrite],[data-fix],[data-autocolor],[data-expand],[data-rmlib],[data-install-claude],[data-copylink],[data-rftype],[data-addref],[data-rmref],[data-skillopen],[data-skillclose],[data-pick],[data-pickitem],[data-sfrm],[data-saveskill],[data-rmskill],[data-learn],[data-savebrand]');
+      '[data-bot],[data-trtype],[data-trsave],[data-trrm],[data-cam],[data-aiwrite],[data-fix],[data-autocolor],[data-expand],[data-rmlib],[data-install-claude],[data-copylink],[data-rftype],[data-addref],[data-rmref],[data-skillopen],[data-skillclose],[data-pick],[data-pickitem],[data-sfrm],[data-saveskill],[data-rmskill],[data-learn],[data-savebrand]');
     if (!el) return;
     var a = function (n) { return el.getAttribute(n); };
     if (extraClick(el, a)) return;
@@ -716,6 +744,7 @@
     else if (t.matches('[data-bf]') && S.bd) S.bd[t.getAttribute('data-bf')] = t.value;
     else if (t.matches('[data-sf]') && S.skillForm) S.skillForm[t.getAttribute('data-sf')] = t.value;
     else if (t.matches('[data-rf]')) S.refForm[t.getAttribute('data-rf')] = t.value;
+    else if (t.matches('[data-tr]') && S.train) S.train.noi_dung = t.value;
   });
   app.addEventListener('change', function (e) {
     var t = e.target, f = t.files;
@@ -747,6 +776,24 @@
   function extraClick(el, a) {
     var h = function (n) { return el.hasAttribute(n); };
     if (h('data-cam')) { openSheet(); return true; }
+    if (h('data-bot')) {
+      var k = a('data-bot'), on = el.getAttribute('aria-checked') !== 'true', body = {};
+      body[k] = on; el.disabled = true;
+      post('/api/social/bot', body).then(function (j) { D.bot = j; toast(k === 'bot' ? (on ? 'Đã bật chatbot. Chatbot trực Fanpage cả khi bạn tắt app.' : 'Đã tắt chatbot.') : (on ? 'Đã bật email báo cáo lúc 22:00 mỗi ngày.' : 'Đã tắt email báo cáo.')); render(); })
+        .catch(function (x) { el.disabled = false; toast(x.message); });
+      return true;
+    }
+    if (h('data-trtype')) { S.train.loai = a('data-trtype'); render(); return true; }
+    if (h('data-trsave')) {
+      if (String(S.train.noi_dung || '').trim().length < 4) { toast('Viết nội dung cần dạy chatbot.'); return true; }
+      el.disabled = true;
+      post('/api/bo-nho', { action: 'them', loai: S.train.loai, noi_dung: S.train.noi_dung }).then(function (j) { S.mem = j.items || S.mem; S.train.noi_dung = ''; toast('Chatbot đã học thêm.'); render(); }).catch(function (x) { el.disabled = false; toast(x.message); });
+      return true;
+    }
+    if (h('data-trrm')) {
+      post('/api/bo-nho', { action: 'xoa', id: a('data-trrm') }).then(function (j) { S.mem = j.items || []; toast('Đã xoá.'); render(); }).catch(function (x) { toast(x.message); });
+      return true;
+    }
     if (h('data-aiwrite')) { aiWrite(); return true; }
     if (h('data-fix')) { fixMedia(Number(a('data-fix')), el); return true; }
     if (h('data-autocolor')) { S.autoColor = !S.autoColor; lsSet('localStorage', 'social.autoColor', S.autoColor ? '1' : '0'); render(); return true; }

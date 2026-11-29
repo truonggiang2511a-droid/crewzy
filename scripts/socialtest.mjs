@@ -10,6 +10,8 @@ import { listJobs, takeDuePosts } from '../src/lib/jobs.js';
 import { signSession, sessionCookie } from '../src/lib/common.js';
 import { saveSkill, listSkills, skillTool, skillsBlock, PROMPTS } from '../src/lib/skills.js';
 import { runCrewzyTool } from '../src/lib/crewzyTools.js';
+import { setBot, botUsers } from '../src/lib/socialBot.js';
+import { replyPrompt } from '../src/lib/inbox.js';
 
 const db = new DatabaseSync(':memory:');
 db.exec(readFileSync(new URL('../migrations/0001_billing.sql', import.meta.url), 'utf8'));
@@ -97,4 +99,14 @@ assert.equal((await call(social, '/api/social/skills', A)).j.skill.length, 1);
 assert.equal((await call(social, '/api/social/skills', A, { action: 'xoa', ma: 'S1' })).status, 200);
 assert.equal((await call(social, '/api/social/write', A, { chu_de: 'ưu đãi' })).status, 503, 'chưa có khoá AI thì báo rõ');
 assert.equal((await call(social, '/api/social/learn', A, {})).status, 400);
+
+// Chatbot + email báo cáo: bật/tắt, chỉ mục cho cron, lời dặn trực Fanpage ưu tiên xin số + ảnh thật
+assert.deepEqual((await call(social, '/api/social/bot', A, { bot: true })).j.bot, true);
+assert.deepEqual((await botUsers(env)).map((b) => b.uid), ['khach-social-1']);
+await setBot(env, 'khach-social-1', { bot: false });
+assert.equal((await botUsers(env)).length, 0, 'tắt cả hai thì rời chỉ mục');
+assert.equal((await call(social, '/api/social', A)).j.bot.bot, false);
+const rp = replyPrompt({ comments: [], messages: [{ conv: 'c1', ten: 'Lan', psid: '9', noi_dung: 'giá bao nhiêu', page: { id: 'p', name: 'Shop' } }] }, [], '10:00');
+assert.match(rp, /ƯU TIÊN XIN SỐ ĐIỆN THOẠI/);
+assert.match(rp, /CREWZY_KHO/);
 console.log('social: OK');

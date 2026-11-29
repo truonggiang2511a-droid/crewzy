@@ -4,6 +4,7 @@
 // - runDigest (18:00 số liệu ngày, 22:00 tổng kết ngày): lead, chốt, doanh thu theo nguồn, việc AI đã làm, credit đã tiêu, việc tồn, lịch ngày mai
 //   → phiếu báo cáo (loai bao_cao, xong) + Gmail cho chủ. Cờ KV digest:<ngày>:<giờ>:<uid> chống gửi trùng.
 import { kvGetJson, kvPutJson } from './common.js';
+import { botUsers } from './socialBot.js';
 import { listJobs, submitResult, takeDuePosts } from './jobs.js';
 import { listLeads, leadStats, markLead } from './leads.js';
 import { listSchedules, DAYS } from './schedules.js';
@@ -109,7 +110,11 @@ export async function digestText(env, uid, { now = new Date(), slot = 18 } = {})
   const choDuyet = jobs.filter((j) => j.trang_thai === 'cho_duyet').length;
   const choAi = jobs.filter((j) => ['cho_lam', 'dang_lam', 'da_duyet'].includes(j.trang_thai)).length;
   const canGoi = leads.filter((l) => l.trang_thai === 'moi').slice(0, 6);
+  const dangHom = jobs.filter((j) => j.loai === 'bai_dang' && j.trang_thai === 'da_dang' && vn(new Date(j.cap_nhat || 0)).day === v.day);
+  const traLoiHom = jobs.filter((j) => j.loai === 'cham_soc' && ['da_dang', 'xong'].includes(j.trang_thai) && vn(new Date(j.cap_nhat || 0)).day === v.day).length;
   const out = [
+    `BÀI ĐÃ ĐĂNG HÔM NAY: ${dangHom.length}${dangHom.length ? ' · ' + dangHom.slice(0, 5).map((j) => j.tieu_de).join('; ') : ''}`,
+    `CHĂM SÓC KHÁCH: ${traLoiHom} lượt AI đã trả lời bình luận, tin nhắn hôm nay`,
     `KHÁCH: ${today.length} lead mới hôm nay (${today.filter((l) => l.muc_do === 'nong').length} nóng)${Object.keys(byNguon).length ? ' · ' + Object.entries(byNguon).map(([k, n]) => k + ' ' + n).join(', ') : ''}`,
     `DOANH THU: ${chotHom.length} đơn chốt hôm nay · ${money(doanhThu)} · tháng này ${st.chot_thang} đơn, ${money(st.doanh_thu_thang)}`,
     `CHI PHÍ: ${res ? res.credit_dung : 0} credit Crewzy hôm nay${res && res.gio_tiet_kiem ? ` · tiết kiệm khoảng ${res.gio_tiet_kiem} giờ công` : ''} (chi tiêu quảng cáo xem báo cáo "Theo dõi quảng cáo" 9:00)`,
@@ -133,6 +138,8 @@ export async function runDigest(env, { origin, now = new Date() }) {
   const slot = v.min >= 18 * 60 && v.min < 18 * 60 + 15 ? 18 : v.min >= 22 * 60 && v.min < 22 * 60 + 15 ? 22 : 0;
   if (!slot || env.DAILY_DIGEST === 'off') return { bo_qua: true };
   const users = await autoUsers(env);
+  // Khách Social bật "Email báo cáo hằng ngày": chỉ gửi 1 bản lúc 22:00.
+  if (slot === 22) for (const b of await botUsers(env).catch(() => [])) if (b.bao_cao && !users.some((u) => u.uid === b.uid)) users.push({ uid: b.uid, sch: [] });
   let sent = 0;
   for (const u of users) {
     const flag = `digest:${v.day}:${slot}:${u.uid}`;

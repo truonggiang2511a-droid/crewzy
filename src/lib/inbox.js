@@ -9,6 +9,7 @@ import { connectedApps } from './connected.js';
 import { addLead, markLead } from './leads.js';
 import { mailOwner, pushCrm, runTool } from './notify.js';
 import { enqueue, listEvents, PHONE } from './events.js';
+import { botUsers } from './socialBot.js';
 
 const H = 3600 * 1000;
 export const INBOX_WORKFLOWS = ['tra_loi_binh_luan', 'tra_loi_tin_nhan'];
@@ -81,6 +82,8 @@ export function replyPrompt({ comments, messages }, leads, hhmm) {
   if (leads.length) L.push(`Crewzy ĐÃ tự lưu lead và báo chủ cho khách để lại số: ${leads.join(', ')} → không gọi CREWZY_BAO_LEAD lại cho họ, chỉ trả lời "nhân viên sẽ gọi anh/chị trong ít phút".`);
   L.push('TỰ TRẢ LỜI ĐÃ BẬT: chủ đã cho phép trả lời ngay, không cần hỏi. Viết 1–3 câu, đúng giọng Brain thương hiệu và bộ nhớ về khách, chỉ dùng giá/thông tin có trong Brain (không bịa), KHÔNG ghi số điện thoại hay thông tin cá nhân của khách vào bình luận công khai.',
     'Hỏi giá/hỏi mua/muốn xem: trả lời ngắn theo Brain rồi mời nhắn tin hoặc để lại số điện thoại; bình luận chỉ gồm từ khoá của bài (ví dụ "POST") → trả lời cảm ơn trong bình luận VÀ nhắn riêng thông tin đã hứa. Khách nóng chưa có số → CREWZY_BAO_LEAD (nguon "facebook", muc_do am).',
+    'ƯU TIÊN XIN SỐ ĐIỆN THOẠI: trong tin nhắn riêng, sau khi trả lời đúng câu khách hỏi thì xin số điện thoại một cách tự nhiên (ví dụ "Anh/chị để lại số điện thoại để bên em gọi tư vấn kỹ hơn nhé"); khách vừa gửi số → CREWZY_BAO_LEAD ngay (ten, sdt, nguon facebook, nhu_cau, muc_do nong) rồi cảm ơn và hẹn gọi lại. Ở bình luận công khai: mời khách nhắn tin riêng, không xin số công khai.',
+    'TƯ VẤN BẰNG ẢNH THẬT: khách muốn xem sản phẩm, mẫu, căn nhà, bảng giá → lấy ảnh THẬT trong Kho bằng CREWZY_KHO (đúng sản phẩm khách hỏi) rồi gửi qua Messenger (công cụ gửi tin có đính kèm ảnh nếu có, không có thì gửi link ảnh trong tin), tối đa 3 ảnh. Không gửi ảnh AI vẽ thay cho sản phẩm thật.',
     'KHÔNG tự trả lời: phàn nàn, đổi trả, pháp lý, chửi bới, câu không chắc → soạn sẵn câu trả lời để chủ duyệt. Spam/quảng cáo: bỏ qua.',
     'Xong: nộp CREWZY_NOP_KET_QUA (loai cham_soc, nguoi_lam "Trợ lý Crewzy (trực Fanpage)"): danh sách đã trả lời (khách + câu trả lời); có mục chờ duyệt thì trang_thai cho_duyet kèm câu soạn sẵn, không có thì da_dang. Không hỏi lại người dùng.');
   return L.join('\n');
@@ -162,10 +165,12 @@ export async function watchUser(env, uid, { run = runTool, now = new Date(), con
 export async function runInbox(env, { now = new Date(), run } = {}) {
   if (!inboxDue(env, now)) return { bo_qua: true };
   const uids = (await kvGetJson(env, 'schedidx')) || [];
+  // Khách Social bật "Chatbot tự trả lời" cũng được trực (không cần lịch Run của Crewzy).
+  const social = new Set((await botUsers(env).catch(() => [])).filter((b) => b.bot).map((b) => b.uid));
   const out = { users: 0, moi: 0 };
-  for (const uid of uids) {
-    const sch = (await kvGetJson(env, 'sched:' + uid)) || [];
-    if (!inboxWanted(sch)) continue;
+  for (const uid of [...new Set([...uids, ...social])]) {
+    const sch = social.has(uid) ? [] : (await kvGetJson(env, 'sched:' + uid)) || [];
+    if (!social.has(uid) && !inboxWanted(sch)) continue;
     try { const r = await watchUser(env, uid, { now, ...(run ? { run } : {}) }); out.users++; out.moi += r.moi || 0; }
     catch (e) { console.error('inbox failed', uid, e && e.message); }
   }

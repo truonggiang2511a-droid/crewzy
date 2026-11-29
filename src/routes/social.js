@@ -21,6 +21,7 @@ import { makeMeter } from '../lib/billing.js';
 import { readWebsite } from '../lib/webRead.js';
 import { runTool } from '../lib/notify.js';
 import { listOf } from '../lib/inbox.js';
+import { getBot, setBot } from '../lib/socialBot.js';
 
 const noStore = { 'cache-control': 'no-store' };
 const WRITE_MODEL = 'claude-haiku-5-5';
@@ -165,15 +166,25 @@ export default async (req, env) => {
     }
   }
 
+  // Chatbot tự trả lời (trực Fanpage 15 phút, chạy cả khi khách tắt app) + email báo cáo 22:00. POST {bot?, bao_cao?}.
+  if (url.pathname === '/api/social/bot') {
+    if (req.method === 'GET') return Response.json(await getBot(env, uid), { headers: noStore });
+    if (body.bot || body.bao_cao) {
+      const blocked = await gate(env, uid, { email });
+      if (blocked) return Response.json({ error: blocked.error }, { status: blocked.status });
+    }
+    return Response.json(await setBot(env, uid, { bot: body.bot, bao_cao: body.bao_cao }));
+  }
+
   if (url.pathname === '/api/social/learn') {
     if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
     return learnBrand(env, uid, email, body);
   }
 
   const owner = who.owner || uid;
-  const [jobs, leads, apps, brand, acc, left] = await Promise.all([
+  const [jobs, leads, apps, brand, acc, left, bot] = await Promise.all([
     listJobs(env, uid), listLeads(env, uid), connectedApps(env, uid).catch(() => null), getBrand(env, uid).catch(() => null),
-    env.DB ? getAccount(env, owner).catch(() => null) : null, promoLeft(env, owner).catch(() => 0),
+    env.DB ? getAccount(env, owner).catch(() => null) : null, promoLeft(env, owner).catch(() => 0), getBot(env, uid),
   ]);
   const posts = jobs.filter((j) => j.loai === 'bai_dang').slice(0, 60);
   const care = jobs.filter((j) => j.loai === 'cham_soc').slice(0, 30);
@@ -181,6 +192,7 @@ export default async (req, env) => {
     user: { ten: (session && session.name) || '', email, anh: (session && session.picture) || '' },
     thuong_hieu: (brand && brand.name) || '',
     kenh: apps, // null = chưa kiểm tra được (không coi là chưa nối)
+    bot,
     bai: posts.map(brief),
     cham_soc: care.map(brief),
     khach: leads.slice(0, 50).map((l) => ({ id: l.id, ten: l.ten, sdt: l.sdt, nguon: l.nguon, nhu_cau: l.nhu_cau, muc_do: l.muc_do, trang_thai: l.trang_thai, luc: l.luc })),
