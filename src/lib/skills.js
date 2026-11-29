@@ -8,7 +8,7 @@ const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
 const key = (uid) => 'skills:' + uid;
 
 export const PROMPTS = [
-  { ma: 'P1', ten: 'Viết 5 bài đăng từ thương hiệu', lenh: 'Đọc thương hiệu của tôi (CREWZY_BRAIN), viết 5 bài Facebook và Instagram khác góc nhau, dùng ảnh thật trong Kho (CREWZY_KHO), cho tôi duyệt (CREWZY_XEM_NOI_DUNG) rồi đăng giờ vàng.' },
+  { ma: 'P1', ten: 'Viết 5 bài đăng từ thương hiệu', lenh: 'Đọc thương hiệu của tôi (CREWZY_BRAIN), viết 5 bài Facebook và Instagram khác góc nhau, dùng ảnh thật trong Kho (CREWZY_KHO), nộp một lần cả 5 bài (CREWZY_NOP_KET_QUA, bài 2–5 vào bai_khac) để tôi duyệt trên bảng rồi đăng giờ vàng.' },
   { ma: 'P2', ten: 'Bài từ ảnh vừa chụp', lenh: 'Lấy ảnh/video mới nhất tôi vừa tải lên Kho, viết bài bán hàng đúng giọng thương hiệu, câu đầu nói thẳng lợi ích, cuối bài mời nhắn tin. Cho tôi duyệt rồi đăng.' },
   { ma: 'P3', ten: 'Lịch nội dung 7 ngày', lenh: 'Lên lịch nội dung 7 ngày tới cho các kênh tôi đã kết nối: mỗi ngày 1 bài, đa dạng (ảnh, carousel, video ngắn), dùng ảnh thật trong Kho, xổ ra bảng cho tôi duyệt rồi xếp đăng giờ vàng.' },
   { ma: 'P4', ten: 'Video ngắn 9:16 theo mẫu', lenh: 'Làm 1 video ngắn 9:16 khoảng 20 giây theo mẫu video V1 của tôi (CREWZY_BRAIN ma V1): 3 giây đầu gây chú ý, có phụ đề, dùng clip thật trong Kho. Làm xong cho tôi xem rồi đăng.' },

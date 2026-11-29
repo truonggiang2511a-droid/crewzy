@@ -121,7 +121,7 @@ export const JOB_TOOL_DEFS = [
     type: 'function',
     function: {
       name: 'CREWZY_NOP_KET_QUA',
-      description: 'Nộp kết quả công việc về Crewzy để khách xem, duyệt, đăng và làm báo cáo. Dùng sau khi làm xong một việc (bài đăng, kịch bản, báo cáo, danh sách khách, ảnh/video…), kể cả việc người dùng giao trực tiếp không có phiếu (bỏ trống id → tạo phiếu mới). Khi đã đăng/gửi xong một việc đã duyệt: gọi lại với id, trang_thai "da_dang" và lien_ket là link bài đăng.',
+      description: 'Nộp kết quả công việc về Crewzy để khách xem, duyệt, đăng và làm báo cáo. Dùng sau khi làm xong một việc (bài đăng, kịch bản, báo cáo, danh sách khách, ảnh/video…), kể cả việc người dùng giao trực tiếp không có phiếu (bỏ trống id → tạo phiếu mới). NỘP MỘT LẦN khi đã xong hẳn (đủ bài + ảnh/video): làm nhiều bài thì gom bài 2, 3… vào bai_khac trong CÙNG lần gọi. Nộp xong bảng duyệt tự hiện ngay trong chat (xem trước, chọn kênh, giờ đăng): KHÔNG gọi thêm CREWZY_XEM_NOI_DUNG, không nộp lại cùng bài trừ khi khách bảo sửa. Khi đã đăng/gửi xong một việc đã duyệt: gọi lại với id, trang_thai "da_dang" và lien_ket là link bài đăng.',
       parameters: {
         type: 'object',
         properties: {
@@ -140,6 +140,8 @@ export const JOB_TOOL_DEFS = [
           prompt_da_dung: { type: 'string', description: 'Prompt đã gửi app làm ảnh/video (theo CREWZY_PROMPT_PRO), để khách xem và yêu cầu làm lại đúng ý.' },
           app_da_dung: { type: 'string', description: 'App đã làm ảnh/video: Higgsfield, HeyGen, Canva, Ảnh AI Crewzy…' },
           gio_dang: { type: 'string', description: 'Giờ hẹn đăng (bài đăng): ISO có múi giờ, vd "2026-11-24T19:00:00+07:00", hoặc "19:00" (hôm nay giờ Việt Nam, đã qua thì ngày mai). Khách duyệt xong Crewzy tự đăng đúng giờ.' },
+          bai_khac: { type: 'array', maxItems: 20, description: 'Nộp NHIỀU bài trong một lần: bài 2, 3… (mỗi bài thành một phiếu riêng, cùng hiện trên một bảng duyệt). Mỗi mục có tieu_de, noi_dung, media, kenh, gio_dang, loai (bỏ trống loai/kenh/nguoi_lam thì lấy theo bài chính).',
+            items: { type: 'object', properties: { tieu_de: { type: 'string' }, noi_dung: { type: 'string' }, media: { type: 'array', items: { type: 'string' } }, kenh: { type: 'array', items: { type: 'string' } }, gio_dang: { type: 'string' }, loai: { type: 'string', enum: Object.keys(KINDS) }, ghi_chu: { type: 'string' } }, required: ['tieu_de', 'noi_dung'] } },
         },
         required: ['tieu_de', 'noi_dung'],
       },
@@ -248,6 +250,28 @@ export async function takeDuePosts(env, uid, nowMs = Date.now()) {
   if (due.length) await saveJobs(env, uid, jobs);
   const con_hen = jobs.some((j) => j.gio_dang && !j.xep_dang && ['cho_duyet', 'da_duyet', 'cho_lam', 'dang_lam'].includes(j.trang_thai));
   return { due, con_hen };
+}
+
+// NỘP MỘT LẦN (29/11 tối, Giang: bảng duyệt hiện 3 lần liên tục). Bài chính + bai_khac → mỗi bài một phiếu, trả ids để cổng MCP vẽ MỘT bảng cho cả lượt.
+export async function submitResults(env, uid, origin, args) {
+  const a = args || {};
+  const extra = Array.isArray(a.bai_khac) ? a.bai_khac.filter((b) => b && typeof b === 'object').slice(0, 20) : [];
+  const main = await submitResult(env, uid, origin, a);
+  if (main.error || !extra.length) return main;
+  const ids = [main.data.id];
+  const media = [...(main.images || [])];
+  const loi = [];
+  for (const b of extra) {
+    const r = await submitResult(env, uid, origin, {
+      tieu_de: b.tieu_de, noi_dung: b.noi_dung, media: b.media, gio_dang: b.gio_dang, ghi_chu: b.ghi_chu,
+      kenh: b.kenh || a.kenh, loai: b.loai || a.loai, nguoi_lam: a.nguoi_lam, quy_trinh: a.quy_trinh, app_da_dung: a.app_da_dung,
+      trang_thai: a.trang_thai,
+    });
+    if (r.error) { loi.push(`${b.tieu_de || 'bài'}: ${r.error}`); continue; }
+    ids.push(r.data.id);
+    media.push(...(r.images || []));
+  }
+  return { data: { ...main.data, ids, so_bai: ids.length, ...(loi.length ? { loi } : {}) }, images: media };
 }
 
 export async function submitResult(env, uid, origin, args) {

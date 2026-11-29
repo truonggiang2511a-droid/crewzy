@@ -96,6 +96,22 @@ const names = (await rpc('tools/list', {})).tools.map((t) => t.name);
   assert.ok(rr.contents[0]._meta.ui.csp.resourceDomains.length);
   assert.equal((await rpc('resources/list', {})).resources[0].uri, 'ui://crewzy/duyet.html');
   const xr = await call('CREWZY_XEM_NOI_DUNG', {}); assert.ok(xr.data && 'so_bai' in xr.data); }
+// 29/11 tối: MỘT BẢNG mỗi lần nộp — NOP_KET_QUA mang bảng duyệt (link Crewzy), nộp nhiều bài bằng bai_khac ra 1 bảng đủ bài, nộp 'xong' → bảng ẩn.
+{ const tl = (await rpc('tools/list', {})).tools;
+  const nop = tl.find((t) => t.name === 'CREWZY_NOP_KET_QUA');
+  assert.equal(nop._meta.ui.resourceUri, 'ui://crewzy/duyet.html', 'nộp xong vẽ bảng ngay');
+  assert.ok(nop.inputSchema.properties.bai_khac, 'có bai_khac để nộp một lần');
+  assert.match(tl.find((t) => t.name === 'CREWZY_XEM_NOI_DUNG').description, /KHÔNG gọi ngay sau CREWZY_NOP_KET_QUA/);
+  const r = await rpc('tools/call', { name: 'CREWZY_NOP_KET_QUA', arguments: { tieu_de: 'Bài 1', noi_dung: 'Nội dung 1', loai: 'bai_dang', kenh: ['Instagram'],
+    bai_khac: [{ tieu_de: 'Bài 2', noi_dung: 'Nội dung 2' }, { tieu_de: 'Bài 3', noi_dung: 'Nội dung 3', kenh: ['Facebook'] }] } });
+  assert.ok(!r.isError, JSON.stringify(r).slice(0, 300));
+  assert.equal(r.structuredContent.bai.length, 3, 'một bảng đủ 3 bài');
+  assert.deepEqual(r.structuredContent.bai.map((b) => b.tieu_de).sort(), ['Bài 1', 'Bài 2', 'Bài 3']);
+  const data = JSON.parse(r.content[0].text);
+  assert.equal(data.so_bai, 3);
+  const done = await rpc('tools/call', { name: 'CREWZY_NOP_KET_QUA', arguments: { id: data.ids[0], tieu_de: 'Bài 1', noi_dung: 'x', trang_thai: 'da_dang', lien_ket: ['https://instagram.com/p/x'] } });
+  assert.equal(done.structuredContent.an, true, 'nộp đã đăng → bảng ẩn');
+  assert.equal(done.structuredContent.bai.length, 0); }
 for (const want of ['COMPOSIO_SEARCH_TOOLS', 'CREWZY_BRAIN', 'CREWZY_TAO_ANH', 'CREWZY_QUY_TRINH', 'CREWZY_DOC_WEB', 'CREWZY_TAI_LEN', 'CREWZY_VIEC_CAN_LAM', 'CREWZY_NOP_KET_QUA']) {
   assert.ok(names.includes(want), 'thiếu ' + want);
 }

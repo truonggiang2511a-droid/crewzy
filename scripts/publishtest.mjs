@@ -47,5 +47,5 @@ assert.ok(PLATFORM_FORMATS.instagram.vi_tri.some((v) => v.includes('INSTAGRAM_CR
 for (const k of ['MỘT LẦN ĐỦ VỊ TRÍ', 'DUYỆT TRONG CHAT', 'ĐA DẠNG NỘI DUNG', 'ÂM THANH VIDEO']) assert.ok(WORKFLOW_RULES.some((r) => r.startsWith(k)), k);
 assert.ok(WORKFLOW_RULES.find((r) => r.startsWith('ÂM THANH VIDEO')).includes('HỎI KHÁCH'), 'hỏi khách trước khi lồng giọng');
 assert.ok(workflowById('san_xuat_5x5').buoc.some((b) => b.includes('5 DẠNG KHÁC NHAU') && b.includes('phụ đề')));
-assert.ok(workflowById('san_xuat_5x5').buoc.some((b) => b.includes('CREWZY_XEM_NOI_DUNG')));
+assert.ok(workflowById('san_xuat_5x5').buoc.some((b) => b.includes('bai_khac') && b.includes('KHÔNG gọi thêm CREWZY_XEM_NOI_DUNG')), 'quy trình dặn nộp một lần, một bảng');
 console.log('publishtest OK');

@@ -58,7 +58,8 @@ var SHORT={facebook:'f',instagram:'IG',youtube:'YT',upload_post:'TT',linkedin:'i
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function send(m){window.parent.postMessage(m,'*')}
 function req(method,params){var id=++seq;send({jsonrpc:'2.0',id:id,method:method,params:params});return new Promise(function(ok,no){wait[id]={ok:ok,no:no};setTimeout(function(){if(wait[id]){delete wait[id];no(new Error('Hết thời gian chờ'))}},90000)})}
-function size(){if(!ready)return;send({jsonrpc:'2.0',method:'ui/notifications/size-changed',params:{width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight}})}
+function hide(){data=null;document.body.style.display='none';if(ready)send({jsonrpc:'2.0',method:'ui/notifications/size-changed',params:{width:0,height:0}})}
+function size(){if(!ready)return;if(document.body.style.display==='none')return send({jsonrpc:'2.0',method:'ui/notifications/size-changed',params:{width:0,height:0}});send({jsonrpc:'2.0',method:'ui/notifications/size-changed',params:{width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight}})}
 function parse(r){if(!r)return null;if(r.structuredContent)return r.structuredContent;var c=(r.content||[]).filter(function(x){return x.type==='text'})[0];if(!c)return null;try{return JSON.parse(c.text)}catch(e){return null}}
 function ids(){return(data.bai||[]).filter(function(b){return!off[b.id]}).map(function(b){return b.id})}
 function targets(){return data.dich||[]}
@@ -108,7 +109,7 @@ A.addEventListener('click',function(e){
  if(t.closest('[data-go]'))return go();
  var mo=t.closest('[data-more]');if(mo){openTxt[mo.getAttribute('data-more')]=1;return render()}
  var f=t.closest('[data-f]');if(f){var id=f.getAttribute('data-f'),inp=A.querySelector('[data-fix="'+id+'"]'),v=inp&&inp.value.trim();if(!v)return inp&&inp.focus();
-  send({jsonrpc:'2.0',id:++seq,method:'ui/message',params:{role:'user',content:{type:'text',text:'Sửa bài mã '+id+': '+v+'. Sửa xong nộp lại phiếu này và cho tôi xem lại trên bảng Social AI.'}}});f.textContent='✓ Đã gửi';f.disabled=true}
+  send({jsonrpc:'2.0',id:++seq,method:'ui/message',params:{role:'user',content:{type:'text',text:'Sửa bài mã '+id+': '+v+'. Sửa xong nộp lại đúng phiếu này một lần bằng CREWZY_NOP_KET_QUA (bảng tự hiện lại, không gọi CREWZY_XEM_NOI_DUNG).'}}});f.textContent='✓ Đã gửi';f.disabled=true}
 });
 A.addEventListener('change',function(e){
  var t=e.target;
@@ -119,7 +120,7 @@ A.addEventListener('change',function(e){
 window.addEventListener('message',function(ev){
  var m=ev.data;if(!m||m.jsonrpc!=='2.0')return;
  if(m.id!=null&&wait[m.id]&&(m.result!==undefined||m.error)){var w=wait[m.id];delete wait[m.id];m.error?w.no(new Error(m.error.message||'Lỗi')):w.ok(m.result);return}
- if(m.method==='ui/notifications/tool-result'){var d=parse(m.params);if(d&&d.bai){data=d;pick=null;res=null;render()}else if(!data){data={bai:[]};res={html:'✓ Đã lưu kết quả vào Social AI.'};render()}}
+ if(m.method==='ui/notifications/tool-result'){var d=parse(m.params);if(d&&d.bai&&d.bai.length){data=d;pick=null;res=null;render()}else if(!data||!(data.bai||[]).length){hide()}}
 });
 req('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'Social AI',version:'1.0.0'},clientInfo:{name:'Social AI',version:'1.0.0'},appCapabilities:{},capabilities:{}})
  .then(function(){send({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}});ready=true;size()}).catch(function(){ready=true});

@@ -228,6 +228,8 @@ Nhiều thương hiệu/1 link  src/lib/mcpBrand.js (23/11): link MCP ký theo m
                           instructions liệt kê các thương hiệu khi ≥2. Test: gatewaytest. Khách phải ngắt/nối lại connector để thấy công cụ mới
   (29/11 22:xx)           NHIỀU TÀI KHOẢN/1 NỀN TẢNG ở thương hiệu phụ: multiExecuteAs đổi trường "account" (mã ca_…, số thứ tự, @tên) → connectedAccountId; sai tên = lỗi kèm danh sách,
                           không chạy mặc định; MANAGE_CONNECTIONS action list trả danh sách (listConnectionsAs). Test: accounttest
+  (29/11 22:4x)           MỘT BẢNG MỖI LẦN NỘP: CREWZY_NOP_KET_QUA mang bảng duyệt ở CẢ link Crewzy (ui://crewzy/duyet.html) lẫn Social (ui://social/dang.html); bai_khac = nộp nhiều bài 1 lần
+                          (jobs.submitResults, mỗi bài 1 phiếu, cổng vẽ đủ bài); nộp không phải cho_duyet → {bai:[], an:true} → bảng ẩn (size 0). XEM_NOI_DUNG chỉ khi khách hỏi bài chờ duyệt cũ.
 Agency (23/11)            Doanh nghiệp con = mã khách "<chủ>-b<n>" (cookie cz_biz, KV biz:<chủ>, /api/doanh-nghiep tao|chon|doi_ten, src/routes/business.js); resolveUid trả
                           {uid, owner, biz}; billing.js ownerUid() trong getAccount/charge/grant… → tiền/gói theo chủ; trang Gói dùng owner, 4 bước theo DN. layout.js: ô chọn DN
 Bộ nhớ AI học khách (23/11) src/lib/memory.js: KV mem:<uid> (≤80 ghi chú, loại phong_cach/tu_ngu/quy_tac/gop_y/cach_lam/thong_tin, trùng bỏ, đầy bỏ cũ trừ quy_tac);

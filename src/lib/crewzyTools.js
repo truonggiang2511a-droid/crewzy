@@ -4,7 +4,7 @@
 // CREWZY_BRAIN: đọc Brain thương hiệu + danh sách app đã kết nối (cho AI bên ngoài như Claude/ChatGPT/Gemini/Grok).
 import { getBrand, putBrand, cleanBrand, brandText, brandPack, BRAND_FIELDS, REF_TYPES, findRef } from './brand.js';
 import { createPutLink } from './uploads.js';
-import { JOB_TOOL_DEFS, jobsForAi, submitResult } from './jobs.js';
+import { JOB_TOOL_DEFS, jobsForAi, submitResult, submitResults } from './jobs.js';
 import { rehostUrl, putMedia } from './media.js';
 import { WORKFLOWS, DEPARTMENTS, workflowById, readiness, doneFlows, WORKFLOW_RULES, formatsFor, MCP_HOSTS, forMcp, MCP_MEDIA_FREE } from './workflows.js';
 import { readWebsite } from './webRead.js';
@@ -440,7 +440,7 @@ export async function runCrewzyTool(env, { uid, origin, name, args, connectedNam
     if (name === 'CREWZY_TAO_VIDEO') return await createVideo(env, uid, origin, args);
     if (name === 'CREWZY_QUY_TRINH') return await workflowTool(env, uid, args, connected || [], surface, !!instant);
     if (name === 'CREWZY_VIEC_CAN_LAM') return await jobsForAi(env, uid, args && args.tat_ca, agent, args && args.id);
-    if (name === 'CREWZY_NOP_KET_QUA') return await submitResult(env, uid, origin, args);
+    if (name === 'CREWZY_NOP_KET_QUA') return await submitResults(env, uid, origin, args);
     if (name === 'CREWZY_DOC_WEB') return await readWebsite(args && args.url, { fallback: true, env });
     if (name === 'CREWZY_XEM_ANH') return await viewImages(env, uid, origin, args);
     if (name === 'CREWZY_PROMPT_PRO') return await promptPro(env, uid, args);

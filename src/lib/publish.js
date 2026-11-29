@@ -1,4 +1,4 @@
-// XEM & DUYỆT NỘI DUNG NGAY TRONG CHAT (23/11): làm xong một lượt nội dung → AI gọi CREWZY_XEM_NOI_DUNG xổ toàn bộ bài (ảnh/video + bài từng kênh · vị trí)
+// XEM & DUYỆT NỘI DUNG NGAY TRONG CHAT (23/11; 29/11 tối: bảng hiện ngay khi CREWZY_NOP_KET_QUA, XEM chỉ để xem lại bài cũ): xổ bài (ảnh/video + bài từng kênh · vị trí)
 // cho khách xem trong chính cuộc trò chuyện (Claude/ChatGPT qua link MCP vẽ thành bảng duyệt — MCP Apps, ui://crewzy/duyet.html; AI khác trình bày bằng chữ),
 // rồi hỏi: Đăng ngay tất cả · Hẹn giờ vàng đăng hàng loạt (Crewzy tự đăng đúng giờ, ops.runDuePosts) · Chọn/sửa bài. Khách chọn → CREWZY_DUYET_HANG_LOAT.
 import { listJobs, approveBatch, parseGioDang } from './jobs.js';
@@ -86,7 +86,7 @@ export async function approvePosts(env, uid, args = {}, who = 'Khách', nowMs = 
 
 export const PUBLISH_TOOL_DEFS = [
   { type: 'function', function: { name: 'CREWZY_XEM_NOI_DUNG',
-    description: 'Xổ toàn bộ nội dung vừa làm (bài đăng + ảnh/video từng kênh · vị trí, giờ vàng đề xuất) để khách xem và duyệt NGAY TRONG CUỘC TRÒ CHUYỆN. Gọi ngay sau khi nộp xong các bài của một lượt làm nội dung (hoặc khi khách hỏi "có gì chờ duyệt"). Sau đó hỏi khách: đăng ngay tất cả, hẹn giờ vàng đăng hàng loạt, hay chọn/sửa bài.',
+    description: 'Xổ các bài ĐANG CHỜ DUYỆT từ trước (bài đăng + ảnh/video từng kênh · vị trí, giờ vàng đề xuất) để khách xem và duyệt ngay trong cuộc trò chuyện. CHỈ gọi khi khách hỏi "có gì chờ duyệt", muốn xem lại bài cũ. KHÔNG gọi ngay sau CREWZY_NOP_KET_QUA: nộp xong bảng duyệt đã tự hiện, gọi thêm sẽ ra bảng trùng. Sau đó hỏi khách: đăng ngay tất cả, hẹn giờ vàng, hay chọn/sửa bài.',
     parameters: { type: 'object', properties: {
       ids: { type: 'array', items: { type: 'string' }, description: 'Mã phiếu cần xem (bỏ trống = mọi bài chờ duyệt trong 24 giờ qua).' },
       chi_moi: { type: 'boolean', description: 'Mặc định true: chỉ bài nộp trong 24 giờ qua.' },
@@ -135,7 +135,8 @@ var A=document.getElementById('app'),seq=0,wait={},data=null,off={},busy=false,n
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function send(m){window.parent.postMessage(m,'*')}
 function req(method,params){var id=++seq;send({jsonrpc:'2.0',id:id,method:method,params:params});return new Promise(function(ok,no){wait[id]={ok:ok,no:no};setTimeout(function(){if(wait[id]){delete wait[id];no(new Error('Hết thời gian chờ'))}},60000)})}
-function size(){if(!ready)return;send({jsonrpc:'2.0',method:'ui/notifications/size-changed',params:{width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight}})}
+function hide(){data=null;document.body.style.display='none';if(ready)send({jsonrpc:'2.0',method:'ui/notifications/size-changed',params:{width:0,height:0}})}
+function size(){if(!ready)return;if(document.body.style.display==='none')return send({jsonrpc:'2.0',method:'ui/notifications/size-changed',params:{width:0,height:0}});send({jsonrpc:'2.0',method:'ui/notifications/size-changed',params:{width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight}})}
 function parse(r){if(!r)return null;if(r.structuredContent)return r.structuredContent;var c=(r.content||[]).filter(function(x){return x.type==='text'})[0];if(!c)return null;try{return JSON.parse(c.text)}catch(e){return null}}
 function ids(){return(data.bai||[]).filter(function(b){return!off[b.id]}).map(function(b){return b.id})}
 function render(){
@@ -175,7 +176,7 @@ function act(cach){
 A.addEventListener('click',function(e){
  var a=e.target.closest('[data-a]');if(a){e.preventDefault();return act(a.getAttribute('data-a'))}
  var f=e.target.closest('[data-f]');if(f){e.preventDefault();var id=f.getAttribute('data-f'),inp=A.querySelector('[data-fix="'+id+'"]'),v=inp&&inp.value.trim();if(!v)return inp&&inp.focus();
-  send({jsonrpc:'2.0',id:++seq,method:'ui/message',params:{role:'user',content:{type:'text',text:'Sửa bài số '+f.getAttribute('data-so')+' (mã '+id+'): '+v+'. Sửa xong nộp lại phiếu này và cho tôi xem lại.'}}});
+  send({jsonrpc:'2.0',id:++seq,method:'ui/message',params:{role:'user',content:{type:'text',text:'Sửa bài số '+f.getAttribute('data-so')+' (mã '+id+'): '+v+'. Sửa xong nộp lại đúng phiếu này một lần bằng CREWZY_NOP_KET_QUA (bảng tự hiện lại, không gọi CREWZY_XEM_NOI_DUNG).'}}});
   f.textContent='✓ Đã gửi';f.disabled=true;return}
  if(e.target.matches('summary input,[data-all]'))e.stopPropagation();
 });
@@ -187,7 +188,7 @@ A.addEventListener('toggle',size,true);
 window.addEventListener('message',function(ev){
  var m=ev.data;if(!m||m.jsonrpc!=='2.0')return;
  if(m.id!=null&&wait[m.id]&&(m.result!==undefined||m.error)){var w=wait[m.id];delete wait[m.id];m.error?w.no(new Error(m.error.message||'Lỗi')):w.ok(m.result);return}
- if(m.method==='ui/notifications/tool-result'){data=parse(m.params);render()}
+ if(m.method==='ui/notifications/tool-result'){var d=parse(m.params);if(d&&d.bai&&d.bai.length){data=d;render()}else{hide()}}
 });
 req('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'Crewzy duyệt nội dung',version:'1.0.0'},clientInfo:{name:'Crewzy duyệt nội dung',version:'1.0.0'},appCapabilities:{},capabilities:{}})
  .then(function(){send({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}});ready=true;size()}).catch(function(){ready=true});

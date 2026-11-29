@@ -31,7 +31,7 @@ const plain = (status, text) => new Response(text, { status, headers: { 'content
 // Công cụ Crewzy đưa ra link MCP. CREWZY_TAO_VIDEO, CREWZY_CHO chỉ dùng trong Trợ lý AI của app (APP_ONLY_TOOLS):
 // không liệt kê VÀ không cho gọi thẳng qua MCP (gọi đúng tên vẫn bị chặn, tránh tốn tiền làm video / treo Worker).
 // MCP Apps (Claude, ChatGPT): CREWZY_XEM_NOI_DUNG vẽ bảng duyệt ngay trong chat (ui://crewzy/duyet.html); bảng gọi được CREWZY_DUYET_HANG_LOAT.
-const UI_META = { CREWZY_XEM_NOI_DUNG: { ui: { resourceUri: UI_URI, visibility: ['model', 'app'] } }, CREWZY_DUYET_HANG_LOAT: { ui: { visibility: ['model', 'app'] } } };
+const UI_META = { CREWZY_XEM_NOI_DUNG: { ui: { resourceUri: UI_URI, visibility: ['model', 'app'] } }, CREWZY_NOP_KET_QUA: { ui: { resourceUri: UI_URI, visibility: ['model', 'app'] } }, CREWZY_DUYET_HANG_LOAT: { ui: { visibility: ['model', 'app'] } } };
 // Link Social AI: bảng Social AI (đặt lịch xổ Fanpage, xem trước video) hiện khi xem nội dung VÀ ngay khi AI nộp bài/video.
 const SOCIAL_UI_META = { CREWZY_XEM_NOI_DUNG: { ui: { resourceUri: SOCIAL_UI_URI, visibility: ['model', 'app'] } }, CREWZY_NOP_KET_QUA: { ui: { resourceUri: SOCIAL_UI_URI, visibility: ['model', 'app'] } }, CREWZY_DUYET_HANG_LOAT: { ui: { visibility: ['model', 'app'] } } };
 const MCP_TOOLS_SOCIAL = CREWZY_TOOL_DEFS.filter((t) => !APP_ONLY_TOOLS.includes(t.function.name)).map((t) => ({ name: t.function.name, description: t.function.description, inputSchema: t.function.parameters, ...(SOCIAL_UI_META[t.function.name] ? { _meta: SOCIAL_UI_META[t.function.name] } : {}) }));
@@ -55,8 +55,8 @@ async function connectedApps(env, uid) {
 }
 
 // Link tạo từ chế độ Social (tên "Social AI · …") → AI của khách gọi app là Social AI, ưu tiên đăng bài + skill + lệnh mẫu.
-const SOCIAL_INTRO = 'Khách dùng SOCIAL AI (bản gọn của Crewzy cho đăng bài, chăm sóc khách, tăng doanh thu); khi nói với khách hãy gọi là Social AI. Social AI có: Thương hiệu (CREWZY_BRAIN, CREWZY_LUU_BRAIN), Thư viện ảnh/video thật (CREWZY_KHO, tải lên CREWZY_TAI_LEN), mẫu tham khảo mã V/A/G/N/L/T (CREWZY_BRAIN {ma}), skill đã lưu mã S (CREWZY_SKILL), lệnh mẫu mã P, duyệt và đăng giờ vàng (CREWZY_XEM_NOI_DUNG → CREWZY_DUYET_HANG_LOAT), khách tiềm năng (CREWZY_BAO_LEAD). Khách gõ mã (P3, S2, V1…) là đủ để bạn biết phải làm gì. '
-  + 'LÀM XONG bài/ảnh/video: nộp bằng CREWZY_NOP_KET_QUA (trang_thai cho_duyet, kèm media + kenh) → bảng Social AI tự hiện trong chat để khách xem trước, xổ chọn Fanpage và giờ đăng; nộp nhiều bài thì gọi thêm CREWZY_XEM_NOI_DUNG để hiện tất cả. '
+const SOCIAL_INTRO = 'Khách dùng SOCIAL AI (bản gọn của Crewzy cho đăng bài, chăm sóc khách, tăng doanh thu); khi nói với khách hãy gọi là Social AI. Social AI có: Thương hiệu (CREWZY_BRAIN, CREWZY_LUU_BRAIN), Thư viện ảnh/video thật (CREWZY_KHO, tải lên CREWZY_TAI_LEN), mẫu tham khảo mã V/A/G/N/L/T (CREWZY_BRAIN {ma}), skill đã lưu mã S (CREWZY_SKILL), lệnh mẫu mã P, duyệt và đăng giờ vàng (bảng hiện khi CREWZY_NOP_KET_QUA → CREWZY_DUYET_HANG_LOAT), khách tiềm năng (CREWZY_BAO_LEAD). Khách gõ mã (P3, S2, V1…) là đủ để bạn biết phải làm gì. '
+  + 'LÀM XONG bài/ảnh/video: nộp bằng CREWZY_NOP_KET_QUA (trang_thai cho_duyet, kèm media + kenh) → bảng Social AI tự hiện trong chat để khách xem trước, xổ chọn Fanpage và giờ đăng. NỘP MỘT LẦN: nhiều bài thì gom bài 2, 3… vào bai_khac trong cùng lần gọi; KHÔNG gọi thêm CREWZY_XEM_NOI_DUNG (ra bảng trùng), chỉ dùng nó khi khách hỏi bài chờ duyệt cũ. '
   + 'Khách bảo "đăng ngay" (hoặc bấm trên bảng): gọi CREWZY_DUYET_HANG_LOAT cach dang_ngay → Social AI đăng Fanpage NGAY (vài giây, nhiều trang cách nhau 2 phút), bạn KHÔNG tự đăng Fanpage bằng công cụ Facebook; chỉ tự đăng kênh khác khi kết quả ghi ban_tu_dang. '
   + 'Logo, màu, ảnh thật lấy từ website khách nằm trong Mẫu tham khảo (mã L/T/V) và mục Nhận diện của CREWZY_BRAIN: làm ảnh/video luôn giữ đúng logo và màu đó.';
 async function linkIsSocial(env, linkUid, k) {
@@ -241,16 +241,20 @@ export default async (request, env, ctx) => {
     const text = out.error ? 'Lỗi: ' + out.error : JSON.stringify(out.data);
     const result = { content: [{ type: 'text', text }], isError: !!out.error };
     if (!out.error && rpc.params.name === 'CREWZY_XEM_NOI_DUNG') result.structuredContent = out.data; // dữ liệu cho bảng duyệt
-    // Bảng Social AI: thêm danh sách Fanpage/kênh để xổ chọn, tên thương hiệu; nộp bài/video xong → vẽ luôn bài đó để khách xem và đặt lịch.
-    if (!out.error && social && (rpc.params.name === 'CREWZY_XEM_NOI_DUNG' || rpc.params.name === 'CREWZY_NOP_KET_QUA')) {
+    // MỘT BẢNG DUYỆT CHO MỖI LẦN NỘP (29/11 tối): CREWZY_NOP_KET_QUA (cả link Crewzy và Social AI) vẽ luôn mọi bài vừa nộp (bài chính + bai_khac).
+    // Nộp trạng thái khác cho_duyet (đã đăng, báo cáo xong) → không có bai → bảng tự ẩn (structuredContent {bai: [], an: true}).
+    if (!out.error && rpc.params.name === 'CREWZY_NOP_KET_QUA') {
+      try {
+        const ids = out.data && out.data.trang_thai === 'cho_duyet' ? (out.data.ids || [out.data.id]).filter(Boolean) : [];
+        const pv = ids.length ? await publishTool(env, uid, reqUrl.origin, 'CREWZY_XEM_NOI_DUNG', { ids, chi_moi: false }) : null;
+        result.structuredContent = pv && pv.data && pv.data.bai && pv.data.bai.length ? { ...pv.data, nop: out.data } : { bai: [], an: true, nop: out.data };
+      } catch (e) { console.error('submit ui data failed', e && e.message); }
+    }
+    // Bảng Social AI: thêm danh sách Fanpage/kênh để xổ chọn, tên thương hiệu.
+    if (!out.error && social && result.structuredContent && result.structuredContent.bai && result.structuredContent.bai.length) {
       try {
         const [dich, brand] = await Promise.all([socialTargets(env, uid).catch(() => []), getBrand(env, uid).catch(() => null)]);
-        let view = rpc.params.name === 'CREWZY_XEM_NOI_DUNG' ? out.data : null;
-        if (!view && out.data && out.data.id && out.data.trang_thai === 'cho_duyet') {
-          const pv = await publishTool(env, uid, reqUrl.origin, 'CREWZY_XEM_NOI_DUNG', { ids: [out.data.id] });
-          view = pv && pv.data && pv.data.bai && pv.data.bai.length ? pv.data : null;
-        }
-        if (view) result.structuredContent = { ...view, social: true, thuong_hieu: (brand && brand.name) || '', dich: dich.map((t) => ({ id: t.id, ten: t.ten, nen: t.nen })) };
+        result.structuredContent = { ...result.structuredContent, social: true, thuong_hieu: (brand && brand.name) || '', dich: dich.map((t) => ({ id: t.id, ten: t.ten, nen: t.nen })) };
       } catch (e) { console.error('social ui data failed', e && e.message); }
     }
     return Response.json({ jsonrpc: '2.0', id: rpc.id, result }, { headers: { 'mcp-session-id': request.headers.get('mcp-session-id') || '' } });
