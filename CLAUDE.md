@@ -282,6 +282,13 @@ CHẾ ĐỘ SOCIAL (29/11)     /social (public/social.html + assets/social/, CSS
                           tai_khoan ≤10/nền tảng (Composio multiAccount.maxAccountsPerToolkit 2–10). NHIỀU TÀI KHOẢN FACEBOOK: inbox.ensurePages đọc Fanpage từng tài khoản (listAccountIds),
                           page.acc → runTool(...,acc) = connectedAccountId; replyPrompt ghi mã tài khoản; refreshPagesIfChanged khi số tài khoản FB đổi. Kênh có hướng dẫn đăng xuất → "+ Tài khoản".
                           billing/order: đơn chờ lệch giá/ngày (vd. Pro 199.500đ thời giảm 50%) → cancelled, tạo đơn mới đúng giá.
+  (29/11 15:0x)           VBEE: src/lib/vbee.js · /api/social/vbee (GET trạng thái, ?giong=1 danh sách · POST noi|ngat|giong). Kiểm khoá bằng GET vbee.vn/api/public/v1/voices (Bearer token + App-Id),
+                          KV vbee:<uid> {app_id, token sealText}; chọn giọng → Brain voice_provider 'vbee' + voice_id; vbeeKeys để tạo giọng sau (api.vbee.vn/v1/tts, CHƯA làm). Thẻ ở #thuong-hieu.
+                          ĐĂNG NHẬP: dang-nhap.html?next=social… đổi sang nhận diện Social AI (assets/social/icon.svg, Be Vietnam Pro); ô Google vẫn tên Crewzy (cài đặt OAuth Google).
+                          ONG VÀNG: assets/social/bee.js (nút ong động, khung hỏi đáp, sessionStorage) → POST /api/social/help (src/lib/socialHelp.js: Haiku, SOCIAL_HELP_KEY hoặc ANTHROPIC_API_KEY,
+                          APP_GUIDE + tình trạng gói/kênh của khách, 30 câu/giờ/khách trong bộ nhớ Worker, miễn phí). Sửa tính năng/giá Social → sửa APP_GUIDE cho khớp.
+                          QUẢNG CÁO (đề xuất, chưa làm): tab xem METAADS_GET_INSIGHTS + AI gợi ý + tạo chiến dịch PAUSED cho khách duyệt. Đang dùng managed app Composio (khách nối ngay);
+                          app Meta riêng cần Business Verification + Advanced Access ads_management + Tech Provider, gắn sau, kết nối cũ giữ auth config cũ.
 package.json              @composio/core 0.31, @anthropic-ai/sdk, openai; dev: wrangler (npm run dev / npm run deploy)
 ```
 

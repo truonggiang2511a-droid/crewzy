@@ -222,3 +222,6 @@ Chuyển từ CLAUDE.md mục 5 ngày 23/11/2026. GHI MỤC MỚI VÀO CUỐI FI
   Nguyên nhân 199.500đ: dùng lại đơn chờ cũ tạo lúc giảm 50% → huỷ đơn lệch giá. Chọn 3 ngày (Giang ghi cả 7 và 3). SOCIAL_MODE mặc định all trong code (biến dashboard nếu có vẫn đè).
   Business "không giới hạn" = mỗi nền tảng tới 10 tài khoản (trần Composio), ghi rõ trên thẻ. Đã thử: npm test (socialtest dùng thử/hết hạn/đơn sai giá, inboxtest 2 tài khoản FB), Playwright 320/390/1440.
   CHƯA thử thật: nối Facebook thứ 2, chatbot trả lời Fanpage của tài khoản thứ 2, đơn Pro trên bản thật, khách mới tự bật dùng thử.
+- 29/11/2026 15:0x (Giang: Vbee ở Thương hiệu có logo + hướng dẫn App ID/Token; đăng nhập hiện logo Social AI; trợ lý ong vàng Haiku; hỏi quảng cáo, Meta duyệt app, đúng luật; "đưa lên hết").
+  Đã làm Vbee (kiểm khoá bằng danh sách giọng, token mã hoá, chọn giọng → Brain), đăng nhập Social AI, Ong Vàng (/api/social/help). Trả lời: managed app Composio cho khách nối ngay, app Meta riêng làm song song.
+  Đã thử: npm test (vbee, help), Playwright 320/390/1440. CHƯA thử thật: khoá Vbee thật, Ong Vàng gọi Haiku thật, logo Vbee (favicon Google) trên điện thoại.
