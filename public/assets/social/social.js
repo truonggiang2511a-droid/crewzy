@@ -1,4 +1,5 @@
 // Chế độ Social: một trang, đổi tab bằng #hash (không tải lại trang). Vẽ ngay từ dữ liệu đã nhớ, rồi cập nhật từ /api/social.
+// 29/11: làm đẹp theo 2 ảnh mẫu (Trang chủ, Thanh toán) — biểu tượng màu tự vẽ (F), cùng một phong cách cho mọi tab. API, giá, thanh toán giữ nguyên.
 (function () {
   'use strict';
   var app = document.getElementById('app'), tabsEl = document.getElementById('tabs'), toastEl = document.getElementById('toast');
@@ -11,27 +12,67 @@
   }
 
   var D = null, loadErr = '', locked = false, lastRoute = '';
-  var S = { lich: 'sap', thu: 'khach', cycle: 'thang', plan: 'social_pro', method: 'bank', draft: { text: '', media: [], kenh: {}, cach: 'gio_vang', gio: '' }, lib: null, uploading: 0, busy: false };
+  var S = { lich: 'sap', thu: 'khach', libf: 'all', cycle: 'thang', plan: 'social_pro', method: 'bank', draft: { text: '', media: [], kenh: {}, cach: 'gio_vang', gio: '' }, lib: null, uploading: 0, busy: false };
 
+  // Biểu tượng nét (svg.i)
   var P = {
-    home: '<path d="M3 11 12 3.5 21 11v9.5h-6V15H9v5.500H3z"/>', cal: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/>',
-    chat: '<path d="M12 4c4.9 0 8.5 3.1 8.5 7.300s-3.6 7.300-8.5 7.300c-1 0-2-.15-2.9-.42L4.500 20l1.2-3.7C4.3 15 3.500 13.3 3.500 11.300 3.500 7.100 7.100 4 12 4z"/><path d="M8 11.300h.01M12 11.300h.01M16 11.300h.01"/>',
-    share: '<circle cx="12" cy="6" r="2.600"/><circle cx="5.500" cy="18" r="2.600"/><circle cx="18.500" cy="18" r="2.600"/><path d="M10.8 8.300 6.700 15.700M13.2 8.300l4.1 7.400"/>',
-    chart: '<path d="M5 20v-6M12 20V4M19 20V10"/>', bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4"/>', right: '<path d="m9 5 7 7-7 7"/>', left: '<path d="m15 5-7 7 7 7"/>',
-    cloud: '<path d="M7 18H6a4 4 0 0 1-.5-7.97A6.500 6.500 0 0 1 18.200 9.5 4.300 4.300 0 0 1 17.500 18H17"/><path d="M12 21v-9M8.500 15.500 12 12l3.500 3.500"/>',
-    wand: '<path d="m4 20 11-11M13 7l4 4M18 3v3M16.500 4.500h3M7 5v2M6 6h2M19.500 14v2M18.500 15h2"/>', video: '<rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10.500 5-3v9l-5-3M8 9.500v5l4-2.5z"/>',
-    users: '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-3.5 2.700-6 6-6s6 2.5 6 6"/><path d="M16 5.200a3.300 3.300 0 0 1 0 6.1M17.500 14.5c2.1.8 3.500 2.900 3.500 5.5"/>',
-    check: '<circle cx="12" cy="12" r="9"/><path d="m8 12.500 2.700 2.700L16.500 9.500"/>', alert: '<path d="M12 4 21 20H3zM12 10v4M12 17h.01"/>',
-    link: '<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1.500 1.500M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1.5-1.5"/>',
-    crown: '<path d="m4 8 4.500 4L12 5l3.500 7L20 8l-1.700 11H5.700z"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', image: '<rect x="3.500" y="4" width="17" height="16" rx="3"/><circle cx="9" cy="9.500" r="1.6"/><path d="m5 18 5-5 3 3 3-3 4 4"/>',
-    card: '<rect x="3" y="5.500" width="18" height="13" rx="2.500"/><path d="M3 10h18M7 15h3"/>', bank: '<path d="M3 9.500 12 4l9 5.500zM5 10v7M10 10v7M14 10v7M19 10v7M3 20h18"/>',
-    qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500H14zM17.500 17.500H20V20h-2.500zM20 14h.01M14 20h.01"/>', wallet: '<path d="M4 7.500h15v12H4zM4 7.500 16 4v3.500M15 13.500h.01"/>',
-    shield: '<path d="M12 3 20 6v6c0 5-3.400 7.9-8 9-4.600-1.1-8-4-8-9V6z"/><path d="m8.500 12 2.500 2.500 4.500-5"/>', help: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.5a2.5 2.5 0 1 1 3.5 2.300c-.7.3-1 .9-1 1.7M12 17h.01"/>',
-    gift: '<path d="M4 11h16v9H4zM3 7.500h18V11H3zM12 7.500V20M12 7.500C9 7.500 7 6.500 7.500 4.800 8.300 3 11 4 12 7.500c1-3.500 3.700-4.500 4.5-2.700C17 6.500 15 7.500 12 7.500z"/>'
+    home: '<path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/>', cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/>',
+    chat: '<path d="M12 4c4.9 0 8.5 3.1 8.5 7.3s-3.6 7.3-8.5 7.3c-1 0-2-.15-2.9-.42L4.5 20l1.2-3.7C4.3 15 3.5 13.3 3.5 11.3 3.5 7.1 7.1 4 12 4z"/><path d="M8 11.3h.01M12 11.3h.01M16 11.3h.01"/>',
+    share: '<circle cx="12" cy="6" r="2.6"/><circle cx="5.5" cy="18" r="2.6"/><circle cx="18.5" cy="18" r="2.6"/><path d="M10.8 8.3 6.7 15.7M13.2 8.3l4.1 7.4"/>',
+    chart: '<path d="M5 20v-7M12 20V5M19 20v-9"/>', bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>', right: '<path d="m9 5 7 7-7 7"/>', left: '<path d="m15 5-7 7 7 7"/>',
+    wand: '<path d="m4 20 11-11M13 7l4 4M18 3v3M16.5 4.5h3M7 5v2M6 6h2M19.5 14v2M18.5 15h2"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+    check: '<path d="m6 12.5 4 4L18 8"/>', alert: '<path d="M12 8v5M12 16.5h.01"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', play: '<path d="M8 5v14l11-7z"/>',
+    card: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/>', link: '<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>', phone: '<path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/>',
+    headset: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4.5" height="6.5" rx="1.8"/><rect x="16.5" y="13" width="4.5" height="6.5" rx="1.8"/><path d="M19 19.5c0 1.5-1.8 2.2-4 2.2h-2"/>',
+    image: '<rect x="3.5" y="4" width="17" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.6"/><path d="m5 18 5-5 3 3 3-3 4 4"/>',
+    out: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/>', ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>'
   };
   function ic(n) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + P[n] + '</svg>'; }
-  var LOGO = '<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a678f4"/><stop offset="1" stop-color="#2a86f7"/></linearGradient></defs><path d="M7 9c0-4 4-6 7.500-4l27 15c3.500 2 3.500 6 0 8l-27 15C11 45 7 43 7 39z" fill="url(#lg)"/><path d="M18 17.500v13L29.500 24z" fill="#fff"/></svg>';
-  var ROCKET = '<svg class="rocket" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="46" cy="88" rx="40" ry="9" fill="#fff" opacity=".8"/><g transform="rotate(42 54 46)"><path d="M54 8c13 10 17 28 12 48H42C37 36 41 18 54 8z" fill="#fff" stroke="#c9d4f5"/><path d="M54 8c5 4 9 9 11 15H43c2-6 6-11 11-15z" fill="#3b82f6"/><circle cx="54" cy="35" r="7.500" fill="#2563eb" stroke="#bcd2ff" stroke-width="3"/><path d="M42 44 30 62l13-4zM66 44l12 18-13-4z" fill="#6366f1"/><path d="M46 58h16l-3 12-5 12-5-12z" fill="#fb923c"/><path d="M50 58h8l-4 17z" fill="#fde047"/></g></svg>';
+
+  // Biểu tượng màu tự vẽ (svg.fi, khung 48×48, màu chuyển từ DEFS)
+  var DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>' +
+    [['gB', '#4aa3ff', '#1d5fee'], ['gV', '#b993ff', '#7349ec'], ['gG', '#43d98f', '#0c9752'], ['gO', '#ffc24f', '#f2780f'], ['gY', '#ffdc63', '#f59e0b'], ['gP', '#ff79b8', '#de2a7b']].map(function (g) {
+      return '<linearGradient id="' + g[0] + '" gradientUnits="userSpaceOnUse" x1="4" y1="4" x2="44" y2="44"><stop offset="0" stop-color="' + g[1] + '"/><stop offset="1" stop-color="' + g[2] + '"/></linearGradient>';
+    }).join('') + '</defs></svg>';
+  var DOTS3 = '<circle cx="15.5" cy="22.6" r="2.8" fill="#fff"/><circle cx="24" cy="22.6" r="2.8" fill="#fff"/><circle cx="32.5" cy="22.6" r="2.8" fill="#fff"/>';
+  var BUBBLE = 'M24 7c10.5 0 19 6.9 19 15.6S34.5 38 24 38c-2.4 0-4.7-.4-6.8-1L8 41l2.7-7.6C7 30.6 5 26.8 5 22.6 5 13.9 13.5 7 24 7z';
+  var F = {
+    cal: '<rect x="4" y="9" width="34" height="31" rx="7" fill="url(#gB)"/><path d="M4 18h34" stroke="#fff" stroke-opacity=".5" stroke-width="2"/><rect x="11" y="5" width="4" height="9" rx="2" fill="#1648c4"/><rect x="27" y="5" width="4" height="9" rx="2" fill="#1648c4"/>' +
+      '<g fill="#fff"><rect x="10" y="23" width="5" height="4" rx="1.5"/><rect x="18.5" y="23" width="5" height="4" rx="1.5"/><rect x="27" y="23" width="5" height="4" rx="1.5" opacity=".7"/><rect x="10" y="30.5" width="5" height="4" rx="1.5"/><rect x="18.5" y="30.5" width="5" height="4" rx="1.5" opacity=".7"/></g>' +
+      '<circle cx="37" cy="36" r="9.5" fill="#fff"/><circle cx="37" cy="36" r="7.3" fill="#1d5fee"/><path d="M37 32v4.4l2.9 1.8" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>',
+    bubble: '<path d="' + BUBBLE + '" fill="url(#gV)"/>' + DOTS3,
+    chat: '<path d="' + BUBBLE + '" fill="url(#gG)"/>' + DOTS3,
+    link: '<g fill="none" stroke="url(#gG)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 27.5l7-7"/><path d="M22 15l3.5-3.5a8 8 0 0 1 11.3 11.3L33 26.5"/><path d="M26 33l-3.5 3.5a8 8 0 0 1-11.3-11.3L15 21.5"/></g>',
+    bars: '<rect x="7" y="22" width="9" height="19" rx="3" fill="url(#gO)" opacity=".7"/><rect x="19.5" y="8" width="9" height="33" rx="3" fill="url(#gO)"/><rect x="32" y="15" width="9" height="26" rx="3" fill="url(#gO)" opacity=".88"/>',
+    gem: '<path d="M24 3.5 43 15v18L24 44.5 5 33V15z" fill="url(#gV)"/><path d="M24 3.5 43 15 24 26 5 15z" fill="#fff" opacity=".16"/><path d="M14.5 30.5 13 18.5l6.2 5L24 15l4.8 8.5 6.2-5-1.5 12z" fill="#fff"/>' +
+      '<path d="M38 32l1.7 3.4 3.7.6-2.7 2.6.6 3.7L38 40.6l-3.3 1.7.6-3.7-2.7-2.6 3.7-.6z" fill="#ffc53d" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>',
+    video: '<rect x="4" y="11" width="28" height="26" rx="7" fill="url(#gB)"/><path d="M34 20.5 44 14v20l-10-6.5z" fill="url(#gB)"/><path d="M15 18.5v11l9-5.5z" fill="#fff"/>',
+    users: '<circle cx="33" cy="16.5" r="6" fill="url(#gV)" opacity=".6"/><path d="M30 26.3c7.6-.6 14 3.8 14 11.7v1h-9.5c0-5.6-1.8-9.9-4.5-12.7z" fill="url(#gV)" opacity=".6"/><circle cx="18" cy="16" r="7.5" fill="url(#gV)"/><path d="M4 38c0-8 6.3-13 14-13s14 5 14 13v1H4z" fill="url(#gV)"/>',
+    cloud: '<path d="M17 38h-3a10.5 10.5 0 0 1-1.2-20.9A15 15 0 0 1 42 13a11.5 11.5 0 0 1 4 24.8L43 38" fill="none" stroke="url(#gB)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 45V23M22 30.5l8-8 8 8" fill="none" stroke="url(#gB)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>',
+    crown: '<path d="M42 4l.9 2.1L45 7l-2.1.9L42 10l-.9-2.1L39 7l2.1-.9zM6 3.5l.7 1.6 1.6.7-1.6.7L6 8.1l-.7-1.6-1.6-.7 1.6-.7z" fill="#ffc53d"/><path d="M8 35 4.5 15 15.5 23.5 24 10l8.5 13.5 11-8.5L40 35z" fill="url(#gY)"/><path d="M24 10l8.5 13.5L24 35 15.5 23.5z" fill="#fff" opacity=".18"/><rect x="7" y="35" width="34" height="7" rx="3" fill="#ef8a0c"/>' +
+      '<circle cx="4.5" cy="14.5" r="3.2" fill="#ffe58a"/><circle cx="24" cy="9" r="3.4" fill="#ffe58a"/><circle cx="43.5" cy="14.5" r="3.2" fill="#ffe58a"/><circle cx="24" cy="28" r="3.2" fill="#ef3d43"/><circle cx="14.5" cy="30" r="2.1" fill="#4aa3ff"/><circle cx="33.5" cy="30" r="2.1" fill="#4aa3ff"/>',
+    diamond: '<path d="M13 8h22l9 11.5L24 42 4 19.5z" fill="url(#gB)"/><path d="M4 19.5h40L24 42z" fill="#1648c4" opacity=".3"/><path d="M13 8l5 11.5L24 8l6 11.5L35 8" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1.6" stroke-linejoin="round"/><path d="M18 19.5 24 42l6-22.5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.4"/>',
+    doc: '<rect x="9" y="5" width="30" height="38" rx="6" fill="url(#gB)"/><path d="M16 15h16M16 22h16M16 29h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+    shield: '<path d="M24 4 40 10v12c0 10-6.8 16.6-16 20-9.2-3.4-16-10-16-20V10z" fill="url(#gG)"/><path d="m16.5 23.5 5.2 5.2 10-10.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    tag: '<path d="M5 9a4 4 0 0 1 4-4h13.3a4 4 0 0 1 2.8 1.2l17.7 17.7a4 4 0 0 1 0 5.6L29.5 42.8a4 4 0 0 1-5.6 0L6.2 25.1A4 4 0 0 1 5 22.3z" fill="url(#gG)"/><circle cx="15" cy="15" r="3.6" fill="#fff"/><path d="M22 30l8-8" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>',
+    gift: '<rect x="6" y="20" width="36" height="22" rx="4" fill="url(#gO)"/><rect x="4" y="13" width="40" height="9" rx="3" fill="#ffb02e"/><rect x="21" y="13" width="6" height="29" fill="#ef3d43"/><path d="M24 13c-4-6-11-7-11-2.5S20 13 24 13zm0 0c4-6 11-7 11-2.5S28 13 24 13z" fill="#ef3d43"/>',
+    card: '<rect x="4" y="10" width="40" height="28" rx="6" fill="url(#gB)"/><rect x="4" y="17" width="40" height="5" fill="#1648c4" opacity=".55"/><rect x="10" y="28" width="12" height="4" rx="2" fill="#fff"/><circle cx="34" cy="30" r="3" fill="#fff" opacity=".7"/><circle cx="37.5" cy="30" r="3" fill="#fff" opacity=".45"/>',
+    wallet: '<rect x="5" y="9" width="38" height="30" rx="8" fill="url(#gP)"/><path d="M5 16h38" stroke="#fff" stroke-opacity=".35" stroke-width="2"/><rect x="27" y="20" width="16" height="10" rx="5" fill="#fff" opacity=".92"/><circle cx="33" cy="25" r="2.3" fill="#de2a7b"/>',
+    bank: '<path d="M24 4 44 15H4z" fill="url(#gB)"/><rect x="4" y="15" width="40" height="3" fill="#1648c4"/><g fill="url(#gB)"><rect x="8" y="20" width="5" height="15" rx="1.5"/><rect x="17" y="20" width="5" height="15" rx="1.5"/><rect x="26" y="20" width="5" height="15" rx="1.5"/><rect x="35" y="20" width="5" height="15" rx="1.5"/></g><rect x="4" y="37" width="40" height="5" rx="2" fill="url(#gB)"/><circle cx="24" cy="10.5" r="2" fill="#fff"/>',
+    qr: '<g fill="#1d2550"><rect x="5" y="5" width="15" height="15" rx="3.5"/><rect x="28" y="5" width="15" height="15" rx="3.5"/><rect x="5" y="28" width="15" height="15" rx="3.5"/><rect x="37" y="28" width="6" height="6" rx="1.5"/><rect x="28" y="37" width="6" height="6" rx="1.5"/></g><g fill="#fff"><rect x="9" y="9" width="7" height="7" rx="1.5"/><rect x="32" y="9" width="7" height="7" rx="1.5"/><rect x="9" y="32" width="7" height="7" rx="1.5"/></g><rect x="28" y="28" width="6" height="6" rx="1.5" fill="#ef3d43"/><rect x="37" y="37" width="6" height="6" rx="1.5" fill="#1d5fee"/>',
+    image: '<rect x="5" y="7" width="38" height="34" rx="8" fill="url(#gB)"/><circle cx="17" cy="18" r="4" fill="#fff"/><path d="M5 34l10.5-10.5 8 8L30 25l13 13v-5 0a8 8 0 0 1-8 8H13a8 8 0 0 1-8-8z" fill="#fff" opacity=".88"/>',
+    spark: '<path d="M22 5l4.5 12.5L39 22l-12.5 4.5L22 39l-4.5-12.5L5 22l12.5-4.5z" fill="url(#gV)"/><path d="M38 31l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z" fill="#ffc53d"/>',
+    house: '<path d="M6 22 24 6l18 16v17a4 4 0 0 1-4 4h-8V31H18v12h-8a4 4 0 0 1-4-4z" fill="url(#gO)"/><rect x="20" y="31" width="8" height="12" rx="1.5" fill="#fff" opacity=".85"/>',
+    clock: '<circle cx="24" cy="24" r="19" fill="url(#gB)"/><path d="M24 13v11.5l7.5 4.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>'
+  };
+  function fi(n) { return '<svg class="fi" viewBox="0 0 ' + (n === 'cloud' ? '60 48' : '48 48') + '" aria-hidden="true">' + F[n] + '</svg>'; }
+  document.body.insertAdjacentHTML('afterbegin', DEFS);
+
+  var LOGO = '<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a678f4"/><stop offset="1" stop-color="#2a86f7"/></linearGradient></defs><path d="M7 9c0-4 4-6 7.5-4l27 15c3.5 2 3.5 6 0 8l-27 15C11 45 7 43 7 39z" fill="url(#lg)"/><path d="M18 17.5v13L29.5 24z" fill="#fff"/></svg>';
+  var ROCKET = '<svg class="rocket" viewBox="0 0 100 100" aria-hidden="true"><g fill="#fff" opacity=".92"><circle cx="30" cy="86" r="10"/><circle cx="47" cy="81" r="13"/><circle cx="66" cy="86" r="10"/><circle cx="80" cy="90" r="6.5"/><rect x="16" y="86" width="70" height="10.5" rx="5.2"/></g>' +
+    '<g transform="rotate(42 54 46)"><path d="M54 8c13 10 17 28 12 48H42C37 36 41 18 54 8z" fill="#fff" stroke="#c9d4f5"/><path d="M60 14c4 9 5.5 22 3 38h3c3-18 0-34-12-44z" fill="#dfe7fb"/><path d="M54 8c5 4 9 9 11 15H43c2-6 6-11 11-15z" fill="#3b82f6"/><circle cx="54" cy="35" r="7.5" fill="#2563eb" stroke="#bcd2ff" stroke-width="3"/><circle cx="51.5" cy="32.5" r="2" fill="#fff" opacity=".7"/>' +
+    '<path d="M42 44 30 62l13-4zM66 44l12 18-13-4z" fill="#6366f1"/><path d="M46 58h16l-3 12-5 12-5-12z" fill="#fb923c"/><path d="M50 58h8l-4 17z" fill="#fde047"/></g></svg>';
 
   var CHANNELS = [
     ['facebook', 'Facebook Fanpage', 'social'], ['instagram', 'Instagram', 'social'], ['youtube', 'YouTube', 'social'], ['tiktok', 'TikTok', 'soon'],
@@ -77,92 +118,111 @@
 
   // ---------- Khung ----------
   var TABS = [['', 'Trang chủ', 'home'], ['lich', 'Lịch đăng', 'cal'], ['hop-thu', 'Hộp thư', 'chat'], ['kenh', 'Kênh', 'share'], ['bao-cao', 'Báo cáo', 'chart']];
+  var NOTABS = { 'thanh-toan': 1, tao: 1 };
   function route() { return location.hash.replace(/^#\/?/, '').split('?')[0]; }
   function drawTabs() {
     var r = route(), n = D ? D.so.tin_can_xu_ly : 0;
-    tabsEl.hidden = locked || r === 'thanh-toan' || r === 'tao';
+    tabsEl.hidden = locked || !!NOTABS[r];
+    app.classList.toggle('notabs', tabsEl.hidden);
     tabsEl.innerHTML = TABS.map(function (t) {
       return '<a class="press" href="#' + t[0] + '"' + (t[0] === r ? ' aria-current="page"' : '') + '>' + ic(t[2]) + '<span>' + t[1] + '</span>' + (t[0] === 'hop-thu' && n ? '<i class="badge">' + n + '</i>' : '') + '</a>';
     }).join('');
   }
   function bar(title, extra) { return '<header class="bar"><a class="iconbtn press" href="#" aria-label="Về trang chủ">' + ic('left') + '</a><h1>' + title + '</h1>' + (extra || '') + '</header>'; }
-  function empty(title, text, action) { return '<div class="card empty"><b>' + title + '</b><p>' + text + '</p>' + (action || '') + '</div>'; }
+  function empty(icon, title, text, action) { return '<div class="card empty"><span class="art">' + fi(icon) + '</span><b>' + title + '</b><p>' + text + '</p>' + (action || '') + '</div>'; }
   function channelCount() { return D && D.kenh ? CHANNELS.filter(function (c) { return D.kenh[c[0]]; }).length : 0; }
+  function seg(key, items) { return '<div class="seg" role="group" aria-label="Lọc">' + items.map(function (i) { return '<button type="button" data-seg="' + key + '" data-v="' + i[0] + '" aria-pressed="' + (S[key] === i[0]) + '">' + i[1] + (i[2] != null ? '<i>' + i[2] + '</i>' : '') + '</button>'; }).join('') + '</div>'; }
+  function firstName() { return ((D.user.ten || '').trim().split(/\s+/).pop() || ''); }
+  function avatarHtml() { var u = D.user, n = firstName() || D.thuong_hieu || 'B'; return u.anh ? '<img src="' + esc(safeUrl(u.anh)) + '" alt="" referrerpolicy="no-referrer">' : esc(n.charAt(0).toUpperCase()); }
 
   // ---------- Trang chủ ----------
   function vHome() {
-    var u = D.user, name = (u.ten || '').trim().split(/\s+/).pop() || 'bạn', n = channelCount();
-    var avatar = u.anh ? '<img src="' + esc(safeUrl(u.anh)) + '" alt="" referrerpolicy="no-referrer">' : esc(name.charAt(0).toUpperCase());
+    var name = firstName() || 'bạn', n = channelCount();
     var alerts = D.so.cho_duyet + D.so.can_goi;
     var status = D.kenh === null ? ['warn', 'alert', 'Chưa kiểm tra được trạng thái kênh, chạm để xem']
-      : n ? ['', 'check', n + ' loại kênh đang kết nối'] : ['warn', 'alert', 'Chưa kết nối kênh nào, chạm để kết nối'];
-    function tile(href, color, icon, title, sub, badge) {
-      return '<a class="card tile press" href="' + href + '"><span class="ic ' + color + '">' + ic(icon) + (badge ? '<i class="badge">' + badge + '</i>' : '') + '</span><div><b>' + title + '</b><small>' + sub + '</small></div>' + ic('right') + '</a>';
+      : n ? ['', 'check', n + ' kênh đã kết nối · sẵn sàng đăng'] : ['warn', 'alert', 'Chưa kết nối kênh nào, chạm để kết nối'];
+    function tile(href, icon, title, sub, badge) {
+      return '<a class="card tile press" href="' + href + '"><span class="ico">' + fi(icon) + (badge ? '<i class="badge">' + badge + '</i>' : '') + '</span><div><b>' + title + '</b><small>' + sub + '</small></div>' + ic('right') + '</a>';
     }
+    function stat(href, attr, icon, num, label) { return '<a class="stat press" href="' + href + '" ' + attr + '>' + fi(icon) + '<b>' + num + '</b><span>' + label + '</span></a>'; }
     return '<header class="top">' + LOGO + '<div class="grow"><h1>Social AI</h1><p>Đăng bài • Chăm sóc khách • Tăng doanh thu</p></div>' +
-      '<a class="iconbtn press" href="#lich" aria-label="Việc cần xem: ' + alerts + '">' + ic('bell') + (alerts ? '<i class="badge">' + alerts + '</i>' : '') + '</a>' +
-      '<a class="avatar press" href="#tai-khoan" aria-label="Tài khoản">' + avatar + '</a></header>' +
+      '<a class="iconbtn press" href="#lich" data-go-lich="duyet" aria-label="Việc cần xem: ' + alerts + '">' + ic('bell') + (alerts ? '<i class="badge">' + alerts + '</i>' : '') + '</a>' +
+      '<a class="avatar press" href="#tai-khoan" aria-label="Tài khoản">' + avatarHtml() + '</a></header>' +
       '<section class="hello"><div class="hello-top"><h2>Xin chào, ' + esc(name) + '! 👋</h2><p>Hôm nay bạn muốn làm gì?</p>' + ROCKET + '</div>' +
       '<div class="card stats"><div class="stats-row">' +
-      '<a class="stat press" href="#lich" data-go-lich="dang"><span style="color:var(--blue)">' + ic('video') + '</span><b>' + D.so.da_dang + '</b><span>Bài đã đăng</span></a>' +
-      '<a class="stat press" href="#hop-thu" data-go-thu="tin"><span style="color:#12a36a">' + ic('chat') + '</span><b>' + D.so.tin_can_xu_ly + '</b><span>Tin cần xử lý</span></a>' +
-      '<a class="stat press" href="#hop-thu" data-go-thu="khach"><span style="color:var(--violet)">' + ic('users') + '</span><b>' + D.so.khach_tiem_nang + '</b><span>Khách tiềm năng</span></a></div>' +
-      '<a class="status press ' + status[0] + '" href="#kenh">' + ic(status[1]) + '<span>' + status[2] + '</span>' + ic('right') + '</a></div></section>' +
-      '<section class="upload">' + ic('cloud') + '<h3>Tải ảnh hoặc video lên</h3><p>Đăng lên nhiều nền tảng cùng lúc</p>' +
+      stat('#lich', 'data-go-lich="dang"', 'video', D.so.da_dang, 'Bài đã đăng') +
+      stat('#hop-thu', 'data-go-thu="tin"', 'chat', D.so.tin_can_xu_ly, 'Tin cần xử lý') +
+      stat('#hop-thu', 'data-go-thu="khach"', 'users', D.so.khach_tiem_nang, 'Khách tiềm năng') + '</div>' +
+      '<a class="status press ' + status[0] + '" href="#kenh"><span class="dot">' + ic(status[1]) + '</span><span>' + status[2] + '</span>' + ic('right') + '</a></div></section>' +
+      '<section class="upload">' + fi('cloud') + '<h3>Tải ảnh hoặc video lên</h3><p>Đăng lên nhiều nền tảng cùng lúc</p>' +
       '<a class="btn primary wide big press" href="#tao">' + ic('wand') + '+ Tạo bài đăng</a></section>' +
-      '<div class="grid2">' + tile('#lich', 'c-blue', 'cal', 'Lịch đăng', 'Quản lý bài viết đã lên lịch') +
-      tile('#hop-thu', 'c-violet', 'chat', 'Hộp thư AI', 'Duyệt trả lời bình luận, tin nhắn', D.so.tin_can_xu_ly) +
-      tile('#kenh', 'c-green', 'link', 'Kênh kết nối', 'Facebook, TikTok, YouTube…') +
-      tile('#bao-cao', 'c-orange', 'chart', 'Báo cáo', 'Theo dõi hiệu quả và khách hàng') + '</div>' +
-      '<div class="banner"><span class="ic">' + ic('crown') + '</span><div><b>Thư viện nội dung</b><small>Lưu và dùng lại hình ảnh, video, bài viết</small></div><a class="btn go press" href="#thu-vien">Xem ngay ›</a></div>';
+      '<div class="grid2">' + tile('#lich', 'cal', 'Lịch đăng', 'Quản lý bài viết đã lên lịch') +
+      tile('#hop-thu', 'bubble', 'Hộp thư AI', 'Trả lời bình luận, tin nhắn', D.so.tin_can_xu_ly) +
+      tile('#kenh', 'link', 'Kênh kết nối', 'Facebook, TikTok, YouTube…') +
+      tile('#bao-cao', 'bars', 'Báo cáo', 'Theo dõi hiệu quả và khách hàng') + '</div>' +
+      '<div class="banner">' + fi('gem') + '<div><b>Thư viện nội dung</b><small>Lưu và tái sử dụng hình ảnh, video, bài viết</small></div><a class="btn go press" href="#thu-vien">Xem ngay ›</a></div>';
   }
 
   // ---------- Bài đăng ----------
-  var ST = { cho_lam: ['Chờ AI làm', ''], dang_lam: ['AI đang làm', 'go'], cho_duyet: ['Chờ bạn duyệt', 'wait'], da_duyet: ['Đã duyệt', 'go'], da_dang: ['Đã đăng', 'ok'], xong: ['Xong', 'ok'], tu_choi: ['Đã từ chối', ''] };
+  var ST = { cho_lam: ['Chờ AI làm', ''], dang_lam: ['AI đang làm', 'go'], cho_duyet: ['Chờ bạn duyệt', 'wait'], da_duyet: ['Đã lên lịch', 'go'], da_dang: ['Đã đăng', 'ok'], xong: ['Xong', 'ok'], tu_choi: ['Đã từ chối', ''] };
   function thumb(j) {
     var m = (j.media || [])[0];
-    if (!m) return '<span class="thumb">' + ic('image') + '</span>';
-    if (m.loai === 'video') return '<span class="thumb"><video src="' + esc(safeUrl(m.link)) + '#t=0.5" muted playsinline preload="metadata"></video></span>';
+    if (!m) return '<span class="thumb">' + ic('wand') + '</span>';
+    if (m.loai === 'video') return '<span class="thumb"><video src="' + esc(safeUrl(m.link)) + '#t=0.5" muted playsinline preload="metadata"></video><span class="play">' + ic('play') + '</span></span>';
     if (m.loai === 'image') return '<span class="thumb"><img src="' + esc(safeUrl(m.link)) + '" alt="" loading="lazy"></span>';
     return '<span class="thumb">' + ic('link') + '</span>';
   }
   function jobCard(j) {
     var st = ST[j.trang_thai] || [j.trang_thai, ''], acts = '';
     if (j.trang_thai === 'cho_duyet') {
-      acts = '<div class="row-btns">' + (j.loai === 'bai_dang' ? '<button class="btn primary" data-approve="' + esc(j.id) + '">Duyệt, đăng giờ vàng</button>' : '') + '<a class="btn soft press" href="cho-duyet.html?id=' + esc(j.id) + '">Xem đầy đủ</a></div>';
+      acts = '<div class="row-btns">' + (j.loai === 'bai_dang' ? '<button type="button" class="btn primary" data-approve="' + esc(j.id) + '">' + ic('check') + 'Duyệt, đăng giờ vàng</button>' : '') + '<a class="btn soft press" href="cho-duyet.html?id=' + esc(j.id) + '">Xem đầy đủ</a></div>';
     } else if ((j.lien_ket || []).length) {
-      acts = '<div class="row-btns"><a class="btn soft press" href="' + esc(safeUrl(j.lien_ket[0])) + '" target="_blank" rel="noopener">Mở bài đã đăng</a></div>';
+      acts = '<div class="row-btns"><a class="btn soft press" href="' + esc(safeUrl(j.lien_ket[0])) + '" target="_blank" rel="noopener">' + ic('ext') + 'Mở bài đã đăng</a></div>';
     }
-    return '<article class="card item">' + thumb(j) + '<div class="body"><div class="meta"><span class="pill ' + st[1] + '">' + st[0] + '</span><span>' + (j.gio_dang && j.trang_thai !== 'da_dang' ? '⏰ ' + when(j.gio_dang) : when(j.cap_nhat)) + '</span></div>' +
-      '<b>' + esc(j.tieu_de) + '</b><p>' + esc(j.noi_dung) + '</p>' + ((j.kenh || []).length ? '<div class="meta">' + esc(j.kenh.join(' · ')) + '</div>' : '') + acts + '</div></article>';
+    // Bài tự soạn: tiêu đề = dòng đầu nội dung → phần mô tả bỏ dòng đó cho khỏi lặp.
+    var desc = String(j.noi_dung || ''), t0 = String(j.tieu_de || '');
+    if (t0 && desc.indexOf(t0) === 0) desc = desc.slice(t0.length).replace(/^\s+/, '');
+    var time = j.gio_dang && j.trang_thai !== 'da_dang' ? '⏰ ' + when(j.gio_dang) : when(j.cap_nhat);
+    return '<article class="card item">' + thumb(j) + '<div class="body"><div class="meta"><span class="pill ' + st[1] + '">' + st[0] + '</span><span>' + time + '</span></div>' +
+      '<b>' + esc(j.tieu_de) + '</b>' + (desc ? '<p>' + esc(desc) + '</p>' : '') + ((j.kenh || []).length ? '<div class="chans">' + j.kenh.map(function (k) { return '<span>' + esc(k) + '</span>'; }).join('') + '</div>' : '') + acts + '</div></article>';
   }
-  function seg(key, items) { return '<div class="seg" role="group" aria-label="Lọc">' + items.map(function (i) { return '<button type="button" data-seg="' + key + '" data-v="' + i[0] + '" aria-pressed="' + (S[key] === i[0]) + '">' + i[1] + (i[2] ? ' · ' + i[2] : '') + '</button>'; }).join('') + '</div>'; }
+  function dayKey(t) { var d = new Date(t); return isNaN(d) ? '' : d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
   function vLich() {
     var G = { sap: ['da_duyet', 'cho_lam', 'dang_lam'], duyet: ['cho_duyet'], dang: ['da_dang', 'xong'] };
     var cnt = function (k) { return D.bai.filter(function (j) { return G[k].indexOf(j.trang_thai) >= 0; }).length; };
     var list = D.bai.filter(function (j) { return G[S.lich].indexOf(j.trang_thai) >= 0; });
     if (S.lich === 'sap') list.sort(function (a, b) { return (a.gio_dang || '~').localeCompare(b.gio_dang || '~'); });
-    return bar('Lịch đăng') + seg('lich', [['sap', 'Sắp đăng', cnt('sap')], ['duyet', 'Chờ duyệt', cnt('duyet')], ['dang', 'Đã đăng', cnt('dang')]]) +
-      '<div class="list">' + (list.length ? list.map(jobCard).join('') : empty('Chưa có bài ở mục này', 'Tạo bài mới rồi hẹn giờ, bài sẽ hiện ở đây.')) + '</div>' +
-      '<a class="btn primary wide press" href="#tao">+ Tạo bài đăng</a>';
+    // Dải 7 ngày tới: số bài đã hẹn giờ mỗi ngày (dữ liệu thật từ gio_dang).
+    var WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'], days = [], total = 0, i;
+    for (i = 0; i < 7; i++) { var dt = new Date(Date.now() + i * 86400000); days.push({ k: dayKey(dt), wd: i ? WD[dt.getDay()] : 'Nay', d: dt.getDate(), n: 0 }); }
+    D.bai.forEach(function (j) { if (!j.gio_dang || ['da_dang', 'xong', 'tu_choi'].indexOf(j.trang_thai) >= 0) return; var k = dayKey(j.gio_dang); days.forEach(function (x) { if (x.k === k) { x.n++; total++; } }); });
+    var week = '<section class="card week"><div class="week-head">' + fi('cal') + '<b>7 ngày tới</b><span>' + (total ? total + ' bài đã hẹn giờ' : 'Chưa có bài hẹn giờ') + '</span></div><div class="days">' +
+      days.map(function (x, n) { return '<div class="' + (n === 0 ? 'today' : '') + (x.n ? ' has' : '') + '" title="' + x.n + ' bài">' + x.wd + '<b>' + x.d + '</b><i></i></div>'; }).join('') + '</div></section>';
+    week = week.replace('<svg class="fi"', '<svg class="fi" style="width:30px;height:30px"');
+    var emptyTxt = { sap: ['Chưa có bài sắp đăng', 'Tạo bài mới rồi chọn giờ vàng hoặc hẹn giờ, bài sẽ hiện ở đây.'], duyet: ['Không có bài chờ duyệt', 'Bài AI soạn hoặc bản nháp của bạn sẽ chờ duyệt ở đây.'], dang: ['Chưa có bài đã đăng', 'Bài đăng thành công lên kênh sẽ hiện ở đây.'] }[S.lich];
+    return bar('Lịch đăng', '<a class="iconbtn press" href="#tao" aria-label="Tạo bài đăng">' + ic('plus') + '</a>') + week +
+      seg('lich', [['sap', 'Sắp đăng', cnt('sap')], ['duyet', 'Chờ duyệt', cnt('duyet')], ['dang', 'Đã đăng', cnt('dang')]]) +
+      '<div class="list">' + (list.length ? list.map(jobCard).join('') : empty('clock', emptyTxt[0], emptyTxt[1])) + '</div>' +
+      '<a class="btn primary wide press" href="#tao">' + ic('plus') + 'Tạo bài đăng</a>';
   }
 
   // ---------- Tạo bài ----------
   function postable() { return CHANNELS.filter(function (c) { return c[2] === 'social' && D.kenh && D.kenh[c[0]]; }); }
   function vTao() {
-    var d = S.draft, ch = postable();
-    var previews = d.media.map(function (m, i) { return '<figure>' + (m.video ? '<video src="' + esc(safeUrl(m.link)) + '#t=0.5" muted playsinline preload="metadata"></video>' : '<img src="' + esc(safeUrl(m.link)) + '" alt="">') + '<button type="button" data-rm="' + i + '" aria-label="Bỏ tệp">' + ic('x') + '</button></figure>'; }).join('');
-    return bar('Tạo bài đăng') +
-      '<label class="upload tap">' + ic('cloud') + '<h3>' + (S.uploading ? 'Đang tải ' + S.uploading + ' tệp…' : 'Chọn ảnh hoặc video') + '</h3><p style="margin:0">Tối đa 10 tệp</p><input type="file" accept="image/*,video/*" multiple data-file hidden></label>' +
+    var d = S.draft, ch = postable(), off = S.uploading || S.busy ? ' disabled' : '';
+    var previews = d.media.map(function (m, i) { return '<figure>' + (m.video ? '<video src="' + esc(safeUrl(m.link)) + '#t=0.5" muted playsinline preload="metadata"></video><span class="vtag">Video</span>' : '<img src="' + esc(safeUrl(m.link)) + '" alt="">') + '<button type="button" class="rm" data-rm="' + i + '" aria-label="Bỏ tệp">' + ic('x') + '</button></figure>'; }).join('');
+    return bar('Tạo bài đăng', '<a class="iconbtn press" href="#thu-vien" aria-label="Chọn từ thư viện">' + ic('image') + '</a>') +
+      '<label class="upload tap">' + fi('cloud') + '<h3>' + (S.uploading ? 'Đang tải ' + S.uploading + ' tệp…' : d.media.length ? 'Thêm ảnh hoặc video' : 'Chọn ảnh hoặc video') + '</h3><p>' + (d.media.length ? 'Đã chọn ' + d.media.length + '/10 tệp' : 'Tối đa 10 tệp · hoặc lấy từ Thư viện') + '</p><input type="file" accept="image/*,video/*" multiple data-file hidden></label>' +
       (previews ? '<div class="previews">' + previews + '</div>' : '') +
-      '<textarea class="field" data-text maxlength="5000" aria-label="Nội dung bài đăng" placeholder="Viết nội dung bài đăng…">' + esc(d.text) + '</textarea>' +
-      '<h2 class="sect">Đăng lên</h2>' + (ch.length ? '<div class="chips">' + ch.map(function (c) { return '<button type="button" class="chip" data-kenh="' + c[0] + '" aria-pressed="' + !!d.kenh[c[0]] + '">' + logo(c[0]) + c[1] + '</button>'; }).join('') + '</div>'
-        : empty('Chưa có kênh để đăng', 'Kết nối Fanpage, Instagram hoặc YouTube trước. Bạn vẫn lưu nháp được.', '<a class="btn soft press" href="#kenh">Kết nối kênh</a>')) +
+      '<div class="compose"><textarea class="field" data-text maxlength="5000" aria-label="Nội dung bài đăng" placeholder="Viết nội dung bài đăng…">' + esc(d.text) + '</textarea><span class="count" data-count>' + d.text.length + '/5000</span></div>' +
+      '<h2 class="sect">Đăng lên' + (ch.length ? '<small>' + ch.filter(function (c) { return d.kenh[c[0]]; }).length + ' kênh đã chọn</small>' : '') + '</h2>' +
+      (ch.length ? '<div class="chips">' + ch.map(function (c) { return '<button type="button" class="chip" data-kenh="' + c[0] + '" aria-pressed="' + !!d.kenh[c[0]] + '">' + logo(c[0]) + c[1] + '</button>'; }).join('') + '</div>'
+        : empty('link', 'Chưa có kênh để đăng', 'Kết nối Fanpage, Instagram hoặc YouTube trước. Bạn vẫn lưu nháp được.', '<a class="btn soft press" href="#kenh">Kết nối kênh</a>')) +
       '<h2 class="sect">Thời gian</h2><div class="chips">' + [['gio_vang', 'Giờ vàng'], ['dang_ngay', 'Đăng ngay'], ['hen_gio', 'Chọn giờ']].map(function (o) { return '<button type="button" class="chip" data-cach="' + o[0] + '" aria-pressed="' + (d.cach === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
       (d.cach === 'hen_gio' ? '<input class="field" type="datetime-local" data-gio aria-label="Giờ đăng" value="' + esc(d.gio) + '">' : '') +
-      (d.cach === 'dang_ngay' ? '<p style="font-size:12.5px;color:var(--muted)">Bài được đưa vào hàng đăng và lên kênh trong khoảng 15 phút.</p>' : '') +
-      '<button type="button" class="btn primary wide big" data-send="' + d.cach + '"' + (S.uploading || S.busy ? ' disabled' : '') + '>' + (d.cach === 'dang_ngay' ? 'Duyệt và đăng' : 'Duyệt và lên lịch') + '</button>' +
-      '<button type="button" class="btn soft wide" data-send="nhap"' + (S.uploading || S.busy ? ' disabled' : '') + '>Lưu nháp</button>';
+      '<p class="hint">' + (d.cach === 'dang_ngay' ? 'Bài được đưa vào hàng đăng và lên kênh trong khoảng 15 phút.' : d.cach === 'gio_vang' ? 'Bài tự đăng vào khung giờ vàng kế tiếp, lúc khách hay lướt mạng.' : 'Chọn ngày giờ trong vòng 60 ngày tới.') + '</p>' +
+      '<div class="stack"><button type="button" class="btn primary wide big" data-send="' + d.cach + '"' + off + '>' + (S.busy ? '<span class="spin"></span>' : ic('check')) + (d.cach === 'dang_ngay' ? 'Duyệt và đăng' : 'Duyệt và lên lịch') + '</button>' +
+      '<button type="button" class="btn soft wide" data-send="nhap"' + off + '>Lưu nháp</button></div>';
   }
   function uploadFiles(files) {
     Array.prototype.slice.call(files, 0, Math.max(0, 10 - S.draft.media.length)).forEach(function (f) {
@@ -191,42 +251,55 @@
   function vThu() {
     var body;
     if (S.thu === 'tin') {
-      body = D.cham_soc.length ? D.cham_soc.map(jobCard).join('') : empty('Chưa có tin cần xử lý', 'Khi AI soạn trả lời bình luận hoặc tin nhắn, bản soạn sẽ hiện ở đây để bạn xem.', '<a class="btn soft press" href="quy-trinh.html">Bật tự trả lời</a>');
+      body = D.cham_soc.length ? D.cham_soc.map(jobCard).join('') : empty('bubble', 'Chưa có tin cần xử lý', 'Khi AI soạn trả lời bình luận hoặc tin nhắn, bản soạn sẽ hiện ở đây để bạn xem.', '<a class="btn soft press" href="quy-trinh.html">Bật tự trả lời</a>');
     } else {
       body = D.khach.length ? D.khach.map(function (l) {
-        var tel = String(l.sdt || '').replace(/[^\d+]/g, '');
-        return '<article class="card item"><div class="body"><div class="meta">' + (l.muc_do === 'nong' ? '<span class="pill hot">Khách nóng</span>' : '') + '<span class="pill">' + esc(D.trang_thai_khach[l.trang_thai] || l.trang_thai) + '</span><span>' + esc(l.nguon) + ' · ' + when(l.luc) + '</span></div>' +
-          '<b>' + esc(l.ten) + (l.sdt ? ' · ' + esc(l.sdt) : '') + '</b><p>' + esc(l.nhu_cau) + '</p><div class="row-btns">' + (tel ? '<a class="btn primary press" href="tel:' + tel + '">Gọi</a>' : '') +
-          (l.trang_thai === 'moi' ? '<button class="btn soft" data-called="' + esc(l.id) + '">Đã gọi</button>' : '') + '</div></div></article>';
-      }).join('') : empty('Chưa có khách tiềm năng', 'Khách để lại số điện thoại hoặc hỏi mua sẽ được lưu ở đây.');
+        var tel = String(l.sdt || '').replace(/[^\d+]/g, ''), lv = l.muc_do === 'nong' ? 'hot' : l.muc_do === 'am' ? 'warm' : '';
+        var ini = String(l.ten || '?').trim().split(/\s+/).pop().charAt(0).toUpperCase() || '?';
+        return '<article class="card item"><span class="who ' + lv + '">' + esc(ini) + '</span><div class="body"><div class="meta">' + (lv === 'hot' ? '<span class="pill hot">Khách nóng</span>' : lv === 'warm' ? '<span class="pill warm">Quan tâm</span>' : '') +
+          '<span class="pill">' + esc(D.trang_thai_khach[l.trang_thai] || l.trang_thai) + '</span><span>' + esc(l.nguon) + ' · ' + when(l.luc) + '</span></div>' +
+          '<b>' + esc(l.ten) + (l.sdt ? ' · ' + esc(l.sdt) : '') + '</b>' + (l.nhu_cau ? '<p>' + esc(l.nhu_cau) + '</p>' : '') + '<div class="row-btns">' + (tel ? '<a class="btn primary press" href="tel:' + tel + '">' + ic('phone') + 'Gọi</a>' : '') +
+          (l.trang_thai === 'moi' ? '<button type="button" class="btn soft" data-called="' + esc(l.id) + '">Đã gọi</button>' : '') + '</div></div></article>';
+      }).join('') : empty('users', 'Chưa có khách tiềm năng', 'Khách để lại số điện thoại hoặc hỏi mua sẽ được lưu ở đây.');
     }
-    return bar('Hộp thư AI') + seg('thu', [['khach', 'Khách tiềm năng', D.so.khach_tiem_nang], ['tin', 'Tin cần xử lý', D.so.tin_can_xu_ly]]) + '<div class="list">' + body + '</div>';
+    var sum = '<section class="card sum">' + fi('bubble') + '<div><b>' + (D.so.can_goi ? D.so.can_goi + ' khách đang chờ gọi' : 'Hộp thư gọn gàng') + '</b><small>Hôm nay: ' + (D.so.hom_nay || 0) + ' khách mới' + (D.so.nong_hom_nay ? ', ' + D.so.nong_hom_nay + ' khách nóng' : '') + '</small></div></section>';
+    return bar('Hộp thư AI') + sum + seg('thu', [['khach', 'Khách tiềm năng', D.so.khach_tiem_nang], ['tin', 'Tin cần xử lý', D.so.tin_can_xu_ly]]) + '<div class="list">' + body + '</div>';
   }
 
   // ---------- Kênh ----------
   function vKenh() {
+    var avail = CHANNELS.filter(function (c) { return c[2] !== 'soon'; }), n = channelCount();
     var group = function (g) {
       return CHANNELS.filter(function (c) { return c[2] === g || (g === 'social' && c[2] === 'soon'); }).map(function (c) {
-        var n = D.kenh && D.kenh[c[0]];
-        var sub = D.kenh === null ? 'Chưa kiểm tra được' : n ? '<span style="color:var(--green)">● Đã kết nối ' + n + ' tài khoản</span>' : c[2] === 'soon' ? 'Sắp có' : 'Chưa kết nối';
-        return '<div class="card ch">' + logo(c[0]) + '<div><b>' + c[1] + '</b><small>' + sub + '</small></div>' +
-          (c[2] === 'soon' ? '' : '<button class="btn ' + (n ? 'soft' : 'outline') + '" data-connect="' + c[0] + '">' + (n ? 'Thêm' : 'Kết nối') + '</button>') + '</div>';
+        var k = D.kenh && D.kenh[c[0]];
+        var sub = D.kenh === null ? '<small>Chưa kiểm tra được</small>' : k ? '<small class="on">● Đã kết nối ' + k + ' tài khoản</small>' : c[2] === 'soon' ? '<small>Sắp có</small>' : '<small>Chưa kết nối</small>';
+        return '<div class="card ch"><span class="lg">' + logo(c[0]) + '</span><div><b>' + c[1] + '</b>' + sub + '</div>' +
+          (c[2] === 'soon' ? '<span class="pill">Sắp có</span>' : '<button type="button" class="btn ' + (k ? 'soft' : 'outline') + '" data-connect="' + c[0] + '">' + (k ? '+ Thêm' : 'Kết nối') + '</button>') + '</div>';
       }).join('');
     };
-    return bar('Kênh kết nối') + '<h2 class="sect">Mạng xã hội</h2><div class="list">' + group('social') + '</div><h2 class="sect">Nền tảng quảng cáo</h2><div class="list">' + group('ads') + '</div>' +
-      '<a class="banner press" href="ket-noi.html?tab=ai"><span class="ic">' + ic('wand') + '</span><div><b>Kết nối AI của bạn (MCP)</b><small>Claude, ChatGPT làm nội dung theo thương hiệu và thư viện</small></div>' + ic('right') + '</a>';
+    var sum = '<section class="card sum">' + fi('link') + '<div><b>' + (D.kenh === null ? 'Chưa kiểm tra được kênh' : n ? 'Đã kết nối ' + n + '/' + avail.length + ' kênh' : 'Chưa kết nối kênh nào') + '</b><small>Kết nối một lần, đăng lên nhiều nơi cùng lúc</small>' +
+      '<div class="prog"><i style="width:' + Math.round(n / avail.length * 100) + '%"></i></div></div></section>';
+    return bar('Kênh kết nối') + sum + '<h2 class="sect">Mạng xã hội</h2><div class="list">' + group('social') + '</div><h2 class="sect">Nền tảng quảng cáo</h2><div class="list">' + group('ads') + '</div>' +
+      '<a class="banner press" href="ket-noi.html?tab=ai">' + fi('spark') + '<div><b>Kết nối AI của bạn (MCP)</b><small>Claude, ChatGPT làm nội dung theo thương hiệu và thư viện</small></div>' + ic('right') + '</a>';
   }
 
   // ---------- Báo cáo ----------
   function vBaoCao() {
-    var days = [], i, key = function (t) { var d = new Date(t); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); };
-    for (i = 6; i >= 0; i--) { var dt = new Date(Date.now() - i * 86400000); days.push({ k: key(dt), label: dt.getDate() + '/' + (dt.getMonth() + 1), n: 0 }); }
-    D.bai.forEach(function (j) { if (j.trang_thai !== 'da_dang') return; days.forEach(function (x) { if (x.k === key(j.cap_nhat)) x.n++; }); });
-    var max = Math.max.apply(null, days.map(function (x) { return x.n; }).concat([1]));
-    var k = function (v, l) { return '<div class="card kpi"><b>' + v + '</b><span>' + l + '</span></div>'; };
-    return bar('Báo cáo') + '<div class="kpis">' + k(D.so.da_dang, 'Bài đã đăng') + k(D.so.khach_tiem_nang, 'Khách đang chăm') + k(D.so.chot_thang || 0, 'Đơn chốt tháng này') + k(vnd(D.so.doanh_thu_thang || 0), 'Doanh thu tháng này') + '</div>' +
-      '<div class="card chart"><b>Bài đã đăng 7 ngày qua</b><div class="chart-bars">' + days.map(function (x) { return '<div><span>' + x.n + '</span><i style="height:' + Math.round(x.n / max * 80) + 'px"></i><span>' + x.label + '</span></div>'; }).join('') + '</div></div>' +
-      '<p style="font-size:12px;color:var(--muted)">Số liệu ghi nhận trong app. Lượt xem, tương tác và chi phí quảng cáo xem ở báo cáo do AI lập.</p>' +
+    var days = [], i;
+    for (i = 6; i >= 0; i--) { var dt = new Date(Date.now() - i * 86400000); days.push({ k: dayKey(dt), label: dt.getDate() + '/' + (dt.getMonth() + 1), n: 0, today: i === 0 }); }
+    D.bai.forEach(function (j) { if (j.trang_thai !== 'da_dang') return; var k = dayKey(j.cap_nhat); days.forEach(function (x) { if (x.k === k) x.n++; }); });
+    var max = Math.max.apply(null, days.map(function (x) { return x.n; }).concat([1])), week = days.reduce(function (s, x) { return s + x.n; }, 0);
+    var k = function (icon, v, l) { return '<div class="card kpi">' + fi(icon) + '<b>' + v + '</b><span>' + l + '</span></div>'; };
+    var src = D.so.theo_nguon || {}, names = Object.keys(src).sort(function (a, b) { return src[b].lead - src[a].lead; }).slice(0, 6);
+    var smax = Math.max.apply(null, names.map(function (n) { return src[n].lead; }).concat([1]));
+    return bar('Báo cáo') + '<div class="kpis">' + k('video', D.so.da_dang, 'Bài đã đăng') + k('users', D.so.khach_tiem_nang, 'Khách đang chăm') + k('tag', D.so.chot_thang || 0, 'Đơn chốt tháng này') + k('bars', vnd(D.so.doanh_thu_thang || 0), 'Doanh thu tháng này') + '</div>' +
+      '<section class="card chart"><div class="chart-head"><b>Bài đã đăng 7 ngày qua</b><span>Tổng ' + week + ' bài</span></div><div class="chart-bars">' + days.map(function (x) {
+        return '<div class="' + (x.n ? '' : 'zero') + (x.today ? ' today' : '') + '"><em>' + (x.n || '') + '</em><i style="height:' + Math.max(4, Math.round(x.n / max * 104)) + 'px"></i><span>' + (x.today ? 'Nay' : x.label) + '</span></div>';
+      }).join('') + '</div></section>' +
+      (names.length ? '<section class="card src"><div class="chart-head"><b>Khách theo nguồn tháng này</b><span>' + (D.so.thang || 0) + ' khách</span></div>' + names.map(function (n) {
+        return '<div class="src-row"><span>' + esc(n) + '</span><div class="prog"><i style="width:' + Math.round(src[n].lead / smax * 100) + '%"></i></div><b>' + src[n].lead + '</b></div>';
+      }).join('') + '</section>' : '') +
+      '<p class="hint">Số liệu ghi nhận trong app. Lượt xem, tương tác và chi phí quảng cáo xem ở báo cáo do AI lập.</p>' +
       '<a class="btn soft wide press" href="ket-qua.html">Xem việc AI đã làm</a>';
   }
 
@@ -236,19 +309,28 @@
       S.lib = 'loading';
       req('/api/kho?uid=' + encodeURIComponent(uid)).then(function (j) { S.lib = j.muc || []; }).catch(function (e) { S.lib = []; toast(e.message); }).then(function () { if (route() === 'thu-vien') render(); });
     }
-    var items = Array.isArray(S.lib) ? S.lib.filter(function (m) { return m.kind === 'image' || m.kind === 'video'; }) : null;
-    return bar('Thư viện nội dung') + '<div class="row-btns"><a class="btn primary press" href="kho.html">Tải lên, quản lý Kho</a><a class="btn soft press" href="thuong-hieu.html">Thương hiệu</a></div>' +
-      (items === null ? '<div class="empty"><span class="spin"></span></div>' : items.length ? '<p style="font-size:12.5px;color:var(--muted)">Chạm vào ảnh hoặc video để đưa vào bài đăng mới.</p><div class="previews">' + items.map(function (m) {
-        return '<figure><button type="button" data-use="' + esc(m.id) + '" aria-label="Dùng ' + esc(m.name || 'tệp') + '" style="position:static;width:100%;height:100%;border-radius:0;background:none">' + (m.kind === 'video' ? '<video src="' + esc(safeUrl(m.url)) + '#t=0.5" muted playsinline preload="metadata"></video>' : '<img src="' + esc(safeUrl(m.url)) + '" alt="" loading="lazy">') + '</button></figure>';
-      }).join('') + '</div>' : empty('Thư viện đang trống', 'Tải ảnh, video thật của thương hiệu lên để dùng lại.'));
+    var all = Array.isArray(S.lib) ? S.lib.filter(function (m) { return m.kind === 'image' || m.kind === 'video'; }) : null;
+    var items = all && all.filter(function (m) { return S.libf === 'all' || m.kind === S.libf; });
+    var c = function (k) { return all ? all.filter(function (m) { return m.kind === k; }).length : null; };
+    return bar('Thư viện nội dung', '<a class="iconbtn press" href="kho.html" aria-label="Tải lên Kho">' + ic('plus') + '</a>') +
+      '<div class="banner">' + fi('gem') + '<div><b>Ảnh, video thật của thương hiệu</b><small>Chạm để đưa vào bài đăng mới</small></div></div>' +
+      seg('libf', [['all', 'Tất cả', all ? all.length : null], ['image', 'Ảnh', c('image')], ['video', 'Video', c('video')]]) +
+      (items === null ? '<div class="empty"><span class="spin"></span></div>' : items.length ? '<div class="previews">' + items.map(function (m) {
+        return '<figure><button type="button" class="use" data-use="' + esc(m.id) + '" aria-label="Dùng ' + esc(m.name || 'tệp') + '">' + (m.kind === 'video' ? '<video src="' + esc(safeUrl(m.url)) + '#t=0.5" muted playsinline preload="metadata"></video><span class="vtag">Video</span>' : '<img src="' + esc(safeUrl(m.url)) + '" alt="" loading="lazy">') + '</button></figure>';
+      }).join('') + '</div>' : empty('image', all && all.length ? 'Không có tệp ở mục này' : 'Thư viện đang trống', 'Tải ảnh, video thật của thương hiệu lên để dùng lại nhiều lần.', '<a class="btn primary press" href="kho.html">' + ic('plus') + 'Tải lên</a>')) +
+      '<div class="row-btns"><a class="btn soft press" href="kho.html">Quản lý Kho</a><a class="btn soft press" href="thuong-hieu.html">Thương hiệu</a></div>';
   }
 
   // ---------- Tài khoản ----------
   function vTaiKhoan() {
-    var a = D.goi.tai_khoan, row = function (href, icon, color, t, s) { return '<a class="card tile press" style="min-height:76px" href="' + href + '"><span class="ic ' + color + '">' + ic(icon) + '</span><div><b>' + t + '</b><small>' + s + '</small></div>' + ic('right') + '</a>'; };
-    return bar('Tài khoản') + '<div class="card empty"><b>' + esc(D.user.ten || D.thuong_hieu || 'Tài khoản của bạn') + '</b><p>' + esc(D.user.email) + (a && a.ten_goi ? '<br>' + esc(a.ten_goi) + (a.con_han ? ' · còn hạn' : ' · hết hạn') : '') + '</p></div><div class="list">' +
-      row('#thanh-toan', 'crown', 'c-violet', 'Gói dịch vụ, thanh toán', 'Nâng cấp, gia hạn') + row('thuong-hieu.html', 'wand', 'c-blue', 'Thương hiệu', 'Giọng văn, sản phẩm, mẫu ảnh và video') +
-      row('ket-noi.html?tab=ai', 'link', 'c-green', 'Kết nối MCP', 'Nối AI của bạn') + row('index.html', 'home', 'c-orange', 'Về Crewzy đầy đủ', 'Quy trình, phòng ban, Trợ lý AI') + '</div>';
+    var a = D.goi.tai_khoan, u = D.user;
+    var until = a && a.het_han ? new Date(a.het_han).toLocaleDateString('vi-VN') : '';
+    var plan = a && a.ten_goi ? '<span class="pill ' + (a.con_han ? 'ok' : 'wait') + '">' + esc(a.ten_goi) + (a.con_han ? (until ? ' · đến ' + until : '') : ' · hết hạn') + '</span>' : '<span class="pill">Chưa có gói</span>';
+    var row = function (href, icon, t, s) { return '<a class="press" href="' + href + '">' + fi(icon) + '<div><b>' + t + '</b><small>' + s + '</small></div>' + ic('right') + '</a>'; };
+    return bar('Tài khoản') + '<section class="card profile"><span class="avatar">' + avatarHtml() + '</span><div><b>' + esc(u.ten || D.thuong_hieu || 'Tài khoản của bạn') + '</b><small>' + esc(u.email || 'Chưa đăng nhập Google') + '</small>' + plan + '</div></section>' +
+      '<nav class="card menu">' + row('#thanh-toan', 'crown', 'Gói dịch vụ, thanh toán', 'Nâng cấp, gia hạn') + row('thuong-hieu.html', 'spark', 'Thương hiệu', 'Giọng văn, sản phẩm, mẫu ảnh và video') +
+      row('#thu-vien', 'image', 'Thư viện nội dung', 'Ảnh, video đã tải lên') + row('ket-noi.html?tab=ai', 'link', 'Kết nối MCP', 'Nối AI của bạn (Claude, ChatGPT)') + row('index.html', 'house', 'Về Crewzy đầy đủ', 'Quy trình, phòng ban, Trợ lý AI') + '</nav>' +
+      (u.email ? '<button type="button" class="btn danger wide" data-logout>' + ic('out') + 'Đăng xuất</button>' : '');
   }
 
   // ---------- Thanh toán ----------
@@ -262,30 +344,31 @@
     var cards = g.ds.map(function (p) {
       var id = p.id + (year ? '_nam' : ''), using = a && a.con_han && a.plan === id, sel = S.plan === p.id;
       return '<article class="card plan' + (p.id === 'social_business' ? ' biz' : '') + '" data-sel="' + sel + '" data-card="' + p.id + '">' + (p.nhan ? '<span class="tag">' + p.nhan + '</span>' : '') +
-        '<b>' + p.ten + '</b><div class="price">' + vnd(year ? p.nam : p.thang) + '<small>' + (year ? '/năm' : '/tháng') + '</small></div><ul>' + p.loi_ich.map(function (t) { return '<li><span>' + esc(t) + '</span></li>'; }).join('') + '</ul>' +
+        '<b>' + p.ten + '</b><div class="price">' + vnd(year ? p.nam : p.thang) + '<small>' + (year ? '/năm' : '/tháng') + '</small></div><ul>' + p.loi_ich.map(function (t) { return '<li><span>' + esc(t) + (/MCP/.test(t) ? '<em>Mới</em>' : '') + '</span></li>'; }).join('') + '</ul>' +
         '<button type="button" class="btn ' + (sel ? 'primary' : 'outline') + '" data-plan="' + p.id + '" aria-pressed="' + sel + '">' + (using ? '✓ Đang sử dụng' : sel ? '✓ Đã chọn' : 'Chọn gói') + '</button></article>';
     }).join('');
-    var method = function (id, icon, label, ready) { return '<button type="button" class="method" data-method="' + id + '" aria-pressed="' + (S.method === id) + '"' + (ready ? '' : ' disabled') + '>' + ic(icon) + '<span>' + label + '</span>' + (ready ? '' : '<em>Sắp có</em>') + '</button>'; };
-    return bar('Thanh toán', '<a class="iconbtn press" href="chinh-sach.html" aria-label="Chính sách">' + ic('help') + '</a>') +
-      '<section class="up-hero"><span class="crown" aria-hidden="true">👑</span><div><h2>Nâng cấp gói dịch vụ</h2><p>Mở khóa nhiều tính năng hơn, phát triển kinh doanh mạnh mẽ hơn!</p></div>' + ROCKET + '</section>' +
-      '<div class="plans-head"><h2 class="sect">💎 Gói dịch vụ</h2><div class="cycle" role="group" aria-label="Chu kỳ"><button type="button" data-cycle="thang" aria-pressed="' + !year + '">Hàng tháng</button><button type="button" data-cycle="nam" aria-pressed="' + year + '">Hàng năm</button><em>Tiết kiệm 20%</em></div></div>' +
+    var method = function (id, icon, label, ready) { return '<button type="button" class="method" data-method="' + id + '" aria-pressed="' + (S.method === id) + '"' + (ready ? '' : ' disabled') + '>' + fi(icon) + '<span>' + label + '</span>' + (ready ? '' : '<em>Sắp có</em>') + '</button>'; };
+    return bar('Thanh toán', '<a class="iconbtn press" href="chinh-sach.html" aria-label="Hỗ trợ">' + ic('headset') + '</a>') +
+      '<section class="up-hero">' + fi('crown') + '<div><h2>Nâng cấp gói dịch vụ</h2><p>Mở khóa nhiều tính năng hơn, phát triển kinh doanh mạnh mẽ hơn!</p></div>' + ROCKET + '</section>' +
+      '<div class="plans-head"><h2 class="sect">' + fi('diamond') + 'Gói dịch vụ</h2><div class="cycle" role="group" aria-label="Chu kỳ"><button type="button" data-cycle="thang" aria-pressed="' + !year + '">Hàng tháng</button><button type="button" data-cycle="nam" aria-pressed="' + year + '">Hàng năm</button><em>Tiết kiệm 20%</em></div></div>' +
       '<div class="plans">' + cards + '</div>' +
       '<h2 class="sect">' + ic('card') + 'Phương thức thanh toán</h2><div class="methods">' + method('card', 'card', 'Thẻ tín dụng / Ghi nợ', false) + method('momo', 'wallet', 'Ví MoMo', false) + method('bank', 'bank', 'Chuyển khoản ngân hàng', true) + method('qr', 'qr', 'Quét mã VietQR', true) + '</div>' +
-      (g.uu_dai ? '<h2 class="sect">' + ic('gift') + 'Ưu đãi hiện có</h2><div class="offer"><div><b>Giảm ' + g.uu_dai.phan_tram + '% cho ' + g.uu_dai.so_thang + ' tháng đầu tiên</b><small>Khách hàng mới đăng ký hàng tháng gói Pro trở lên. Còn ' + g.uu_dai.con + ' lần.</small></div>' + ic('check') + '</div>' : '') +
-      '<section class="total"><div class="total-row"><strong>Tổng thanh toán</strong><span>' + (q.off ? '<s>' + vnd(q.full) + '</s> ' : '') + '<b>' + vnd(q.pay) + '</b></span></div><div class="safe">' + ic('shield') + 'Chuyển khoản qua ngân hàng, tự kích hoạt khi tiền về</div>' +
-      '<button type="button" class="btn primary wide big" data-pay>' + ic('card') + 'Thanh toán ngay →</button></section><div data-order></div>' +
-      '<a class="help press" href="chinh-sach.html">' + ic('help') + 'Cần hỗ trợ? Xem thông tin liên hệ ›</a>';
+      (g.uu_dai ? '<h2 class="sect">' + fi('gift').replace('class="fi"', 'class="fi" style="width:26px;height:26px"') + 'Ưu đãi hiện có</h2><div class="offer">' + fi('tag') + '<div><b>Giảm ' + g.uu_dai.phan_tram + '% cho ' + g.uu_dai.so_thang + ' tháng đầu tiên</b><small>Áp dụng cho khách hàng mới đăng ký hàng tháng gói Pro trở lên. Còn ' + g.uu_dai.con + ' lần.</small></div><span class="tick">' + ic('check') + '</span></div>' : '') +
+      '<section class="total"><div class="total-row"><div class="total-l">' + fi('doc') + '<strong>Tổng thanh toán</strong></div><div class="total-r">' + (q.off ? '<s>' + vnd(q.full) + '</s>' : '') + '<b>' + vnd(q.pay) + '</b></div></div>' +
+      '<div class="total-row bot"><div class="safe">' + fi('shield') + '<span>Thanh toán an toàn và bảo mật</span></div>' +
+      '<button type="button" class="btn primary" data-pay>' + ic('card') + 'Thanh toán ngay →</button></div></section><div data-order></div>' +
+      '<a class="help press" href="chinh-sach.html">' + ic('help') + 'Cần hỗ trợ? Liên hệ ngay ›</a>';
   }
   var pollT;
   function payNow(btn) {
-    var box = app.querySelector('[data-order]'), q = quote();
-    btn.disabled = true;
+    var box = app.querySelector('[data-order]'), q = quote(), label = btn.innerHTML;
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Đang tạo mã…';
     post('/api/billing/order', { item: q.id }).then(function (j) {
       var d = j.don;
       var row = function (l, v, copy) { return '<div class="qr-row"><span>' + l + '</span><b>' + esc(v) + '</b>' + (copy ? '<button type="button" data-copy="' + esc(copy) + '">Chép</button>' : '') + '</div>'; };
       box.innerHTML = '<div class="card qr">' + (d.qr ? '<img src="' + esc(safeUrl(d.qr)) + '" alt="Mã VietQR chuyển khoản">' : '') + row('Ngân hàng', d.ngan_hang) + row('Số tài khoản', d.so_tk, d.so_tk) + (d.chu_tk ? row('Chủ tài khoản', d.chu_tk) : '') + row('Số tiền', vnd(d.amount), String(d.amount)) + row('Nội dung', d.code, d.code) + '<p data-pay-state style="text-align:center;font-size:13.5px">Đang chờ tiền về…</p></div>';
       box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      btn.disabled = false;
+      btn.disabled = false; btn.innerHTML = label;
       var tries = 0;
       clearTimeout(pollT);
       (function poll() {
@@ -296,7 +379,7 @@
           }).catch(function () { if (++tries < 200) poll(); });
         }, tries < 75 ? 4000 : 15000);
       })();
-    }).catch(function (e) { btn.disabled = false; toast(e.message); });
+    }).catch(function (e) { btn.disabled = false; btn.innerHTML = label; toast(e.message); });
   }
 
   var VIEWS = { '': vHome, lich: vLich, tao: vTao, 'hop-thu': vThu, kenh: vKenh, 'bao-cao': vBaoCao, 'thu-vien': vThuVien, 'tai-khoan': vTaiKhoan, 'thanh-toan': vPay };
@@ -304,9 +387,11 @@
     var r = route(), keepY = r === lastRoute ? window.scrollY : 0;
     var strip = app.querySelector('.plans'), keepX = strip && r === lastRoute ? strip.scrollLeft : null;
     drawTabs();
-    if (locked) { app.innerHTML = empty('Chế độ Social chưa mở', 'Tài khoản này chưa được mở chế độ Social.', '<a class="btn primary press" href="index.html">Về Crewzy</a>'); return; }
-    if (!D) { app.innerHTML = loadErr ? empty('Chưa tải được dữ liệu', esc(loadErr), '<button class="btn primary" data-retry>Thử lại</button>') : '<div class="boot"><span class="spin"></span></div>'; return; }
+    if (locked) { app.innerHTML = empty('shield', 'Chế độ Social chưa mở', 'Tài khoản này chưa được mở chế độ Social.', '<a class="btn primary press" href="index.html">Về Crewzy</a>'); return; }
+    if (!D) { app.innerHTML = loadErr ? empty('cloud', 'Chưa tải được dữ liệu', esc(loadErr), '<button type="button" class="btn primary" data-retry>Thử lại</button>') : '<div class="boot"><span class="spin"></span></div>'; return; }
     app.innerHTML = (VIEWS[r] || vHome)();
+    // Chỉ chạy hiệu ứng hiện dần khi đổi tab, không chạy lại khi cập nhật cùng tab.
+    if (r === lastRoute) Array.prototype.forEach.call(app.children, function (el) { el.style.animation = 'none'; });
     strip = app.querySelector('.plans');
     if (strip && strip.scrollWidth > strip.clientWidth) {
       var sel = strip.querySelector('[data-sel=true]');
@@ -316,7 +401,7 @@
   }
 
   app.addEventListener('click', function (e) {
-    var el = e.target.closest('[data-seg],[data-go-lich],[data-go-thu],[data-kenh],[data-cach],[data-rm],[data-send],[data-approve],[data-called],[data-connect],[data-use],[data-cycle],[data-plan],[data-method],[data-pay],[data-copy],[data-retry]');
+    var el = e.target.closest('[data-seg],[data-go-lich],[data-go-thu],[data-kenh],[data-cach],[data-rm],[data-send],[data-approve],[data-called],[data-connect],[data-use],[data-cycle],[data-plan],[data-card],[data-method],[data-pay],[data-copy],[data-retry],[data-logout]');
     if (!el) return;
     var a = function (n) { return el.getAttribute(n); };
     if (el.hasAttribute('data-go-lich')) { S.lich = a('data-go-lich'); return; }
@@ -336,20 +421,25 @@
       el.disabled = true;
       post('/api/leads', { action: 'cap_nhat', id: a('data-called'), trang_thai: 'da_goi' }).then(function () { toast('Đã đánh dấu đã gọi.'); load(); }).catch(function (x) { el.disabled = false; toast(x.message); });
     } else if (el.hasAttribute('data-connect')) {
-      el.disabled = true; el.textContent = 'Đang mở…';
+      el.disabled = true; el.innerHTML = '<span class="spin" style="width:16px;height:16px;border-width:2px"></span>Đang mở';
       req('/api/connect?toolkit=' + a('data-connect') + '&back=social&uid=' + encodeURIComponent(uid)).then(function (j) { location.href = j.redirectUrl; }).catch(function (x) { toast(x.message); render(); });
     } else if (el.hasAttribute('data-use')) {
       var m = S.lib.filter(function (x) { return x.id === a('data-use'); })[0];
-      if (m && S.draft.media.length < 10) { S.draft.media.push({ link: m.url, video: m.kind === 'video' }); location.hash = 'tao'; }
+      if (m && S.draft.media.length < 10) { S.draft.media.push({ link: m.url, video: m.kind === 'video' }); location.hash = 'tao'; toast('Đã thêm vào bài đăng.'); }
     } else if (el.hasAttribute('data-cycle')) { S.cycle = a('data-cycle'); render(); }
     else if (el.hasAttribute('data-plan')) { S.plan = a('data-plan'); render(); }
+    else if (el.hasAttribute('data-card')) { if (S.plan !== a('data-card')) { S.plan = a('data-card'); render(); } }
     else if (el.hasAttribute('data-method')) { S.method = a('data-method'); render(); }
     else if (el.hasAttribute('data-pay')) payNow(el);
     else if (el.hasAttribute('data-copy')) { if (navigator.clipboard) navigator.clipboard.writeText(a('data-copy')).then(function () { toast('Đã chép.'); }); }
     else if (el.hasAttribute('data-retry')) { loadErr = ''; render(); load(); }
+    else if (el.hasAttribute('data-logout')) {
+      el.disabled = true; lsSet('sessionStorage', CACHE, 'null');
+      fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(function () {}).then(function () { location.replace('dang-nhap.html?next=social.html'); });
+    }
   });
   app.addEventListener('input', function (e) {
-    if (e.target.matches('[data-text]')) S.draft.text = e.target.value;
+    if (e.target.matches('[data-text]')) { S.draft.text = e.target.value; var c = app.querySelector('[data-count]'); if (c) c.textContent = e.target.value.length + '/5000'; }
     if (e.target.matches('[data-gio]')) S.draft.gio = e.target.value;
   });
   app.addEventListener('change', function (e) { if (e.target.matches('[data-file]')) uploadFiles(e.target.files); });
