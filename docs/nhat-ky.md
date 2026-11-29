@@ -225,3 +225,6 @@ Chuyển từ CLAUDE.md mục 5 ngày 23/11/2026. GHI MỤC MỚI VÀO CUỐI FI
 - 29/11/2026 15:0x (Giang: Vbee ở Thương hiệu có logo + hướng dẫn App ID/Token; đăng nhập hiện logo Social AI; trợ lý ong vàng Haiku; hỏi quảng cáo, Meta duyệt app, đúng luật; "đưa lên hết").
   Đã làm Vbee (kiểm khoá bằng danh sách giọng, token mã hoá, chọn giọng → Brain), đăng nhập Social AI, Ong Vàng (/api/social/help). Trả lời: managed app Composio cho khách nối ngay, app Meta riêng làm song song.
   Đã thử: npm test (vbee, help), Playwright 320/390/1440. CHƯA thử thật: khoá Vbee thật, Ong Vàng gọi Haiku thật, logo Vbee (favicon Google) trên điện thoại.
+- 29/11/2026 17:0x (Giang: nhập thương hiệu thủ công, dùng AI Cloudflare chạy thử, cho khách bấm X thoát ép 3 bước; "đưa lên").
+  Đã làm thương hiệu chỉ cần tên, dùng thử tự bật ngay, X mọi bước + thẻ Hoàn tất thiết lập, src/lib/llm.js (Workers AI mặc định, SOCIAL_AI=claude, Claude lỗi rơi về Workers AI). Đã thử: npm test, Playwright 320/390/1440.
+  CHƯA thử thật: Workers AI trả lời thật (không chạy cục bộ), nối Facebook thứ 2, khoá Vbee thật, đơn Pro 399.000đ. Biến SOCIAL_MODE đặt tay trên dashboard có thể đè mặc định trong code.

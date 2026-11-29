@@ -289,6 +289,9 @@ CHẾ ĐỘ SOCIAL (29/11)     /social (public/social.html + assets/social/, CSS
                           APP_GUIDE + tình trạng gói/kênh của khách, 30 câu/giờ/khách trong bộ nhớ Worker, miễn phí). Sửa tính năng/giá Social → sửa APP_GUIDE cho khớp.
                           QUẢNG CÁO (đề xuất, chưa làm): tab xem METAADS_GET_INSIGHTS + AI gợi ý + tạo chiến dịch PAUSED cho khách duyệt. Đang dùng managed app Composio (khách nối ngay);
                           app Meta riêng cần Business Verification + Advanced Access ads_management + Tech Provider, gắn sau, kết nối cũ giữ auth config cũ.
+  (29/11 17:0x)           AI TẠM CHẠY WORKERS AI: src/lib/llm.js (aiText, aiReady, socialProvider) — Social (viết bài, học website/Fanpage, Ong Vàng) mặc định gọi Cloudflare Workers AI
+                          (llama-3.3-70b-instruct-fp8-fast → dự phòng glm-4.7-flash, CF_TEXT_MODEL đổi model); SOCIAL_AI=claude chuyển về Claude; Claude lỗi tự rơi về Workers AI. Workers AI KHÔNG chạy cục bộ → chỉ thử thật được trên bản live.
+                          THƯƠNG HIỆU chỉ cần TÊN (nhập tay, không bắt website); dùng thử 0đ tự bật ngay lần đầu mở (không cần xong Thương hiệu). Mọi bước ép #bat-dau có nút X (sessionStorage social.skipPay) + thẻ "Hoàn tất thiết lập" ở Trang chủ. Sửa tính năng Social → sửa APP_GUIDE (socialHelp.js).
 package.json              @composio/core 0.31, @anthropic-ai/sdk, openai; dev: wrangler (npm run dev / npm run deploy)
 ```
 
