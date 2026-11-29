@@ -111,7 +111,18 @@ const names = (await rpc('tools/list', {})).tools.map((t) => t.name);
   assert.equal(data.so_bai, 3);
   const done = await rpc('tools/call', { name: 'CREWZY_NOP_KET_QUA', arguments: { id: data.ids[0], tieu_de: 'Bài 1', noi_dung: 'x', trang_thai: 'da_dang', lien_ket: ['https://instagram.com/p/x'] } });
   assert.equal(done.structuredContent.an, true, 'nộp đã đăng → bảng ẩn');
-  assert.equal(done.structuredContent.bai.length, 0); }
+  assert.equal(done.structuredContent.bai.length, 0);
+  // Một bảng duy nhất: bảng tự làm mới (công cụ chỉ bảng thấy), sửa bài đã có bảng → bảng mới ẩn, xem lại → ẩn.
+  const rf = tl.find((t) => t.name === 'CREWZY_LAM_MOI_BANG');
+  assert.deepEqual(rf._meta.ui.visibility, ['app'], 'AI không thấy công cụ làm mới bảng');
+  const fix = await rpc('tools/call', { name: 'CREWZY_NOP_KET_QUA', arguments: { id: data.ids[1], tieu_de: 'Bài 2 (sửa)', noi_dung: 'Nội dung 2 đã sửa' } });
+  assert.equal(fix.structuredContent.an, true, 'sửa bài → không xổ bảng mới');
+  assert.match(fix.content[0].text, /bảng duyệt ở trên/);
+  const again = await rpc('tools/call', { name: 'CREWZY_XEM_NOI_DUNG', arguments: { ids: [data.ids[1], data.ids[2]] } });
+  assert.equal(again.structuredContent.an, true, 'xem lại bài đang có bảng → ẩn');
+  const ref = await rpc('tools/call', { name: 'CREWZY_LAM_MOI_BANG', arguments: { ids: data.ids } });
+  assert.equal(ref.structuredContent.bai.length, 2, 'bài đã đăng rời bảng, còn 2 bài');
+  assert.ok(ref.structuredContent.bai.some((b) => b.tieu_de === 'Bài 2 (sửa)' && b.noi_dung === 'Nội dung 2 đã sửa'), 'bảng thấy bài đã sửa'); }
 for (const want of ['COMPOSIO_SEARCH_TOOLS', 'CREWZY_BRAIN', 'CREWZY_TAO_ANH', 'CREWZY_QUY_TRINH', 'CREWZY_DOC_WEB', 'CREWZY_TAI_LEN', 'CREWZY_VIEC_CAN_LAM', 'CREWZY_NOP_KET_QUA']) {
   assert.ok(names.includes(want), 'thiếu ' + want);
 }

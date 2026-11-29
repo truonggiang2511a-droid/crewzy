@@ -68,6 +68,13 @@ function chosen(){var T=targets();if(!pick){pick={};var want={};(data.bai||[]).f
  return T.filter(function(t){return pick[t.id]})}
 function ddLabel(){var c=chosen(),T=targets();if(!T.length)return 'Theo kênh ghi trong bài';if(!c.length)return 'Chọn Fanpage, kênh…';var fb=c.filter(function(t){return t.nen==='facebook'}).length,o=c.length-fb;return (fb?fb+' Fanpage':'')+(fb&&o?' + ':'')+(o?c.filter(function(t){return t.nen!=='facebook'}).map(function(t){return t.ten}).join(', '):'')}
 function nextGold(){var G=['07:00','08:30','10:00','11:30','13:00','15:00','17:00','19:00','20:30','21:30'],n=new Date(Date.now()+7*36e5),m=n.getUTCHours()*60+n.getUTCMinutes()+10;for(var i=0;i<G.length;i++){var p=G[i].split(':');if(+p[0]*60+ +p[1]>=m)return G[i]+' hôm nay'}return G[0]+' mai'}
+var sig='',lastChange=0,fastUntil=0,timer=0,pending=false;
+function sigOf(L){return JSON.stringify((L||[]).map(function(b){return [b.id,b.tieu_de,b.noi_dung,(b.media||[]).map(function(m){return m.link}).join('|')]}))}
+function typing(){var a=document.activeElement;return !!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&a.value)}
+function schedule(){clearTimeout(timer);if(!data||!(data.bai||[]).length)return;if(Date.now()-lastChange>45*60e3&&Date.now()>fastUntil)return;timer=setTimeout(poll,Date.now()<fastUntil?4000:15000)}
+function watch(){sig=sigOf(data&&data.bai);lastChange=Date.now();schedule()}
+function poll(){if(busy||document.hidden)return schedule();var L=(data&&data.bai||[]).map(function(b){return b.id});if(!L.length)return;
+ req('tools/call',{name:'CREWZY_LAM_MOI_BANG',arguments:{ids:L}}).then(function(r){var d=parse(r);if(d&&d.bai){var s=sigOf(d.bai);if(s!==sig){sig=s;lastChange=Date.now();data.bai=d.bai;pending=true}}if(pending&&!typing()){pending=false;render()}}).catch(function(){}).then(schedule)}
 function render(){
  if(!data){A.innerHTML='<div class="empty">Chưa có nội dung.</div>';return size()}
  var L=data.bai||[];document.getElementById('badge').textContent=data.thuong_hieu?data.thuong_hieu:'';
@@ -108,8 +115,8 @@ A.addEventListener('click',function(e){
  var cb=t.closest('[data-c]');if(cb){cach=cb.getAttribute('data-c');return render()}
  if(t.closest('[data-go]'))return go();
  var mo=t.closest('[data-more]');if(mo){openTxt[mo.getAttribute('data-more')]=1;return render()}
- var f=t.closest('[data-f]');if(f){var id=f.getAttribute('data-f'),inp=A.querySelector('[data-fix="'+id+'"]'),v=inp&&inp.value.trim();if(!v)return inp&&inp.focus();
-  send({jsonrpc:'2.0',id:++seq,method:'ui/message',params:{role:'user',content:{type:'text',text:'Sửa bài mã '+id+': '+v+'. Sửa xong nộp lại đúng phiếu này một lần bằng CREWZY_NOP_KET_QUA (bảng tự hiện lại, không gọi CREWZY_XEM_NOI_DUNG).'}}});f.textContent='✓ Đã gửi';f.disabled=true}
+ var f=t.closest('[data-f]');if(f){fastUntil=Date.now()+6*60e3;schedule();var id=f.getAttribute('data-f'),inp=A.querySelector('[data-fix="'+id+'"]'),v=inp&&inp.value.trim();if(!v)return inp&&inp.focus();
+  send({jsonrpc:'2.0',id:++seq,method:'ui/message',params:{role:'user',content:{type:'text',text:'Sửa bài mã '+id+': '+v+'. Sửa xong nộp lại đúng phiếu này (id) một lần bằng CREWZY_NOP_KET_QUA: bảng này tự cập nhật, không vẽ bảng mới, không gọi CREWZY_XEM_NOI_DUNG.'}}});f.textContent='✓ Đã gửi';f.disabled=true}
 });
 A.addEventListener('change',function(e){
  var t=e.target;
@@ -120,7 +127,7 @@ A.addEventListener('change',function(e){
 window.addEventListener('message',function(ev){
  var m=ev.data;if(!m||m.jsonrpc!=='2.0')return;
  if(m.id!=null&&wait[m.id]&&(m.result!==undefined||m.error)){var w=wait[m.id];delete wait[m.id];m.error?w.no(new Error(m.error.message||'Lỗi')):w.ok(m.result);return}
- if(m.method==='ui/notifications/tool-result'){var d=parse(m.params);if(d&&d.bai&&d.bai.length){data=d;pick=null;res=null;render()}else if(!data||!(data.bai||[]).length){hide()}}
+ if(m.method==='ui/notifications/tool-result'){var d=parse(m.params);if(d&&d.bai&&d.bai.length){data=d;pick=null;res=null;render();watch()}else if(!data||!(data.bai||[]).length){hide()}}
 });
 req('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'Social AI',version:'1.0.0'},clientInfo:{name:'Social AI',version:'1.0.0'},appCapabilities:{},capabilities:{}})
  .then(function(){send({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}});ready=true;size()}).catch(function(){ready=true});

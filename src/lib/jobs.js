@@ -121,7 +121,7 @@ export const JOB_TOOL_DEFS = [
     type: 'function',
     function: {
       name: 'CREWZY_NOP_KET_QUA',
-      description: 'Nộp kết quả công việc về Crewzy để khách xem, duyệt, đăng và làm báo cáo. Dùng sau khi làm xong một việc (bài đăng, kịch bản, báo cáo, danh sách khách, ảnh/video…), kể cả việc người dùng giao trực tiếp không có phiếu (bỏ trống id → tạo phiếu mới). NỘP MỘT LẦN khi đã xong hẳn (đủ bài + ảnh/video): làm nhiều bài thì gom bài 2, 3… vào bai_khac trong CÙNG lần gọi. Nộp xong bảng duyệt tự hiện ngay trong chat (xem trước, chọn kênh, giờ đăng): KHÔNG gọi thêm CREWZY_XEM_NOI_DUNG, không nộp lại cùng bài trừ khi khách bảo sửa. Khi đã đăng/gửi xong một việc đã duyệt: gọi lại với id, trang_thai "da_dang" và lien_ket là link bài đăng.',
+      description: 'Nộp kết quả công việc về Crewzy để khách xem, duyệt, đăng và làm báo cáo. Dùng sau khi làm xong một việc (bài đăng, kịch bản, báo cáo, danh sách khách, ảnh/video…), kể cả việc người dùng giao trực tiếp không có phiếu (bỏ trống id → tạo phiếu mới). NỘP MỘT LẦN khi đã xong hẳn (đủ bài + ảnh/video): làm nhiều bài thì gom bài 2, 3… vào bai_khac trong CÙNG lần gọi. Nộp xong bảng duyệt tự hiện ngay trong chat (xem trước, chọn kênh, giờ đăng): KHÔNG gọi thêm CREWZY_XEM_NOI_DUNG, không nộp lại cùng bài trừ khi khách bảo sửa. SỬA BÀI: nộp lại với đúng id → bảng duyệt đang hiện tự cập nhật bài mới, KHÔNG xổ bảng mới (một lượt nội dung = một bảng). Khi đã đăng/gửi xong một việc đã duyệt: gọi lại với id, trang_thai "da_dang" và lien_ket là link bài đăng.',
       parameters: {
         type: 'object',
         properties: {

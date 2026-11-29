@@ -37,6 +37,23 @@ const SOCIAL_UI_META = { CREWZY_XEM_NOI_DUNG: { ui: { resourceUri: SOCIAL_UI_URI
 const MCP_TOOLS_SOCIAL = CREWZY_TOOL_DEFS.filter((t) => !APP_ONLY_TOOLS.includes(t.function.name)).map((t) => ({ name: t.function.name, description: t.function.description, inputSchema: t.function.parameters, ...(SOCIAL_UI_META[t.function.name] ? { _meta: SOCIAL_UI_META[t.function.name] } : {}) }));
 const MCP_TOOLS = CREWZY_TOOL_DEFS.filter((t) => !APP_ONLY_TOOLS.includes(t.function.name)).map((t) => ({ name: t.function.name, description: t.function.description, inputSchema: t.function.parameters, ...(UI_META[t.function.name] ? { _meta: UI_META[t.function.name] } : {}) }));
 const MCP_TOOL_NAMES = new Set(MCP_TOOLS.map((t) => t.name));
+// MỘT BẢNG DUY NHẤT (29/11 tối, Giang: "làm xong chỉ một bảng, sửa lại cũng chỉ bảng này"): bảng đã hiện tự gọi công cụ này (chỉ bảng gọi được,
+// AI không thấy: visibility app) mỗi vài giây để tự cập nhật bài AI vừa sửa. Nộp lại / xem lại bài đã có bảng → bảng mới ẩn (KV bang:<uid>).
+const REFRESH_TOOL = { name: 'CREWZY_LAM_MOI_BANG', description: 'Bảng duyệt tự làm mới nội dung các bài đang hiện (chỉ bảng gọi).',
+  inputSchema: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' } } }, required: ['ids'] }, _meta: { ui: { visibility: ['app'] } } };
+const BOARD_TTL = 24 * 3600 * 1000;
+async function boardSeen(env, uid) {
+  const v = await env.KV.get('bang:' + uid, { type: 'json' }).catch(() => null);
+  return (v && v.ids) || {};
+}
+async function markBoard(env, uid, ids, seen) {
+  const t = Date.now();
+  const keep = Object.entries(seen || {}).filter(([, at]) => t - at < BOARD_TTL).sort((a, b) => b[1] - a[1]).slice(0, 60);
+  const next = Object.fromEntries(keep);
+  ids.forEach((id) => { next[id] = t; });
+  await env.KV.put('bang:' + uid, JSON.stringify({ ids: next }), { expirationTtl: 86400 }).catch(() => {});
+}
+const onBoard = (seen, ids, ms) => ids.length > 0 && ids.every((id) => seen[id] && Date.now() - seen[id] < ms);
 
 // Tên AI của khách ghi lúc initialize (aiseen:<uid>) — để phiếu việc ghi "Claude nhận việc" thay vì "AI của bạn".
 async function seenAi(env, uid) {
@@ -56,7 +73,7 @@ async function connectedApps(env, uid) {
 
 // Link tạo từ chế độ Social (tên "Social AI · …") → AI của khách gọi app là Social AI, ưu tiên đăng bài + skill + lệnh mẫu.
 const SOCIAL_INTRO = 'Khách dùng SOCIAL AI (bản gọn của Crewzy cho đăng bài, chăm sóc khách, tăng doanh thu); khi nói với khách hãy gọi là Social AI. Social AI có: Thương hiệu (CREWZY_BRAIN, CREWZY_LUU_BRAIN), Thư viện ảnh/video thật (CREWZY_KHO, tải lên CREWZY_TAI_LEN), mẫu tham khảo mã V/A/G/N/L/T (CREWZY_BRAIN {ma}), skill đã lưu mã S (CREWZY_SKILL), lệnh mẫu mã P, duyệt và đăng giờ vàng (bảng hiện khi CREWZY_NOP_KET_QUA → CREWZY_DUYET_HANG_LOAT), khách tiềm năng (CREWZY_BAO_LEAD). Khách gõ mã (P3, S2, V1…) là đủ để bạn biết phải làm gì. '
-  + 'LÀM XONG bài/ảnh/video: nộp bằng CREWZY_NOP_KET_QUA (trang_thai cho_duyet, kèm media + kenh) → bảng Social AI tự hiện trong chat để khách xem trước, xổ chọn Fanpage và giờ đăng. NỘP MỘT LẦN: nhiều bài thì gom bài 2, 3… vào bai_khac trong cùng lần gọi; KHÔNG gọi thêm CREWZY_XEM_NOI_DUNG (ra bảng trùng), chỉ dùng nó khi khách hỏi bài chờ duyệt cũ. '
+  + 'LÀM XONG bài/ảnh/video: nộp bằng CREWZY_NOP_KET_QUA (trang_thai cho_duyet, kèm media + kenh) → bảng Social AI tự hiện trong chat để khách xem trước, xổ chọn Fanpage và giờ đăng. NỘP MỘT LẦN: nhiều bài thì gom bài 2, 3… vào bai_khac trong cùng lần gọi; KHÔNG gọi thêm CREWZY_XEM_NOI_DUNG (ra bảng trùng), chỉ dùng nó khi khách hỏi bài chờ duyệt cũ. Khách bảo sửa: nộp lại với đúng id, bảng ở trên tự cập nhật, không có bảng mới. '
   + 'Khách bảo "đăng ngay" (hoặc bấm trên bảng): gọi CREWZY_DUYET_HANG_LOAT cach dang_ngay → Social AI đăng Fanpage NGAY (vài giây, nhiều trang cách nhau 2 phút), bạn KHÔNG tự đăng Fanpage bằng công cụ Facebook; chỉ tự đăng kênh khác khi kết quả ghi ban_tu_dang. '
   + 'Logo, màu, ảnh thật lấy từ website khách nằm trong Mẫu tham khảo (mã L/T/V) và mục Nhận diện của CREWZY_BRAIN: làm ảnh/video luôn giữ đúng logo và màu đó.';
 async function linkIsSocial(env, linkUid, k) {
@@ -191,6 +208,14 @@ export default async (request, env, ctx) => {
     rpc.params.arguments = fx.args;
   }
 
+  // Bảng duyệt tự làm mới (không tính credit, không ghi hoạt động, không ghi KV).
+  if (rpc && rpc.method === 'tools/call' && rpc.params && uid && rpc.params.name === REFRESH_TOOL.name) {
+    const ids = Array.isArray((rpc.params.arguments || {}).ids) ? rpc.params.arguments.ids.map(String).slice(0, 40) : [];
+    const pv = ids.length ? await publishTool(env, uid, reqUrl.origin, 'CREWZY_XEM_NOI_DUNG', { ids, chi_moi: false }).catch(() => null) : null;
+    const data = { bai: (pv && pv.data && pv.data.bai) || [] };
+    return Response.json({ jsonrpc: '2.0', id: rpc.id, result: { content: [{ type: 'text', text: JSON.stringify({ so_bai: data.bai.length }) }], structuredContent: data } }, { headers: { 'mcp-session-id': request.headers.get('mcp-session-id') || '' } });
+  }
+
   // Hạn mức gói (23/11): bài đăng mỗi nền tảng/ngày, ảnh AI Crewzy/ngày — AI của khách đăng qua COMPOSIO_MULTI_EXECUTE_TOOL hoặc gọi thẳng.
   if (rpc && rpc.method === 'tools/call' && rpc.params && uid && /^(COMPOSIO_MULTI_EXECUTE_TOOL|CREWZY_TAO_ANH|CREWZY_DUNG_VIDEO)$|_(POST|PUBLISH|UPLOAD|SHARE)/i.test(rpc.params.name || '')) {
     const featQ = await getFeatures(env, uid).catch(() => null);
@@ -240,14 +265,33 @@ export default async (request, env, ctx) => {
       agent: rpc.params.name === 'CREWZY_VIEC_CAN_LAM' ? await seenAi(env, uid) : 'AI của bạn' });
     const text = out.error ? 'Lỗi: ' + out.error : JSON.stringify(out.data);
     const result = { content: [{ type: 'text', text }], isError: !!out.error };
-    if (!out.error && rpc.params.name === 'CREWZY_XEM_NOI_DUNG') result.structuredContent = out.data; // dữ liệu cho bảng duyệt
+    if (!out.error && rpc.params.name === 'CREWZY_XEM_NOI_DUNG') {
+      // Xem lại bài đang có bảng (trong 1 giờ) → không vẽ bảng trùng, bảng ở trên tự cập nhật.
+      const seen = await boardSeen(env, uid);
+      const ids = ((out.data && out.data.bai) || []).map((b) => b.id);
+      if (onBoard(seen, ids, 3600 * 1000)) {
+        result.structuredContent = { bai: [], an: true };
+        result.content = [{ type: 'text', text: JSON.stringify({ so_bai: ids.length, bang: 'Các bài này ĐANG HIỆN trên bảng duyệt ở trên (bảng tự cập nhật). Không vẽ bảng mới; bảo khách xem bảng ở trên.' }) }];
+      } else {
+        result.structuredContent = out.data;
+        if (ids.length) await markBoard(env, uid, ids, seen);
+      }
+    }
     // MỘT BẢNG DUYỆT CHO MỖI LẦN NỘP (29/11 tối): CREWZY_NOP_KET_QUA (cả link Crewzy và Social AI) vẽ luôn mọi bài vừa nộp (bài chính + bai_khac).
     // Nộp trạng thái khác cho_duyet (đã đăng, báo cáo xong) → không có bai → bảng tự ẩn (structuredContent {bai: [], an: true}).
     if (!out.error && rpc.params.name === 'CREWZY_NOP_KET_QUA') {
       try {
         const ids = out.data && out.data.trang_thai === 'cho_duyet' ? (out.data.ids || [out.data.id]).filter(Boolean) : [];
-        const pv = ids.length ? await publishTool(env, uid, reqUrl.origin, 'CREWZY_XEM_NOI_DUNG', { ids, chi_moi: false }) : null;
-        result.structuredContent = pv && pv.data && pv.data.bai && pv.data.bai.length ? { ...pv.data, nop: out.data } : { bai: [], an: true, nop: out.data };
+        const seen = ids.length ? await boardSeen(env, uid) : {};
+        if (onBoard(seen, ids, BOARD_TTL)) {
+          // Sửa bài đã có bảng → không xổ bảng mới; bảng cũ tự làm mới trong vài giây.
+          result.structuredContent = { bai: [], an: true, nop: out.data };
+          result.content = [{ type: 'text', text: JSON.stringify({ ...out.data, bang: 'Đã cập nhật bài trên bảng duyệt ở trên (bảng tự làm mới). Không gọi CREWZY_XEM_NOI_DUNG, không nộp lại.' }) }];
+        } else {
+          const pv = ids.length ? await publishTool(env, uid, reqUrl.origin, 'CREWZY_XEM_NOI_DUNG', { ids, chi_moi: false }) : null;
+          result.structuredContent = pv && pv.data && pv.data.bai && pv.data.bai.length ? { ...pv.data, nop: out.data } : { bai: [], an: true, nop: out.data };
+          if (result.structuredContent.bai.length) await markBoard(env, uid, ids, seen);
+        }
       } catch (e) { console.error('submit ui data failed', e && e.message); }
     }
     // Bảng Social AI: thêm danh sách Fanpage/kênh để xổ chọn, tên thương hiệu.
@@ -314,7 +358,7 @@ export default async (request, env, ctx) => {
     const ext = await loadExternalTools(env, uid).catch((e) => { console.error('gateway ext tools failed', e && e.message); return { defs: [] }; });
     const extTools = ext.defs.map((d) => ({ name: d.function.name, description: d.function.description, inputSchema: d.function.parameters }));
     const socialL = await linkIsSocialCached(env, linkUid, upstream.crewzyLink).catch(() => false);
-    patched = rewriteRpc(text, ct, rpc.id, (result) => { result.tools = [...(result.tools || []), ...(socialL ? MCP_TOOLS_SOCIAL : MCP_TOOLS), BRAND_TOOL, ...extTools]; });
+    patched = rewriteRpc(text, ct, rpc.id, (result) => { result.tools = [...(result.tools || []), ...(socialL ? MCP_TOOLS_SOCIAL : MCP_TOOLS), BRAND_TOOL, REFRESH_TOOL, ...extTools]; });
   } else {
     // Ghi lại AI của khách vừa nối (Văn phòng → Bộ não hiện "Claude hoạt động 5 phút trước"). Chỉ ghi lúc initialize để đỡ tốn lượt ghi KV.
     const ci = (rpc.params && rpc.params.clientInfo) || {};

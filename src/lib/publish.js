@@ -139,6 +139,13 @@ function hide(){data=null;document.body.style.display='none';if(ready)send({json
 function size(){if(!ready)return;if(document.body.style.display==='none')return send({jsonrpc:'2.0',method:'ui/notifications/size-changed',params:{width:0,height:0}});send({jsonrpc:'2.0',method:'ui/notifications/size-changed',params:{width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight}})}
 function parse(r){if(!r)return null;if(r.structuredContent)return r.structuredContent;var c=(r.content||[]).filter(function(x){return x.type==='text'})[0];if(!c)return null;try{return JSON.parse(c.text)}catch(e){return null}}
 function ids(){return(data.bai||[]).filter(function(b){return!off[b.id]}).map(function(b){return b.id})}
+var sig='',lastChange=0,fastUntil=0,timer=0,pending=false;
+function sigOf(L){return JSON.stringify((L||[]).map(function(b){return [b.id,b.tieu_de,b.noi_dung,(b.media||[]).map(function(m){return m.link}).join('|')]}))}
+function typing(){var a=document.activeElement;return !!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&a.value)}
+function schedule(){clearTimeout(timer);if(!data||!(data.bai||[]).length)return;if(Date.now()-lastChange>45*60e3&&Date.now()>fastUntil)return;timer=setTimeout(poll,Date.now()<fastUntil?4000:15000)}
+function watch(){sig=sigOf(data&&data.bai);lastChange=Date.now();schedule()}
+function poll(){if(busy||document.hidden)return schedule();var L=(data&&data.bai||[]).map(function(b){return b.id});if(!L.length)return;
+ req('tools/call',{name:'CREWZY_LAM_MOI_BANG',arguments:{ids:L}}).then(function(r){var d=parse(r);if(d&&d.bai){var s=sigOf(d.bai);if(s!==sig){sig=s;lastChange=Date.now();data.bai=d.bai;pending=true}}if(pending&&!typing()){pending=false;render()}}).catch(function(){}).then(schedule)}
 function render(){
  if(!data){A.innerHTML='<div class="empty">Chưa có nội dung.</div>';return size()}
  var L=data.bai||[];if(!L.length){A.innerHTML='<div class="empty">Chưa có nội dung nào chờ duyệt.</div>';return size()}
@@ -175,8 +182,8 @@ function act(cach){
 }
 A.addEventListener('click',function(e){
  var a=e.target.closest('[data-a]');if(a){e.preventDefault();return act(a.getAttribute('data-a'))}
- var f=e.target.closest('[data-f]');if(f){e.preventDefault();var id=f.getAttribute('data-f'),inp=A.querySelector('[data-fix="'+id+'"]'),v=inp&&inp.value.trim();if(!v)return inp&&inp.focus();
-  send({jsonrpc:'2.0',id:++seq,method:'ui/message',params:{role:'user',content:{type:'text',text:'Sửa bài số '+f.getAttribute('data-so')+' (mã '+id+'): '+v+'. Sửa xong nộp lại đúng phiếu này một lần bằng CREWZY_NOP_KET_QUA (bảng tự hiện lại, không gọi CREWZY_XEM_NOI_DUNG).'}}});
+ var f=e.target.closest('[data-f]');if(f){fastUntil=Date.now()+6*60e3;schedule();e.preventDefault();var id=f.getAttribute('data-f'),inp=A.querySelector('[data-fix="'+id+'"]'),v=inp&&inp.value.trim();if(!v)return inp&&inp.focus();
+  send({jsonrpc:'2.0',id:++seq,method:'ui/message',params:{role:'user',content:{type:'text',text:'Sửa bài số '+f.getAttribute('data-so')+' (mã '+id+'): '+v+'. Sửa xong nộp lại đúng phiếu này (id) một lần bằng CREWZY_NOP_KET_QUA: bảng này tự cập nhật, không vẽ bảng mới, không gọi CREWZY_XEM_NOI_DUNG.'}}});
   f.textContent='✓ Đã gửi';f.disabled=true;return}
  if(e.target.matches('summary input,[data-all]'))e.stopPropagation();
 });
@@ -188,7 +195,7 @@ A.addEventListener('toggle',size,true);
 window.addEventListener('message',function(ev){
  var m=ev.data;if(!m||m.jsonrpc!=='2.0')return;
  if(m.id!=null&&wait[m.id]&&(m.result!==undefined||m.error)){var w=wait[m.id];delete wait[m.id];m.error?w.no(new Error(m.error.message||'Lỗi')):w.ok(m.result);return}
- if(m.method==='ui/notifications/tool-result'){var d=parse(m.params);if(d&&d.bai&&d.bai.length){data=d;render()}else{hide()}}
+ if(m.method==='ui/notifications/tool-result'){var d=parse(m.params);if(d&&d.bai&&d.bai.length){data=d;render();watch()}else{hide()}}
 });
 req('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'Crewzy duyệt nội dung',version:'1.0.0'},clientInfo:{name:'Crewzy duyệt nội dung',version:'1.0.0'},appCapabilities:{},capabilities:{}})
  .then(function(){send({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}});ready=true;size()}).catch(function(){ready=true});
