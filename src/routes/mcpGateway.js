@@ -7,7 +7,8 @@
 //   - máy chủ MCP khách nối ở Kết nối → MCP khác (OpenArt, Apify, Metricool…): thêm công cụ m<id4>_<tool> vào tools/list,
 //     tools/call chạy thẳng tới máy chủ đó (token OAuth giữ ở Crewzy), ảnh/video lưu thành link /api/media cố định
 import { Composio } from '@composio/core';
-import { linkAllowed, touchLink } from '../lib/mcpLinks.js';
+import { linkAllowed, touchLink, listLinks } from '../lib/mcpLinks.js';
+import { listSkills, skillsBlock } from '../lib/skills.js';
 import { APP_NAME, getApiKey, verifyUpstreamToken, userIdFor } from '../lib/common.js';
 import { skillText, appBySlug } from '../lib/catalog.js';
 import { getBrand, brandText } from '../lib/brand.js';
@@ -48,10 +49,20 @@ async function connectedApps(env, uid) {
   }
 }
 
-async function buildInstructions(env, uid) {
-  const [slugs, brand, servers, brands] = await Promise.all([connectedApps(env, uid), getBrand(env, uid).catch(() => null), listServers(env, uid).catch(() => []), listBrands(env, ownerOf(uid)).catch(() => [])]);
+// Link tạo từ chế độ Social (tên "Social AI · …") → AI của khách gọi app là Social AI, ưu tiên đăng bài + skill + lệnh mẫu.
+const SOCIAL_INTRO = 'Khách dùng SOCIAL AI (bản gọn của Crewzy cho đăng bài, chăm sóc khách, tăng doanh thu); khi nói với khách hãy gọi là Social AI. Social AI có: Thương hiệu (CREWZY_BRAIN, CREWZY_LUU_BRAIN), Thư viện ảnh/video thật (CREWZY_KHO, tải lên CREWZY_TAI_LEN), mẫu tham khảo mã V/A/G/N/L/T (CREWZY_BRAIN {ma}), skill đã lưu mã S (CREWZY_SKILL), lệnh mẫu mã P, duyệt và đăng giờ vàng (CREWZY_XEM_NOI_DUNG → CREWZY_DUYET_HANG_LOAT), khách tiềm năng (CREWZY_BAO_LEAD). Khách gõ mã (P3, S2, V1…) là đủ để bạn biết phải làm gì.';
+async function linkIsSocial(env, linkUid, k) {
+  if (!linkUid || !k) return false;
+  const d = await listLinks(env, linkUid).catch(() => null);
+  const l = d && (d.links || []).find((x) => x.k === k);
+  return !!(l && /^Social AI/.test(l.ten || ''));
+}
+
+async function buildInstructions(env, uid, social) {
+  const [slugs, brand, servers, brands, saved] = await Promise.all([connectedApps(env, uid), getBrand(env, uid).catch(() => null), listServers(env, uid).catch(() => []), listBrands(env, ownerOf(uid)).catch(() => []), listSkills(env, uid)]);
   const names = slugs.map((s) => (appBySlug(s) || { name: s }).name);
   const parts = [
+    ...(social ? [SOCIAL_INTRO] : []),
     `Bạn đang làm việc cho một doanh nghiệp qua ${APP_NAME}. Dùng công cụ Composio để làm việc thật trên các app khách đã kết nối:`,
     'tìm công cụ bằng COMPOSIO_SEARCH_TOOLS → chạy bằng COMPOSIO_MULTI_EXECUTE_TOOL. ' + MCP_MEDIA_FREE,
     'Luôn trả lời bằng tiếng Việt. Trước khi đăng bài, gửi tin/email cho người khác, xoá dữ liệu hay chi tiền quảng cáo: tóm tắt và hỏi người dùng đồng ý.',
@@ -70,6 +81,7 @@ async function buildInstructions(env, uid) {
   if (skills) parts.push('# Skill từng app\n' + skills);
   const note = planNote(await getFeatures(env, uid).catch(() => null));
   if (note) parts.push(note);
+  parts.push(skillsBlock(saved));
   const mem = await memBlock(env, uid).catch(() => '');
   parts.push(MEM_RULE + (mem ? '\n' + mem : ''));
   return { text: parts.join('\n'), names };
@@ -265,7 +277,7 @@ export default async (request, env, ctx) => {
     const ci = (rpc.params && rpc.params.clientInfo) || {};
     ctx && ctx.waitUntil && ctx.waitUntil(env.KV.put('aiseen:' + uid, JSON.stringify({ ten: aiName(ci.name), luc: new Date().toISOString() }), { expirationTtl: 60 * 86400 }).catch(() => {}));
     ctx && ctx.waitUntil && ctx.waitUntil(touchLink(env, linkUid, upstream.crewzyLink, aiName(ci.name)).catch(() => {}));
-    const ins = await buildInstructions(env, uid);
+    const ins = await buildInstructions(env, uid, await linkIsSocial(env, linkUid, upstream.crewzyLink));
     patched = rewriteRpc(text, ct, rpc.id, (result) => {
       result.instructions = [result.instructions, ins.text].filter(Boolean).join('\n\n');
       result.serverInfo = { ...(result.serverInfo || {}), name: APP_NAME + ' (Composio)' };

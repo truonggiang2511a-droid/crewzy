@@ -16,6 +16,24 @@
 <div class="app" id="app"><div class="boot"><span class="spin"></span></div></div>
 <nav class="tabs" id="tabs" aria-label="Điều hướng chính"></nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-bg" data-close></div>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-label="Tạo bài nhanh">
+    <span class="sheet-grip" aria-hidden="true"></span>
+    <b class="sheet-title">Tạo bài nhanh</b>
+    <div class="sheet-grid">
+      <label class="sheet-act press" for="camPhoto"><span class="si si-blue" data-ico="camera"></span>Chụp ảnh</label>
+      <label class="sheet-act press" for="camVideo"><span class="si si-red" data-ico="rec"></span>Quay video</label>
+      <label class="sheet-act press" for="pickFiles"><span class="si si-green" data-ico="image"></span>Chọn từ máy</label>
+      <a class="sheet-act press" href="#thu-vien" data-close><span class="si si-violet" data-ico="gem"></span>Thư viện</a>
+    </div>
+    <button type="button" class="btn primary wide" data-aiwrite-sheet><span data-ico="spark"></span>AI viết bài từ thương hiệu</button>
+    <p class="sheet-note">Ảnh được tự chỉnh màu trước khi đăng. Đăng lên nhiều kênh cùng lúc.</p>
+  </div>
+</div>
+<input type="file" id="camPhoto" accept="image/*" capture="environment" hidden>
+<input type="file" id="camVideo" accept="video/*" capture="environment" hidden>
+<input type="file" id="pickFiles" accept="image/*,video/*" multiple hidden>
 <script src="assets/social/social.js"></script>
 </body>
 </html>

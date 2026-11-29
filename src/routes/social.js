@@ -3,6 +3,9 @@
 //   POST /api/social/approve {id} → duyệt 1 bài chờ, đăng giờ vàng kế tiếp.
 //   POST /api/social/post  {noi_dung, media:[link], kenh:[tên], cach:'nhap'|'dang_ngay'|'gio_vang'|'hen_gio', gio?}
 //        Khách tự soạn → tạo phiếu bài đăng. 'nhap' giữ ở Chờ duyệt; các cách còn lại = khách đã duyệt (approvePosts → cron đăng).
+//   GET  /api/social/skills → {skill, lenh_mau} · POST {action:'luu', ma?, ten, cach_lam, media} | {action:'xoa', ma}  (skill mã S…, src/lib/skills.js)
+//   POST /api/social/write {chu_de?, kenh?:[tên], media?:n} → {noi_dung}: Claude Haiku viết bài từ Brain thương hiệu (trừ credit theo token).
+//   POST /api/social/learn {web?, fanpage?} → {brand, ghi_chu, nguon}: đọc website + bài gần đây của Fanpage (Facebook đã nối qua Composio) → điền sẵn thương hiệu.
 import { resolveUid, readSession } from '../lib/common.js';
 import { listJobs, createJobs, submitResult, parseGioDang } from '../lib/jobs.js';
 import { listLeads, leadStats, LEAD_STATES } from '../lib/leads.js';
@@ -11,8 +14,66 @@ import { getBrand } from '../lib/brand.js';
 import { approvePosts } from '../lib/publish.js';
 import { getAccount, publicAccount, billingOn, isAdminEmail, gate } from '../lib/billing.js';
 import { socialAllowed, socialPlanList, promoLeft, PROMO } from '../lib/social.js';
+import { listSkills, saveSkill, removeSkill, PROMPTS } from '../lib/skills.js';
+import { getBrand as loadBrand, brandText, BRAND_FIELDS } from '../lib/brand.js';
+import { appAnthropic } from '../lib/ai.js';
+import { makeMeter } from '../lib/billing.js';
+import { readWebsite } from '../lib/webRead.js';
+import { runTool } from '../lib/notify.js';
+import { listOf } from '../lib/inbox.js';
 
 const noStore = { 'cache-control': 'no-store' };
+const WRITE_MODEL = 'claude-haiku-5-5';
+const LEARN_FIELDS = ['name', 'industry', 'products', 'customers', 'voice', 'dos', 'donts', 'offers', 'faq', 'hashtags'];
+
+// Học thương hiệu: website (đọc trang công khai) + Fanpage (Facebook không cho đọc trang khi chưa đăng nhập → đọc qua Facebook khách đã nối ở Composio).
+async function learnBrand(env, uid, email, body) {
+  const web = clip(body.web, 300).trim(), fan = clip(body.fanpage, 300).trim();
+  if (!web && !fan) return Response.json({ error: 'Dán link website hoặc Fanpage.' }, { status: 400 });
+  const texts = [], nguon = [], notes = [];
+  if (web) {
+    const page = await readWebsite(/^https?:\/\//i.test(web) ? web : 'https://' + web).catch((e) => ({ error: String(e && e.message || e) }));
+    if (page.error) notes.push('Website: ' + page.error);
+    else { const d = page.data; texts.push('WEBSITE ' + d.url + '\n' + [d.tieu_de, d.mo_ta, ...(d.muc || []), d.chu].filter(Boolean).join('\n').slice(0, 7000)); nguon.push('website'); }
+  }
+  if (fan) {
+    try {
+      const pages = listOf((await runTool(env, uid, 'FACEBOOK_LIST_MANAGED_PAGES', { fields: 'id,name,link,about,category', limit: 100 })).data);
+      const slug = fan.replace(/^https?:\/\/(www\.|m\.)?facebook\.com\//i, '').replace(/[/?#].*$/, '').toLowerCase();
+      const pg = pages.find((p) => slug && (String(p.id) === slug || String(p.link || '').toLowerCase().includes(slug) || String(p.name || '').toLowerCase().replace(/\s+/g, '') === slug.replace(/[-.]/g, ''))) || pages[0];
+      if (!pg) notes.push('Fanpage: tài khoản Facebook đã nối chưa quản lý trang nào.');
+      else {
+        const posts = listOf((await runTool(env, uid, 'FACEBOOK_GET_PAGE_POSTS', { page_id: String(pg.id), limit: 15, fields: 'id,message,created_time' })).data);
+        texts.push(`FANPAGE ${pg.name} (${pg.category || ''}) ${pg.about || ''}\nBÀI GẦN ĐÂY:\n` + posts.map((p) => clip(p.message, 700)).filter(Boolean).join('\n---\n').slice(0, 7000));
+        nguon.push('fanpage ' + pg.name);
+      }
+    } catch (e) {
+      notes.push('Fanpage: kết nối Facebook ở tab Kênh để AI đọc được bài trên Fanpage.');
+    }
+  }
+  if (!texts.length) return Response.json({ error: notes.join(' ') || 'Chưa đọc được nguồn nào.' }, { status: 400 });
+  if (!env.ANTHROPIC_API_KEY) return Response.json({ error: 'Máy chủ chưa có khoá ANTHROPIC_API_KEY nên AI chưa học được.' }, { status: 503 });
+  const blocked = await gate(env, uid, { email, needCredits: 3 });
+  if (blocked) return Response.json({ error: blocked.error }, { status: blocked.status });
+  try {
+    const res = await appAnthropic(env).messages.create({
+      model: WRITE_MODEL, max_tokens: 1500,
+      system: 'Bạn điền hồ sơ thương hiệu cho doanh nghiệp Việt Nam từ website và các bài Fanpage của họ. Chỉ dùng thông tin có trong nội dung, không bịa giá, số liệu, lời khách. Giọng văn (voice), nên nói (dos), không nên nói (donts) suy ra từ cách họ viết bài: xưng hô, độ dài, emoji, cách mở và kết bài. Mục không có thông tin để chuỗi rỗng. Trả về DUY NHẤT một object JSON.',
+      messages: [{ role: 'user', content: `Các mục (khoá: ý nghĩa): ${LEARN_FIELDS.map((k) => k + ': ' + BRAND_FIELDS[k]).join('; ')}.\n\n${texts.join('\n\n')}` }],
+    });
+    const meter = await makeMeter(env, uid, { email }).catch(() => null);
+    if (meter) await meter.tokens(res.usage, 'social_hoc_thuong_hieu', WRITE_MODEL).catch(() => {});
+    const raw = ((res.content || []).find((b) => b.type === 'text') || {}).text || '';
+    let j = {};
+    try { j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch (e) { return Response.json({ error: 'AI chưa đọc ra thông tin, thử lại hoặc điền tay.' }, { status: 502 }); }
+    const brand = {};
+    for (const k of LEARN_FIELDS) if (typeof j[k] === 'string' && j[k].trim()) brand[k] = j[k].trim().slice(0, 2000);
+    return Response.json({ brand, nguon, ghi_chu: ['AI đã điền sẵn từ ' + nguon.join(' và ') + '. Kiểm tra, sửa cho đúng rồi bấm Lưu.', ...notes].join(' ') });
+  } catch (e) {
+    console.error('social learn failed', e && e.message);
+    return Response.json({ error: 'AI đang bận, thử lại sau ít giây.' }, { status: 502 });
+  }
+}
 const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
 const brief = (j) => {
   const r = j.ket_qua || {};
@@ -69,6 +130,44 @@ export default async (req, env) => {
       : await approvePosts(env, uid, { ids: [job.id], cach, gio: body.gio }, 'Bạn');
     if (ap.error) return Response.json({ error: ap.error }, { status: 400 });
     return Response.json({ ok: true, id: job.id, cach, gio: ap.data.lich[0] && ap.data.lich[0].gio_vn });
+  }
+
+  if (url.pathname === '/api/social/skills') {
+    if (req.method === 'GET') return Response.json({ skill: await listSkills(env, uid), lenh_mau: PROMPTS }, { headers: noStore });
+    if (body.action === 'xoa') { const r = await removeSkill(env, uid, body.ma); return Response.json(r, { status: r.error ? 400 : 200 }); }
+    const r = await saveSkill(env, uid, body);
+    return Response.json(r, { status: r.error ? 400 : 200 });
+  }
+
+  if (url.pathname === '/api/social/write') {
+    if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
+    if (!env.ANTHROPIC_API_KEY) return Response.json({ error: 'Máy chủ chưa có khoá ANTHROPIC_API_KEY nên AI chưa viết được.' }, { status: 503 });
+    const blocked = await gate(env, uid, { email, needCredits: 2 });
+    if (blocked) return Response.json({ error: blocked.error }, { status: blocked.status });
+    const brand = await loadBrand(env, uid).catch(() => null);
+    const bt = brandText(brand);
+    const kenh = (Array.isArray(body.kenh) ? body.kenh : []).map((x) => clip(x, 40)).filter(Boolean).slice(0, 8);
+    const media = Math.max(0, Math.min(10, Number(body.media) || 0));
+    try {
+      const res = await appAnthropic(env).messages.create({
+        model: WRITE_MODEL, max_tokens: 900,
+        system: 'Bạn là người viết bài mạng xã hội cho doanh nghiệp Việt Nam. Viết đúng giọng văn thương hiệu, chỉ dùng thông tin thật trong hồ sơ thương hiệu và yêu cầu của chủ, KHÔNG bịa giá, số liệu, lời khách, khuyến mãi. Câu đầu nói thẳng lợi ích hoặc nỗi lo của khách. Mỗi bài một ý, đoạn ngắn dễ đọc trên điện thoại, emoji vừa phải. Cuối bài mời nhắn tin hoặc bình luận cụ thể, rồi 3–6 hashtag. Không đưa số điện thoại của khách hàng. Chỉ trả về nội dung bài, không giải thích.',
+        messages: [{ role: 'user', content: `HỒ SƠ THƯƠNG HIỆU:\n${bt || '(chưa điền, viết chung chung theo chủ đề và nhắc chủ bổ sung thương hiệu)'}\n\nCHỦ ĐỀ/GHI CHÚ CỦA CHỦ: ${clip(body.chu_de, 600) || '(tự chọn góc hấp dẫn nhất từ sản phẩm, ưu đãi trong hồ sơ)'}\nKÊNH ĐĂNG: ${kenh.join(', ') || 'Facebook, Instagram'}\n${media ? `Bài kèm ${media} ảnh/video chủ vừa chụp, viết để hợp với hình ảnh thật.` : ''}\nViết 1 bài 80–180 chữ.` }],
+      });
+      const meter = await makeMeter(env, uid, { email }).catch(() => null);
+      if (meter) await meter.tokens(res.usage, 'social_viet_bai', WRITE_MODEL).catch(() => {});
+      const text = ((res.content || []).find((b) => b.type === 'text') || {}).text || '';
+      if (!text.trim()) return Response.json({ error: 'AI chưa viết được, thử lại.' }, { status: 502 });
+      return Response.json({ noi_dung: text.trim().slice(0, 5000), thieu_thuong_hieu: !bt });
+    } catch (e) {
+      console.error('social write failed', e && e.message);
+      return Response.json({ error: 'AI đang bận, thử lại sau ít giây.' }, { status: 502 });
+    }
+  }
+
+  if (url.pathname === '/api/social/learn') {
+    if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
+    return learnBrand(env, uid, email, body);
   }
 
   const owner = who.owner || uid;

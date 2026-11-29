@@ -8,6 +8,8 @@ import { socialAllowed, yearPrice, promoLeft, promoAmount } from '../src/lib/soc
 import { priceOf, planFeatures, DEFAULT_PLANS } from '../src/lib/billing.js';
 import { listJobs, takeDuePosts } from '../src/lib/jobs.js';
 import { signSession, sessionCookie } from '../src/lib/common.js';
+import { saveSkill, listSkills, skillTool, skillsBlock, PROMPTS } from '../src/lib/skills.js';
+import { runCrewzyTool } from '../src/lib/crewzyTools.js';
 
 const db = new DatabaseSync(':memory:');
 db.exec(readFileSync(new URL('../migrations/0001_billing.sql', import.meta.url), 'utf8'));
@@ -74,4 +76,25 @@ assert.deepEqual(due.due.map((j) => j.id), [now.j.id], 'bài đăng ngay đượ
 const sum = await call(social, '/api/social', A);
 assert.equal(sum.j.bai.length, 2);
 assert.equal(sum.j.goi.ds.length, 3);
+
+// Skill mã S… (chế độ Social): lưu, sửa, xoá, đọc qua công cụ AI
+assert.equal((await saveSkill(env, 'sk-1', { ten: '' })).error.length > 0, true);
+const s1 = await saveSkill(env, 'sk-1', { ten: 'Bài mặt tiền', cach_lam: 'Mở bằng giá, 3 ảnh', media: ['https://x.test/api/media/a.jpg', 'ftp://bad', 'https://x.test/v.mp4'] });
+assert.equal(s1.skill.ma, 'S1');
+assert.deepEqual(s1.skill.media.map((m) => m.loai), ['image', 'video'], 'bỏ link không phải http(s), nhận diện ảnh/video');
+assert.equal((await saveSkill(env, 'sk-1', { ten: 'Reels', cach_lam: 'x' })).skill.ma, 'S2');
+await saveSkill(env, 'sk-1', { ma: 's1', ten: 'Bài mặt tiền mới', cach_lam: 'y' });
+assert.equal((await listSkills(env, 'sk-1')).find((x) => x.ma === 'S1').ten, 'Bài mặt tiền mới', 'sửa đúng skill theo mã');
+const viaTool = await runCrewzyTool(env, { uid: 'sk-1', name: 'CREWZY_SKILL', args: { hanh_dong: 'xem', ma: 'S2' } });
+assert.equal(viaTool.data.ten, 'Reels');
+const saved = await skillTool(env, 'sk-1', { hanh_dong: 'luu', ten: 'Carousel', cach_lam: '5 ảnh' });
+assert.match(saved.data.nhac_khach, /S3/);
+assert.match(skillsBlock(await listSkills(env, 'sk-1')), /S3: Carousel/);
+assert.equal(PROMPTS.length, 8);
+const sk = await call(social, '/api/social/skills', A, { action: 'luu', ten: 'Video 9:16', cach_lam: 'hook 3 giây' });
+assert.equal(sk.j.skill.ma, 'S1');
+assert.equal((await call(social, '/api/social/skills', A)).j.skill.length, 1);
+assert.equal((await call(social, '/api/social/skills', A, { action: 'xoa', ma: 'S1' })).status, 200);
+assert.equal((await call(social, '/api/social/write', A, { chu_de: 'ưu đãi' })).status, 503, 'chưa có khoá AI thì báo rõ');
+assert.equal((await call(social, '/api/social/learn', A, {})).status, 400);
 console.log('social: OK');

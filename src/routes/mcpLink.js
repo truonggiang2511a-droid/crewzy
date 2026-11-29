@@ -29,7 +29,9 @@ export default async (req, env) => {
       return Response.json({ error: 'Composio không trả về link MCP.' }, { status: 502 });
     }
     // Mỗi link có mã riêng (thu hồi được ở Kết nối → AI của bạn), tên theo thiết bị tạo link.
-    const k = await addLink(env, uid, deviceLabel(req.headers.get('user-agent')));
+    // ?app=social: link tạo từ chế độ Social → tên "Social AI · <thiết bị>" để cổng MCP giới thiệu đúng tên app với AI của khách.
+    const label = deviceLabel(req.headers.get('user-agent'));
+    const k = await addLink(env, uid, url.searchParams.get('app') === 'social' ? ('Social AI · ' + label).slice(0, 60) : label);
     const token = await signUpstream(upstream, apiKey, uid, k);
     return Response.json({ url: `${url.origin}/mcp/${token}`, k });
   } catch (err) {
