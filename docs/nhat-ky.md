@@ -239,4 +239,5 @@ Chuyển từ CLAUDE.md mục 5 ngày 23/11/2026. GHI MỤC MỚI VÀO CUỐI FI
 - 29/11/2026 19:xx (Giang: nối Instagram trên điện thoại báo "Trang cá nhân không tồn tại"; 30 bài IG đã duyệt từ trước không lên đúng giờ; hỏi Composio có hẹn giờ không, có cần khoá AI không).
   Đọc phiếu thật qua MCP Social AI: IG 1–4 (25–28/11) da_duyet kẹt xep_dang (đã xếp Trợ lý nhưng không đăng), bài Facebook da_duyet không có giờ (Facebook chưa nối). Đã làm: Instagram đăng bằng code + đổi JPEG,
   prepareDue (xếp lại bài quá giờ lệch 2 phút, thử lại bài kẹt), nút Đăng ngay ở Lịch, thẻ hướng dẫn nối Instagram trên điện thoại. CHƯA thử thật: Instagram đăng bằng code, Images binding trên bản thật.
+- 29/11/2026 19:49 (Giang: kênh kết nối phải có tên, "Tài khoản 1, 2" khó hình dung). Kênh hiện tên thật từng tài khoản (tên Facebook, @Instagram, tên kênh YouTube, email Gmail) + số Fanpage đang dùng. CHƯA thử thật: tên lấy từ tài khoản thật.
 

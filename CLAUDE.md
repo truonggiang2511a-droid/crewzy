@@ -316,6 +316,8 @@ CHẾ ĐỘ SOCIAL (29/11)     /social (public/social.html + assets/social/, CSS
                           đổi JPEG bằng binding IMAGES (wrangler "images", jpegLink, R2 khoá <id>j). postNow.prepareDue mỗi lượt: phiếu quá giờ chưa có đích → gán đích (expandTargets) + xếp lại
                           lệch 2 phút từ bây giờ; phiếu kẹt Trợ lý >40 phút → thử lại (thu_lai ≤2). Lịch Social: bài da_duyet quá giờ/chưa có giờ có nút "Đăng ngay" (POST /api/social/approve {id, ngay:true}).
                           Composio KHÔNG tự hẹn giờ: chỉ chạy lệnh khi được gọi; hẹn giờ là cron của Crewzy. YouTube/TikTok vẫn qua Trợ lý (cần khoá Claude).
+                          TÊN TÀI KHOẢN thay "Tài khoản 1, 2": socialAccounts.accountName hỏi nền tảng bằng chính tài khoản đó (FACEBOOK_GET_CURRENT_USER, INSTAGRAM_GET_USER_INFO → @username,
+                          YOUTUBE_LIST_CHANNELS mine, LINKEDIN_WHO_AM_I, GMAIL_GET_PROFILE, METAADS_GET_AD_ACCOUNTS), lưu KV accname:<id> 30 ngày; Kênh tự tải ngầm, dòng nền tảng hiện tên.
                           INSTAGRAM TRÊN ĐIỆN THOẠI: link instagram.com bị app Instagram cướp (universal link) → "Trang cá nhân không tồn tại" → Kênh hiện thẻ .igbox: Chép link, dán vào thanh địa chỉ.
 package.json              @composio/core 0.31, @anthropic-ai/sdk, openai; dev: wrangler (npm run dev / npm run deploy)
 ```

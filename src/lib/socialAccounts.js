@@ -4,6 +4,7 @@
 import { Composio } from '@composio/core';
 import { getApiKey, userIdFor, kvGetJson, kvPutJson } from './common.js';
 import { inboxKey } from './inbox.js';
+import { runTool } from './notify.js';
 
 const SLUG_RE = /^[a-z0-9_]{2,40}$/;
 // Fanpage khách TẮT trong Social AI (29/11 tối): Facebook mặc định cho app vào mọi trang khách tick ở màn đăng nhập Meta,
@@ -22,11 +23,56 @@ export async function setPage(env, uid, pageId, on) {
 }
 const client = (env) => new Composio({ apiKey: getApiKey(env) });
 
-export async function listAccounts(env, uid, toolkit, { composio } = {}) {
+// TÊN TÀI KHOẢN (29/11 tối, Giang: "phải có tên kênh, chữ Tài khoản 1, 2 khách khó hình dung"): hỏi chính nền tảng "tôi là ai" bằng tài khoản đó,
+// lưu KV accname:<id> 30 ngày (ghi 1 lần mỗi tài khoản). Công cụ kiểm ở docs.composio.dev 29/11.
+const WHOAMI = {
+  facebook: ['FACEBOOK_GET_CURRENT_USER', { fields: 'id,name' }],
+  instagram: ['INSTAGRAM_GET_USER_INFO', { ig_user_id: 'me' }],
+  youtube: ['YOUTUBE_LIST_CHANNELS', { mine: true, part: 'snippet' }],
+  linkedin: ['LINKEDIN_WHO_AM_I', {}],
+  gmail: ['GMAIL_GET_PROFILE', { user_id: 'me' }],
+  metaads: ['METAADS_GET_AD_ACCOUNTS', { fields: 'name', limit: 5 }],
+};
+// Lấy tên dễ đọc từ kết quả bất kỳ: @username, tên kênh, email, tên tài khoản quảng cáo.
+export function pickName(toolkit, data) {
+  let d = data;
+  if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { return d.slice(0, 60); } }
+  const seen = [];
+  const walk = (o, depth) => {
+    if (!o || typeof o !== 'object' || depth > 5) return;
+    if (Array.isArray(o)) { o.slice(0, 5).forEach((x) => walk(x, depth + 1)); return; }
+    for (const k of ['username', 'emailAddress', 'email', 'title', 'name', 'localizedFirstName']) if (typeof o[k] === 'string' && o[k].trim()) seen.push([k, o[k].trim()]);
+    for (const v of Object.values(o)) if (v && typeof v === 'object') walk(v, depth + 1);
+  };
+  walk(d, 0);
+  const get = (k) => (seen.find((x) => x[0] === k) || [])[1];
+  if (toolkit === 'instagram') return get('username') ? '@' + get('username') : get('name') || '';
+  if (toolkit === 'gmail') return get('emailAddress') || get('email') || '';
+  if (toolkit === 'youtube') return get('title') || '';
+  if (toolkit === 'metaads') return [...new Set(seen.filter((x) => x[0] === 'name').map((x) => x[1]))].slice(0, 3).join(', ');
+  return get('name') || get('username') || get('email') || '';
+}
+export async function accountName(env, uid, toolkit, id, { run = runTool } = {}) {
+  const key = 'accname:' + id;
+  const hit = await env.KV.get(key).catch(() => null);
+  if (hit) return hit;
+  const w = WHOAMI[toolkit];
+  if (!w) return '';
+  try {
+    const r = await Promise.race([run(env, uid, w[0], w[1], id), new Promise((_, no) => setTimeout(() => no(new Error('chậm')), 8000))]);
+    const name = pickName(toolkit, r && r.data).slice(0, 60);
+    if (name) await env.KV.put(key, name, { expirationTtl: 30 * 86400 }).catch(() => {});
+    return name;
+  } catch (e) { console.error('account name failed', toolkit, e && e.message); return ''; }
+}
+
+export async function listAccounts(env, uid, toolkit, { composio, run } = {}) {
   if (!SLUG_RE.test(String(toolkit || ''))) return { error: 'Nền tảng không hợp lệ.' };
   const c = composio || client(env);
   const r = await c.connectedAccounts.list({ userIds: [userIdFor(uid)], toolkitSlugs: [toolkit], statuses: ['ACTIVE'], limit: 20 });
   const items = (r.items || []).map((i, n) => ({ id: String(i.id), so: n + 1, tao: i.createdAt || i.created_at || '', ten: (i.alias && !/-[a-z0-9]{6,}$/.test(i.alias) ? i.alias : '') || '' }));
+  const names = await Promise.all(items.map((a) => (a.ten ? a.ten : accountName(env, uid, toolkit, a.id, run ? { run } : {}))));
+  items.forEach((a, n) => { a.ten = names[n] || ''; });
   if (toolkit === 'facebook') {
     const st = (await kvGetJson(env, inboxKey(uid)).catch(() => null)) || {};
     const pages = st.pages || [];
@@ -38,10 +84,11 @@ export async function listAccounts(env, uid, toolkit, { composio } = {}) {
 
 export async function removeAccount(env, uid, toolkit, id, { composio } = {}) {
   const c = composio || client(env);
-  const { items, error } = await listAccounts(env, uid, toolkit, { composio: c });
+  const { items, error } = await listAccounts(env, uid, toolkit, { composio: c, run: async () => ({}) });
   if (error) return { error };
   if (!items.some((a) => a.id === String(id))) return { error: 'Tài khoản này không còn hoặc không thuộc bạn.' };
   await c.connectedAccounts.delete(String(id));
+  if (env.KV.delete) await env.KV.delete('accname:' + id).catch(() => {});
   // Fanpage của tài khoản vừa gỡ không còn đăng/trực được: bỏ khỏi bộ nhớ chatbot để lần quét sau đọc lại danh sách.
   if (toolkit === 'facebook') {
     const st = (await kvGetJson(env, inboxKey(uid)).catch(() => null)) || {};

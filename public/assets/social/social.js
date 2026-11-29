@@ -452,7 +452,12 @@
     var group = function (g) {
       return CHANNELS.filter(function (c) { return c[2] === g || (g === 'social' && c[2] === 'soon'); }).map(function (c) {
         var k = D.kenh && D.kenh[c[0]];
-        var sub = D.kenh === null ? '<small>Chưa kiểm tra được</small>' : k ? '<small class="on">● ' + k + ' tài khoản' + (c[0] === 'upload_post' ? ' Upload-Post' : '') + (c[0] === 'facebook' ? ' · Fanpage tính riêng' : '') + '</small>' : c[2] === 'soon' ? '<small>Sắp có</small>' : '<small>' + (c[0] === 'upload_post' ? 'Đăng video, ảnh qua Upload-Post' : 'Chưa kết nối') + '</small>';
+        // Tên thật từng tài khoản (Nguyễn Văn A, @tenkenh, email) thay cho "N tài khoản": tải ngầm danh sách khi mở Kênh.
+        S.acc = S.acc || {};
+        if (k && S.acc[c[0]] === undefined) loadAcc(c[0]);
+        var accL = Array.isArray(S.acc[c[0]]) ? S.acc[c[0]] : null;
+        var accNames = accL ? accL.map(function (x) { return x.ten || ('Tài khoản ' + x.so); }) : [];
+        var sub = D.kenh === null ? '<small>Chưa kiểm tra được</small>' : k ? '<small class="on">● ' + (accNames.length ? esc(accNames.slice(0, 3).join(' · ')) + (accNames.length > 3 ? ' +' + (accNames.length - 3) : '') : k + ' tài khoản' + (c[0] === 'upload_post' ? ' Upload-Post' : '')) + '</small>' + (c[0] === 'facebook' && accL ? '<small>' + accL.reduce(function (n, x) { return n + (x.fanpage || []).filter(function (p) { return p.bat; }).length; }, 0) + ' Fanpage đang dùng</small>' : '') : c[2] === 'soon' ? '<small>Sắp có</small>' : '<small>' + (c[0] === 'upload_post' ? 'Đăng video, ảnh qua Upload-Post' : 'Chưa kết nối') + '</small>';
         var lockAds = c[2] === 'ads' && !F.quang_cao, full = k && k >= maxTk;
         var open = k && S.accOpen && S.accOpen[c[0]];
         return '<div class="card ch"><span class="lg">' + logo(c[0]) + '</span><div><b>' + c[1] + '</b>' + sub + (k ? '<button type="button" class="mini-link" data-acc="' + c[0] + '" aria-expanded="' + !!open + '">' + (open ? 'Đóng ▴' : 'Quản lý, gỡ tài khoản ▾') + '</button>' : '') + '</div>' +
@@ -476,7 +481,7 @@
   function loadAcc(slug) {
     S.acc = S.acc || {}; S.acc[slug] = 'loading';
     req('/api/social/accounts?toolkit=' + slug + '&uid=' + encodeURIComponent(uid)).then(function (j) { S.acc[slug] = j.items || []; })
-      .catch(function (e) { S.acc[slug] = { error: e.message }; }).then(function () { if (route() === 'kenh') render(); });
+      .catch(function (e) { S.acc[slug] = { error: e.message }; }).then(function () { if (/^(kenh|bat-dau)$/.test(route())) render(); });
   }
   function accPanel(slug, name) {
     S.acc = S.acc || {};
@@ -487,8 +492,8 @@
       : !L.length ? '<div class="acc-row">Không còn tài khoản nào.</div>'
       : L.map(function (a) {
         var fp = a.fanpage || [], on = fp.filter(function (p) { return p.bat; }).length;
-        return '<div class="acc-row"><div><b>Tài khoản ' + a.so + (a.ten ? ' · ' + esc(a.ten) : '') + '</b><small>' + (a.tao && !isNaN(new Date(a.tao)) ? 'Nối ngày ' + new Date(a.tao).toLocaleDateString('vi-VN') : '') + (fp.length ? ' · dùng ' + on + '/' + fp.length + ' Fanpage' : '') + '</small></div>' +
-          '<button type="button" class="btn ghost danger" data-accrm="' + esc(a.id) + '" data-accslug="' + slug + '" data-accname="' + esc(name) + '">Gỡ</button></div>' +
+        return '<div class="acc-row"><div><b>' + (a.ten ? esc(a.ten) : 'Tài khoản ' + a.so) + '</b><small>' + (a.tao && !isNaN(new Date(a.tao)) ? 'Nối ngày ' + new Date(a.tao).toLocaleDateString('vi-VN') : '') + (fp.length ? ' · dùng ' + on + '/' + fp.length + ' Fanpage' : '') + '</small></div>' +
+          '<button type="button" class="btn ghost danger" data-accrm="' + esc(a.id) + '" data-accslug="' + slug + '" data-accname="' + esc(name) + '" data-acclabel="' + esc(a.ten || ('Tài khoản ' + a.so)) + '">Gỡ</button></div>' +
           (fp.length ? '<div class="chips fp-chips">' + fp.map(function (p) { return '<button type="button" class="chip" data-fp="' + esc(p.id) + '" data-fpslug="' + slug + '" aria-pressed="' + !!p.bat + '">' + esc(p.ten) + '</button>'; }).join('') + '</div>' : '');
       }).join('');
     return '<div class="card accs">' + inner + '<p class="hint">' + (slug === 'facebook' ? 'Chạm vào tên Fanpage để bật/tắt: trang tắt không đăng tới, chatbot không trực. ' : '') + 'Gỡ chỉ ngắt Social AI khỏi tài khoản đó, không xoá gì trên ' + esc(name) + '. Muốn nối lại thì bấm "+ Tài khoản".</p></div>';
@@ -1219,7 +1224,7 @@
     }
     if (h('data-accrm')) {
       var slg = a('data-accslug');
-      if (!window.confirm('Gỡ tài khoản này khỏi Social AI?\n\nBài hẹn giờ và chatbot của tài khoản này sẽ dừng. Không xoá gì trên ' + a('data-accname') + '.')) return true;
+      if (!window.confirm('Gỡ "' + (a('data-acclabel') || 'tài khoản này') + '" khỏi Social AI?\n\nBài hẹn giờ và chatbot của tài khoản này sẽ dừng. Không xoá gì trên ' + a('data-accname') + '.')) return true;
       el.disabled = true; el.innerHTML = '<span class="spin dark"></span>';
       post('/api/social/accounts', { action: 'go', toolkit: slg, id: a('data-accrm') }).then(function () { toast('Đã gỡ tài khoản.'); loadAcc(slg); load(); })
         .catch(function (x) { el.disabled = false; el.textContent = 'Gỡ'; toast(x.message); });
