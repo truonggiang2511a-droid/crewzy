@@ -128,7 +128,9 @@ export async function watchUser(env, uid, { run = runTool, now = new Date(), con
   let dirty = false;
   if (!st.since) { st.since = t; dirty = true; } // lần đầu: chỉ trả lời việc mới từ lúc bật
   if (await ensurePages(env, uid, st, { run, now: t, connected, ...(accounts ? { accounts } : {}) })) dirty = true;
-  const pages = st.pages || [];
+  // Fanpage khách tắt trong Social AI (Kênh → Quản lý) thì chatbot không trực.
+  const off = await import('./socialAccounts.js').then((m) => m.offPages(env, uid)).catch(() => new Set());
+  const pages = (st.pages || []).filter((p) => !off.has(String(p.id)));
   if (!pages.length) { if (dirty) await kvPutJson(env, inboxKey(uid), st); return { pages: 0 }; }
   // Nhiều Fanpage: mỗi lượt quét tối đa N trang, xoay vòng (con trỏ chỉ ghi khi có mục mới để tiết kiệm lượt ghi KV).
   const per = Math.max(1, Number(pagesPerTick || env.INBOX_PAGES_PER_TICK) || 10);

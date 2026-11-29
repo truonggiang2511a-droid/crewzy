@@ -23,7 +23,7 @@ import { makeMeter, getFeatures, PLAN_FEATURES } from '../lib/billing.js';
 import { readWebsite } from '../lib/webRead.js';
 import { scanBrandMedia } from '../lib/brandScan.js';
 import { adsReport, setAdStatus } from '../lib/socialAds.js';
-import { listAccounts, removeAccount } from '../lib/socialAccounts.js';
+import { listAccounts, removeAccount, setPage, offPages } from '../lib/socialAccounts.js';
 import { runTool } from '../lib/notify.js';
 import { listOf, refreshPagesIfChanged } from '../lib/inbox.js';
 import { getBot, setBot } from '../lib/socialBot.js';
@@ -226,7 +226,8 @@ export default async (req, env, ctx) => {
   if (url.pathname === '/api/social/accounts') {
     try {
       const tk = req.method === 'POST' ? body.toolkit : url.searchParams.get('toolkit');
-      const r = req.method === 'POST' && body.action === 'go' ? await removeAccount(env, uid, tk, body.id) : await listAccounts(env, uid, tk);
+      const r = req.method === 'POST' && body.action === 'trang' ? await setPage(env, uid, body.page_id, !!body.bat)
+        : req.method === 'POST' && body.action === 'go' ? await removeAccount(env, uid, tk, body.id) : await listAccounts(env, uid, tk);
       return Response.json(r, { status: r.error ? 400 : 200, headers: noStore });
     } catch (e) {
       console.error('social accounts failed', e && e.message);
@@ -306,7 +307,8 @@ export default async (req, env, ctx) => {
   ]);
   if (apps && bot && bot.bot) await refreshPagesIfChanged(env, uid, apps).catch(() => {});
   // Fanpage để khách chọn đăng lên trang nào (đọc 1 lần/24 giờ qua Composio, lưu chung với chatbot inbox:<uid>).
-  const fanpage = apps && apps.facebook ? (await facebookPages(env, uid, { connected: apps }).catch(() => [])).slice(0, 50).map((p) => ({ id: 'facebook:' + p.id, ten: p.name })) : [];
+  const offP = await offPages(env, uid).catch(() => new Set());
+  const fanpage = apps && apps.facebook ? (await facebookPages(env, uid, { connected: apps }).catch(() => [])).filter((p) => !offP.has(String(p.id))).slice(0, 50).map((p) => ({ id: 'facebook:' + p.id, ten: p.name })) : [];
   const posts = jobs.filter((j) => j.loai === 'bai_dang').slice(0, 60);
   const care = jobs.filter((j) => j.loai === 'cham_soc').slice(0, 30);
   return Response.json({

@@ -308,7 +308,9 @@ CHẾ ĐỘ SOCIAL (29/11)     /social (public/social.html + assets/social/, CSS
                           EMAIL DASHBOARD: src/lib/digestHtml.js (bảng + style nội dòng, ô số, cột theo giờ, bài có link, khách cần gọi) ← ops.runDigest (digestText trả data); mailOwner(…, {html, prefix '[Social AI]'}).
                           QUẢNG CÁO: src/lib/socialAds.js + GET/POST /api/social/ads, màn #quang-cao (từ Báo cáo, Kênh): METAADS_GET_AD_ACCOUNTS/GET_INSIGHTS (level ad, dự phòng LIST_ADS từng mẫu),
                           scoreAds so giá/kết quả với trung vị (giu/giu_xem/doi_mau/cho/tat), AI viết chiến lược, KV adsrep 30 phút; Tắt mẫu = METAADS_SET_AD_OBJECT_STATUS PAUSED (khách bấm + xác nhận).
-                          GỠ TÀI KHOẢN: src/lib/socialAccounts.js + GET/POST /api/social/accounts (list/delete Composio, chỉ id của chính khách, gỡ Facebook xoá pages trong inbox) → Kênh "Quản lý, gỡ tài khoản". Test: postnowtest
+                          GỠ TÀI KHOẢN: src/lib/socialAccounts.js + GET/POST /api/social/accounts (list/delete Composio, chỉ id của chính khách, gỡ Facebook xoá pages trong inbox) → Kênh "Quản lý, gỡ tài khoản".
+                          BẬT/TẮT FANPAGE: Meta cho app vào mọi trang khách tick lúc đăng nhập (thường tick sẵn tất cả) → KV socialpages:<uid> {tat:[page_id]} (socialAccounts.setPage/offPages,
+                          POST /api/social/accounts action 'trang'); trang tắt bị lọc ở socialTargets, GET /api/social fanpage, inbox.watchUser (chatbot). Test: postnowtest
 package.json              @composio/core 0.31, @anthropic-ai/sdk, openai; dev: wrangler (npm run dev / npm run deploy)
 ```
 

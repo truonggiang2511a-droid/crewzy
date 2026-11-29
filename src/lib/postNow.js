@@ -30,7 +30,9 @@ export async function socialTargets(env, uid, opts = {}) {
   const { connectedApps } = await import('./connected.js');
   const apps = opts.connected || (await connectedApps(env, uid).catch(() => null)) || {};
   const out = [];
-  if (apps.facebook) for (const p of (await facebookPages(env, uid, { ...opts, connected: apps })).slice(0, 50)) out.push({ id: 'facebook:' + p.id, ten: p.name, nen: 'facebook', page_id: p.id, ...(p.acc ? { acc: p.acc } : {}) });
+  const { offPages } = await import('./socialAccounts.js');
+  const off = await offPages(env, uid).catch(() => new Set());
+  if (apps.facebook) for (const p of (await facebookPages(env, uid, { ...opts, connected: apps })).filter((x) => !off.has(String(x.id))).slice(0, 50)) out.push({ id: 'facebook:' + p.id, ten: p.name, nen: 'facebook', page_id: p.id, ...(p.acc ? { acc: p.acc } : {}) });
   const NAMES = { instagram: 'Instagram', youtube: 'YouTube', upload_post: 'TikTok', linkedin: 'LinkedIn', pinterest: 'Pinterest', threads: 'Threads' };
   for (const [slug, ten] of Object.entries(NAMES)) if (apps[slug]) out.push({ id: slug, ten, nen: slug });
   return out;
