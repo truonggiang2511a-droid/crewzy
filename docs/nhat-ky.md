@@ -218,3 +218,7 @@ Chuyển từ CLAUDE.md mục 5 ngày 23/11/2026. GHI MỤC MỚI VÀO CUỐI FI
 - 29/11/2026 13:5x (Giang: chụp ảnh → AI viết/đăng không được; tên lửa có vệt trắng; hiệu ứng động; ép thương hiệu → kênh → thanh toán (X thoát); nút không xê dịch; giới hạn đúng gói;
   ưu đãi tặng 1 tháng; Starter 5 kênh, chỉ chatbot, mua thêm thương hiệu; Pro 5, Business 10 thương hiệu; nút + thêm thương hiệu). "Không đăng được" theo code: bài đã duyệt nằm ở Sắp đăng
   chờ cron ≤15 phút, chưa chọn kênh chỉ báo 4 giây → nay chọn sẵn kênh, lỗi hiện tại chỗ, nhãn "Đang chờ đăng". Đã thử: npm test, Playwright 3 bước, khoá Starter. CHƯA thử: log AI viết bài trên bản thật.
+- 29/11/2026 14:4x (Giang: Pro vẫn ra 199.500đ; mở All; gói 0đ dùng thử 3 kênh, 3 ngày, đủ tính năng + MCP, hết hạn hiện bảng giá nổi; nối nhiều Fanpage từ nhiều Facebook; Pro 30 kênh, Fanpage tính riêng; "Đưa lên").
+  Nguyên nhân 199.500đ: dùng lại đơn chờ cũ tạo lúc giảm 50% → huỷ đơn lệch giá. Chọn 3 ngày (Giang ghi cả 7 và 3). SOCIAL_MODE mặc định all trong code (biến dashboard nếu có vẫn đè).
+  Business "không giới hạn" = mỗi nền tảng tới 10 tài khoản (trần Composio), ghi rõ trên thẻ. Đã thử: npm test (socialtest dùng thử/hết hạn/đơn sai giá, inboxtest 2 tài khoản FB), Playwright 320/390/1440.
+  CHƯA thử thật: nối Facebook thứ 2, chatbot trả lời Fanpage của tài khoản thứ 2, đơn Pro trên bản thật, khách mới tự bật dùng thử.

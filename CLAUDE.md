@@ -254,7 +254,7 @@ render/                   MÁY DỰNG VIDEO (23/11): Worker RIÊNG "crewzy-rende
                           khách nối MCP thì AI của khách dựng bằng SKILL/công cụ của khách (MCP_MEDIA_FREE ưu tiên skill), duyệt + đăng trong chat của khách, Crewzy đăng + chăm sóc khách
 CHẾ ĐỘ SOCIAL (29/11)     /social (public/social.html + assets/social/, CSS riêng; 5 tab + Tạo bài, Thư viện, Tài khoản, Thanh toán; đổi tab bằng #hash). API gộp src/routes/social.js
                           (/api/social, /post, /approve), dùng lại phiếu bai_dang + approvePosts + Kho + leads. "Đăng ngay" = hen_gio lúc hiện tại để cron nhặt (≤15 phút).
-                          Công tắc SOCIAL_MODE admin (mặc định, chỉ ADMIN_EMAILS) | all | off; menu cũ KHÔNG link sang. Gói social_starter/pro/business(+_nam) ở src/lib/social.js,
+                          Công tắc SOCIAL_MODE all (mặc định từ 29/11 chiều) | admin (chỉ ADMIN_EMAILS) | off; menu cũ KHÔNG link sang. Gói social_starter/pro/business(+_nam) ở src/lib/social.js,
                           không đổi gói Crewzy; ưu đãi 50% 3 đơn tháng Pro/Business (SOCIAL_PROMO=off để tắt). CHƯA làm: trần bài theo tháng, giới hạn kênh đúng theo thẻ gói,
                           MCP riêng Business, thẻ/MoMo, tab quảng cáo. Mở cho khách (SOCIAL_MODE=all) phải xử lý các mục này hoặc sửa chữ trên thẻ gói. Test: socialtest
   (29/11 trưa)            Giang: Social là SaaS micro dùng Composio làm trung gian (khách tự nối, KHÔNG tự xin duyệt app nền tảng). Thanh dưới: Trang chủ · Lịch · CAMERA giữa
@@ -275,6 +275,13 @@ CHẾ ĐỘ SOCIAL (29/11)     /social (public/social.html + assets/social/, CSS
                           mcpLink ?app=social, /api/social/write, /api/social/post (monthPosts). Ưu đãi = tặng thêm 30 ngày đơn tháng đầu (promoDays), giá giữ nguyên.
                           /api/social trả bat_dau {thuong_hieu, kenh, da_tra} → giao diện ÉP #bat-dau 3 bước (Thương hiệu tên+sản phẩm → kênh → thanh toán, X bỏ qua = sessionStorage
                           social.skipPay). Nhiều thương hiệu ở #thuong-hieu dùng /api/doanh-nghiep (app:'social'). Lỗi đăng/AI hiện tại chỗ (.err), mặc định chọn sẵn kênh đã nối.
+  (29/11 14:4x)           DÙNG THỬ 0đ: plan social_trial (billing.js, không bán, không có trong SOCIAL_PLANS) = Pro thu nhỏ 3 kênh + 3 Fanpage, đủ AI viết/MCP/quảng cáo; GET /api/social tự bật
+                          (startTrial cfg socialTrialConfig: 3 ngày, 300 credit, SOCIAL_TRIAL_JSON / SOCIAL_TRIAL=off) khi khách chưa từng có gói + đã xong bước Thương hiệu; chung lượt 'dung_thu'.
+                          Hết hạn → bat_dau.da_tra false → ép #bat-dau bước 3 "Hết thời gian dùng thử", .total sticky + .hot. goi.dung_thu {dang_dung, het, het_han, vua_bat}.
+                          KÊNH = tổng tài khoản mạng xã hội (socialChannelCount, KHÔNG tính Facebook — Fanpage tính riêng): Starter 5 kênh/5 Fanpage, Pro 30/10, Business không giới hạn/50;
+                          tai_khoan ≤10/nền tảng (Composio multiAccount.maxAccountsPerToolkit 2–10). NHIỀU TÀI KHOẢN FACEBOOK: inbox.ensurePages đọc Fanpage từng tài khoản (listAccountIds),
+                          page.acc → runTool(...,acc) = connectedAccountId; replyPrompt ghi mã tài khoản; refreshPagesIfChanged khi số tài khoản FB đổi. Kênh có hướng dẫn đăng xuất → "+ Tài khoản".
+                          billing/order: đơn chờ lệch giá/ngày (vd. Pro 199.500đ thời giảm 50%) → cancelled, tạo đơn mới đúng giá.
 package.json              @composio/core 0.31, @anthropic-ai/sdk, openai; dev: wrangler (npm run dev / npm run deploy)
 ```
 
