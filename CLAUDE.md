@@ -226,6 +226,8 @@ Nhiều thương hiệu/1 link  src/lib/mcpBrand.js (23/11): link MCP ký theo m
   (MCP, 23/11)            cổng đọc mỗi yêu cầu → uid = thương hiệu đã chọn cho Brain/Kho/phiếu/bộ nhớ/hạn mức; linkAllowed + touchLink vẫn theo mã link. Khác mã link thì
                           COMPOSIO_MULTI_EXECUTE_TOOL chạy bằng tools.execute với tài khoản thương hiệu đã chọn (không gửi phiên cũ), MANAGE_CONNECTIONS → link Kết nối.
                           instructions liệt kê các thương hiệu khi ≥2. Test: gatewaytest. Khách phải ngắt/nối lại connector để thấy công cụ mới
+  (29/11 22:xx)           NHIỀU TÀI KHOẢN/1 NỀN TẢNG ở thương hiệu phụ: multiExecuteAs đổi trường "account" (mã ca_…, số thứ tự, @tên) → connectedAccountId; sai tên = lỗi kèm danh sách,
+                          không chạy mặc định; MANAGE_CONNECTIONS action list trả danh sách (listConnectionsAs). Test: accounttest
 Agency (23/11)            Doanh nghiệp con = mã khách "<chủ>-b<n>" (cookie cz_biz, KV biz:<chủ>, /api/doanh-nghiep tao|chon|doi_ten, src/routes/business.js); resolveUid trả
                           {uid, owner, biz}; billing.js ownerUid() trong getAccount/charge/grant… → tiền/gói theo chủ; trang Gói dùng owner, 4 bước theo DN. layout.js: ô chọn DN
 Bộ nhớ AI học khách (23/11) src/lib/memory.js: KV mem:<uid> (≤80 ghi chú, loại phong_cach/tu_ngu/quy_tac/gop_y/cach_lam/thong_tin, trùng bỏ, đầy bỏ cũ trừ quy_tac);
