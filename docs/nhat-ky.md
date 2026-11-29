@@ -245,3 +245,4 @@ Chuyển từ CLAUDE.md mục 5 ngày 23/11/2026. GHI MỤC MỚI VÀO CUỐI FI
 
 
 - 29/11 20:51 — Giang: "AI không đọc được web". Đọc dự phòng qua Jina Reader cho trang chặn máy/JavaScript, JSON Mode Workers AI cho bước học thương hiệu, AI lỗi vẫn điền phần đọc được. Đã thử: npm test, gọi Jina thật. CHƯA thử: JSON Mode trên bản live.
+- 29/11 21:11 — Đưa lên bản ghi lý do đọc dự phòng. Thử thật excalidraw.com: doc_du_phong_loi HTTP 429 (Jina giới hạn khi không có khoá) → Giang cần đặt JINA_API_KEY.

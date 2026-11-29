@@ -322,6 +322,7 @@ CHẾ ĐỘ SOCIAL (29/11)     /social (public/social.html + assets/social/, CSS
   (29/11 20:5x)           ĐỌC WEB DỰ PHÒNG: webRead.readWebsite(url, {fallback, env}) — đọc thẳng lỗi (chặn máy, 403…) hoặc <300 chữ (trang JavaScript) → readViaReader qua r.jina.ai (miễn phí,
                           JINA_API_KEY tuỳ chọn, WEB_FALLBACK=off tắt); giữ logo/ảnh/video của lần đọc thẳng. Dùng ở /api/social/learn, CREWZY_DOC_WEB, brand-from-web. llm.aiText {schema} →
                           JSON Mode Workers AI (response_format json_schema, lỗi thì thử lại không schema). learnBrand: AI hỏng/không ra JSON → guessBrand (tiêu đề → tên, mô tả + mục → sản phẩm), không báo lỗi.
+                          Bản thật 29/11 21:1x: Jina trả HTTP 429 khi gọi không khoá từ Cloudflare (IP dùng chung) → CẦN JINA_API_KEY. Lý do lỗi ghi ở data.doc_du_phong_loi.
 package.json              @composio/core 0.31, @anthropic-ai/sdk, openai; dev: wrangler (npm run dev / npm run deploy)
 ```
 
