@@ -266,6 +266,15 @@ CHẾ ĐỘ SOCIAL (29/11)     /social (public/social.html + assets/social/, CSS
                           POST /api/brand GHI ĐÈ cả brand (refs mất nếu không gửi) → Social luôn gửi brand đầy đủ. TikTok: Composio tiktok không có OAuth dùng chung, không có công cụ
                           bình luận, app chưa duyệt chỉ SELF_ONLY (docs.composio.dev 29/11) → Social nối TikTok qua upload_post (khoá API của khách, gói Upload-Post có TikTok);
                           ops.runDuePosts nhắc UPLOAD_POST_PUBLISH_POST cho kênh TikTok. Kế hoạch bán + khoá cần có: docs/ke-hoach-ban-social-ai.md
+  (29/11 chiều)           CHATBOT SOCIAL: src/lib/socialBot.js KV socialbot:<uid> {bot, bao_cao} + chỉ mục socialbotidx (ghi khi bật/tắt) · POST /api/social/bot (gate khi bật).
+                          bot → inbox.runInbox trực Fanpage như khách Run (không cần lịch); replyPrompt thêm ƯU TIÊN XIN SỐ ĐIỆN THOẠI + TƯ VẤN BẰNG ẢNH THẬT (CREWZY_KHO).
+                          bao_cao → ops.runDigest gửi bản 22:00 qua Gmail khách (mailOwner); digestText thêm BÀI ĐÃ ĐĂNG HÔM NAY + CHĂM SÓC KHÁCH. Huấn luyện chatbot ở #thuong-hieu
+                          = /api/bo-nho (mem:<uid>, AI nào cũng đọc). Kênh có nhóm Email báo cáo (Gmail).
+  (29/11 13:5x)           GÓI SOCIAL THẬT: billing.js PLAN_FEATURES.social_* có so_kenh, bai_thang, ai_viet, mcp_social, quang_cao, doanh_nghiep(_max). Starter: 5 kênh, 60 bài/tháng,
+                          chatbot, KHÔNG AI viết/MCP/quảng cáo, mua thêm thương hiệu "+th<n>" (≤4, 100.000đ/tháng); Pro 5 thương hiệu; Business 10. Chặn ở: connect.js (quảng cáo, số kênh),
+                          mcpLink ?app=social, /api/social/write, /api/social/post (monthPosts). Ưu đãi = tặng thêm 30 ngày đơn tháng đầu (promoDays), giá giữ nguyên.
+                          /api/social trả bat_dau {thuong_hieu, kenh, da_tra} → giao diện ÉP #bat-dau 3 bước (Thương hiệu tên+sản phẩm → kênh → thanh toán, X bỏ qua = sessionStorage
+                          social.skipPay). Nhiều thương hiệu ở #thuong-hieu dùng /api/doanh-nghiep (app:'social'). Lỗi đăng/AI hiện tại chỗ (.err), mặc định chọn sẵn kênh đã nối.
 package.json              @composio/core 0.31, @anthropic-ai/sdk, openai; dev: wrangler (npm run dev / npm run deploy)
 ```
 

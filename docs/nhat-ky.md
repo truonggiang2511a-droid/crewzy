@@ -213,3 +213,8 @@ Chuyển từ CLAUDE.md mục 5 ngày 23/11/2026. GHI MỤC MỚI VÀO CUỐI FI
 - 29/11/2026 12:5x (Giang: tên lửa 3D, camera thay nút tin nhắn, AI viết bài, chỉnh màu, MCP/Thương hiệu/skill nằm trong Social, TikTok nếu Composio có; "Đưa lên", không cần duyệt app nền tảng, dùng Composio làm trung gian).
   Đã làm như mục CHẾ ĐỘ SOCIAL (29/11 trưa) trong CLAUDE.md + docs/ke-hoach-ban-social-ai.md. Đã thử: npm test (socialtest có skill, write 503 khi thiếu khoá, learn 400), Playwright chọn ảnh → tự chỉnh màu → Tạo bài, lưu nháp.
   CHƯA thử thật (máy thử không có khoá Composio/Anthropic): Cài đặt Claude (tạo link), AI viết bài, AI học Fanpage, kết nối upload_post (vẫn trong UNVERIFIED: Giang mở /api/connect?toolkit=upload_post&thu=1 khi đăng nhập admin). Khách đã nối Claude phải ngắt/nối lại để thấy CREWZY_SKILL.
+- 29/11/2026 13:1x (Giang: chatbot trực tin nhắn, bình luận chạy nền khi tắt app, huấn luyện chatbot, ưu tiên xin số, gửi ảnh Kho, email báo cáo hằng ngày). Đã làm socialBot.js + nối inbox/digest,
+  thẻ Chatbot ở Hộp thư, Huấn luyện ở Thương hiệu, Gmail ở Kênh. CHƯA thử thật: Fanpage thật khi tắt app, email 22:00, gửi ảnh qua Messenger.
+- 29/11/2026 13:5x (Giang: chụp ảnh → AI viết/đăng không được; tên lửa có vệt trắng; hiệu ứng động; ép thương hiệu → kênh → thanh toán (X thoát); nút không xê dịch; giới hạn đúng gói;
+  ưu đãi tặng 1 tháng; Starter 5 kênh, chỉ chatbot, mua thêm thương hiệu; Pro 5, Business 10 thương hiệu; nút + thêm thương hiệu). "Không đăng được" theo code: bài đã duyệt nằm ở Sắp đăng
+  chờ cron ≤15 phút, chưa chọn kênh chỉ báo 4 giây → nay chọn sẵn kênh, lỗi hiện tại chỗ, nhãn "Đang chờ đăng". Đã thử: npm test, Playwright 3 bước, khoá Starter. CHƯA thử: log AI viết bài trên bản thật.
