@@ -54,7 +54,9 @@ export default {
     try {
       // Trang tĩnh phục vụ đúng tên file .html (html_handling: none) → '/' trả về index.html.
       if (pathname === '/') return env.ASSETS.fetch(new Request(new URL('/index.html', request.url), request));
-      if (pathname === '/social' || pathname === '/social/') return env.ASSETS.fetch(new Request(new URL('/social.html', request.url), request));
+      // Trang dùng đường dẫn tương đối nên bản có gạch cuối phải chuyển về /social.
+      if (pathname === '/social/') return Response.redirect(new URL('/social' + new URL(request.url).search, request.url).href, 301);
+      if (pathname === '/social') return env.ASSETS.fetch(new Request(new URL('/social.html', request.url), request));
       if (pathname.startsWith('/mcp/')) return await mcpGateway(request, env, ctx);
       if (pathname.startsWith('/api/img/')) return await serveImage(request, env);
       if (pathname.startsWith('/api/media/')) return await serveMedia(request, env);
