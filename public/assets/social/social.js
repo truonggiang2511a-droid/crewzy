@@ -107,10 +107,12 @@
     '<path d="M52 20c-3 8-4 20-3 34" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".75" fill="none"/></g></svg>';
 
   var CHANNELS = [
-    ['facebook', 'Facebook Fanpage', 'social'], ['instagram', 'Instagram', 'social'], ['youtube', 'YouTube', 'social'], ['tiktok', 'TikTok', 'soon'],
+    ['facebook', 'Facebook Fanpage', 'social'], ['instagram', 'Instagram', 'social'], ['youtube', 'YouTube', 'social'],
+    // TikTok: Composio chưa có đăng nhập TikTok dùng chung (cần app TikTok đã duyệt) → đăng công khai qua Upload-Post (khoá API của khách, cũng nối qua Composio).
+    ['upload_post', 'TikTok', 'social'],
     ['linkedin', 'LinkedIn', 'social'], ['pinterest', 'Pinterest', 'social'], ['metaads', 'Meta Ads', 'ads'], ['googleads', 'Google Ads', 'ads'], ['tiktok_ads', 'TikTok Ads', 'ads']
   ];
-  function logo(slug) { return '<img src="https://logos.composio.dev/api/' + (slug === 'tiktok_ads' ? 'tiktok' : slug) + '" alt="" loading="lazy">'; }
+  function logo(slug) { return '<img src="https://logos.composio.dev/api/' + (slug === 'tiktok_ads' || slug === 'upload_post' ? 'tiktok' : slug) + '" alt="" loading="lazy">'; }
 
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function safeUrl(u) { return /^https?:\/\//i.test(String(u || '')) || /^\/api\//.test(String(u || '')) ? String(u) : '#'; }
@@ -395,14 +397,15 @@
     var group = function (g) {
       return CHANNELS.filter(function (c) { return c[2] === g || (g === 'social' && c[2] === 'soon'); }).map(function (c) {
         var k = D.kenh && D.kenh[c[0]];
-        var sub = D.kenh === null ? '<small>Chưa kiểm tra được</small>' : k ? '<small class="on">● Đã kết nối ' + k + ' tài khoản</small>' : c[2] === 'soon' ? '<small>Sắp có</small>' : '<small>Chưa kết nối</small>';
+        var sub = D.kenh === null ? '<small>Chưa kiểm tra được</small>' : k ? '<small class="on">● Đã kết nối' + (c[0] === 'upload_post' ? ' qua Upload-Post' : ' ' + k + ' tài khoản') + '</small>' : c[2] === 'soon' ? '<small>Sắp có</small>' : '<small>' + (c[0] === 'upload_post' ? 'Đăng video, ảnh qua Upload-Post' : 'Chưa kết nối') + '</small>';
         return '<div class="card ch"><span class="lg">' + logo(c[0]) + '</span><div><b>' + c[1] + '</b>' + sub + '</div>' +
           (c[2] === 'soon' ? '<span class="pill">Sắp có</span>' : '<button type="button" class="btn ' + (k ? 'soft' : 'outline') + '" data-connect="' + c[0] + '">' + (k ? '+ Thêm' : 'Kết nối') + '</button>') + '</div>';
       }).join('');
     };
     var sum = '<section class="card sum">' + fi('link') + '<div><b>' + (D.kenh === null ? 'Chưa kiểm tra được kênh' : n ? 'Đã kết nối ' + n + '/' + avail.length + ' kênh' : 'Chưa kết nối kênh nào') + '</b><small>Kết nối một lần, đăng lên nhiều nơi cùng lúc</small>' +
       '<div class="prog"><i style="width:' + Math.round(n / avail.length * 100) + '%"></i></div></div></section>';
-    return bar('Kênh kết nối') + sum + '<h2 class="sect">Mạng xã hội</h2><div class="list">' + group('social') + '</div><h2 class="sect">Nền tảng quảng cáo</h2><div class="list">' + group('ads') + '</div>' +
+    var tk = D.kenh && D.kenh.upload_post ? '' : '<p class="hint">TikTok: tạo tài khoản ở upload-post.com (gói có TikTok), nối TikTok trong đó, lấy khoá API rồi bấm Kết nối ở dòng TikTok và dán khoá. Bài đăng công khai ngay, không cần chờ TikTok duyệt app.</p>';
+    return bar('Kênh kết nối') + sum + '<h2 class="sect">Mạng xã hội</h2><div class="list">' + group('social') + '</div>' + tk + '<h2 class="sect">Nền tảng quảng cáo</h2><div class="list">' + group('ads') + '</div>' +
       '<a class="banner press" href="#ai">' + fi('spark') + '<div><b>Kết nối AI của bạn (MCP)</b><small>Claude, ChatGPT làm nội dung theo thương hiệu và thư viện</small></div>' + ic('right') + '</a>';
   }
 

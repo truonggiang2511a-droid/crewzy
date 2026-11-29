@@ -257,6 +257,15 @@ CHẾ ĐỘ SOCIAL (29/11)     /social (public/social.html + assets/social/, CSS
                           Công tắc SOCIAL_MODE admin (mặc định, chỉ ADMIN_EMAILS) | all | off; menu cũ KHÔNG link sang. Gói social_starter/pro/business(+_nam) ở src/lib/social.js,
                           không đổi gói Crewzy; ưu đãi 50% 3 đơn tháng Pro/Business (SOCIAL_PROMO=off để tắt). CHƯA làm: trần bài theo tháng, giới hạn kênh đúng theo thẻ gói,
                           MCP riêng Business, thẻ/MoMo, tab quảng cáo. Mở cho khách (SOCIAL_MODE=all) phải xử lý các mục này hoặc sửa chữ trên thẻ gói. Test: socialtest
+  (29/11 trưa)            Giang: Social là SaaS micro dùng Composio làm trung gian (khách tự nối, KHÔNG tự xin duyệt app nền tảng). Thanh dưới: Trang chủ · Lịch · CAMERA giữa
+                          (bảng #sheet trong social.html: chụp/quay/chọn/Thư viện/AI viết) · Kênh · Báo cáo; Hộp thư vào từ Trang chủ. Ảnh tự chỉnh màu trên máy khách (enhance(), canvas).
+                          Trang trong app: #ai (Cài đặt Claude 1 bấm, link /api/mcp-link?app=social → tên "Social AI · …" → cổng MCP thêm SOCIAL_INTRO; ChatGPT "Sắp có"; lệnh mẫu P1–P8;
+                          mẫu tham khảo = brand.refs mã V/A/L/T; skill S…), #thuong-hieu (AI học từ website + Fanpage), #thu-vien (tải lên/xoá Kho). KHÔNG link sang trang Crewzy.
+                          API: /api/social/write (Haiku viết từ Brain, gate 2 credit + meter.tokens), /api/social/learn (readWebsite + FACEBOOK_LIST_MANAGED_PAGES/GET_PAGE_POSTS qua runTool),
+                          /api/social/skills. src/lib/skills.js: KV skills:<uid> ≤50, CREWZY_SKILL (xem|luu|xoa) cho chat + MCP, skillsBlock + PROMPTS vào instructions mọi link.
+                          POST /api/brand GHI ĐÈ cả brand (refs mất nếu không gửi) → Social luôn gửi brand đầy đủ. TikTok: Composio tiktok không có OAuth dùng chung, không có công cụ
+                          bình luận, app chưa duyệt chỉ SELF_ONLY (docs.composio.dev 29/11) → Social nối TikTok qua upload_post (khoá API của khách, gói Upload-Post có TikTok);
+                          ops.runDuePosts nhắc UPLOAD_POST_PUBLISH_POST cho kênh TikTok. Kế hoạch bán + khoá cần có: docs/ke-hoach-ban-social-ai.md
 package.json              @composio/core 0.31, @anthropic-ai/sdk, openai; dev: wrangler (npm run dev / npm run deploy)
 ```
 

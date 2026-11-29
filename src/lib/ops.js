@@ -83,7 +83,8 @@ export async function runDuePosts(env, { now = new Date() } = {}) {
         await enqueue(env, uid, { tieu_de: 'Đăng bài hẹn giờ' }, `ĐĂNG THEO GIỜ HẸN: tới giờ đăng các phiếu khách ĐÃ DUYỆT: ${ids.join(', ')}.\n`
           + 'Với từng phiếu: đọc đủ nội dung bằng CREWZY_VIEC_CAN_LAM id=<mã>, đăng ĐÚNG nội dung và ảnh/video trong phiếu lên đúng các kênh ghi trong phiếu (công cụ của app đã nối; '
           + 'bài có "BÌNH LUẬN ĐẦU TIÊN" thì bình luận ngay dưới bài). Đăng xong gọi CREWZY_NOP_KET_QUA id=<mã>, trang_thai da_dang, lien_ket = link bài từng kênh. '
-          + 'Kênh nào lỗi thì ghi vào ghi_chu, không đăng lại kênh đã thành công. Không sửa nội dung, không tạo ảnh/video mới, không hỏi lại.');
+          + 'Kênh nào lỗi thì ghi vào ghi_chu, không đăng lại kênh đã thành công. Không sửa nội dung, không tạo ảnh/video mới, không hỏi lại. '
+          + 'Kênh TikTok: đăng bằng UPLOAD_POST_PUBLISH_POST (platform tiktok; video → content_type video, nhiều ảnh → photos; profile_username lấy từ UPLOAD_POST_LIST_PROFILES), chưa nối Upload-Post thì dùng TIKTOK_PUBLISH_VIDEO / TIKTOK_POST_PHOTO.');
         queued += due.length;
       }
       if (con_hen) keep.push(uid);
