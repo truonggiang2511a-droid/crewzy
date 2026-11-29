@@ -1,0 +1,165 @@
+// 29/11 tối: đăng ngay + lệch 2 phút mỗi Fanpage, khoá chống đăng trùng, bảng Social AI, link MCP ngắn, quét logo website, email dashboard, chấm quảng cáo.
+// Chạy: node --no-warnings scripts/postnowtest.mjs
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { listJobs, createJobs, submitResult, takeDuePosts } from '../src/lib/jobs.js';
+import { expandTargets, schedulePerTarget, runDueForUser, publishFacebook, claimPost, socialApprove, takeSoon, GAP_MS, slugOf } from '../src/lib/postNow.js';
+import { makeShort, resolveShort, mcpOrigin, SHORT_RE } from '../src/lib/mcpLinks.js';
+import { findBrandMedia } from '../src/lib/webRead.js';
+import { scanBrandMedia } from '../src/lib/brandScan.js';
+import { getBrand } from '../src/lib/brand.js';
+import { digestHtml } from '../src/lib/digestHtml.js';
+import { scoreAds, resultOf, adsReport } from '../src/lib/socialAds.js';
+import { socialUiHtml, SOCIAL_UI_URI } from '../src/lib/socialUi.js';
+
+const db = new DatabaseSync(':memory:');
+const DB = { prepare(sql) { let p = []; const s = {
+  bind(...a) { p = a; return s; },
+  async run() { const st = db.prepare(sql); return { meta: { changes: Number((p.length ? st.run(...p) : st.run()).changes) } }; },
+  async first() { return db.prepare(sql).get(...p) ?? null; }, async all() { return { results: db.prepare(sql).all(...p) }; } }; return s; } };
+const store = new Map();
+const KV = { async get(k, o) { const v = store.get(k); if (v == null) return null; return (o === 'json' || (o && o.type === 'json')) ? JSON.parse(v) : v; }, async put(k, v) { store.set(k, v); } };
+globalThis.fetch = async () => new Response('offline', { status: 503 });
+const env = { DB, KV, TEST_OFFLINE: '1' };
+const uid = 'pn-1';
+const PAGES = [{ id: 'facebook:111', ten: 'Nhà Xinh Q7', nen: 'facebook', page_id: '111' }, { id: 'facebook:222', ten: 'Nhà Xinh Bình Chánh', nen: 'facebook', page_id: '222', acc: 'ca_2' }, { id: 'instagram', ten: 'Instagram', nen: 'instagram' }];
+
+// Tách đích
+assert.equal(slugOf('Facebook Fanpage'), 'facebook');
+assert.deepEqual(expandTargets(['Facebook Fanpage'], PAGES).map((t) => t.id), ['facebook:111', 'facebook:222'], 'Facebook → mọi Fanpage');
+assert.deepEqual(expandTargets(['Facebook Fanpage', 'Instagram'], PAGES, ['facebook:222', 'instagram']).map((t) => t.id), ['facebook:222', 'instagram'], 'khách chọn trang');
+assert.deepEqual(expandTargets(['YouTube'], PAGES).map((t) => t.nen), ['youtube'], 'kênh chưa có trong danh sách vẫn giữ');
+
+// Lệch 2 phút mỗi đích, phiếu sau cùng nhom
+const mk = async (title, media = []) => {
+  const [j] = await createJobs(env, uid, [{ tieu_de: title, yeu_cau: 'x', nguon: 'social' }]);
+  await submitResult(env, uid, 'https://x.test', { id: j.id, tieu_de: title, loai: 'bai_dang', noi_dung: title + '\nBÌNH LUẬN ĐẦU TIÊN: xem thêm', media, kenh: ['Facebook Fanpage', 'Instagram'], trang_thai: 'cho_duyet' });
+  return j.id;
+};
+const id1 = await mk('Nhà mới', ['https://x.test/api/media/a.jpg', 'https://x.test/api/media/b.jpg']);
+const t0 = Date.now();
+const sc = await schedulePerTarget(env, uid, [id1], PAGES, t0, 'Bạn', t0);
+assert.equal(sc.lich.length, 3);
+assert.deepEqual(sc.lich.map((l) => Date.parse(l.gio_dang) - t0), [0, GAP_MS, 2 * GAP_MS], 'lệch 2 phút');
+let jobs = await listJobs(env, uid);
+const grp = jobs.filter((j) => j.id === id1 || j.nhom === id1);
+assert.equal(grp.length, 3);
+assert.equal(grp.find((j) => j.dich.id === 'facebook:222').ket_qua.kenh[0], 'Facebook · Nhà Xinh Bình Chánh');
+assert.ok(JSON.parse(store.get('postsoon')).some((x) => x.uid === uid), 'vào chỉ mục cron mỗi phút');
+assert.deepEqual(await takeSoon(env, t0 + 1000), [uid]);
+
+// Đăng bằng code: chỉ trang tới giờ, nhiều ảnh → MULTI_PHOTO, đúng tài khoản; trang 2 chưa tới giờ
+const calls = [];
+const run = async (e, u, slug, args, acc) => { calls.push({ slug, args, acc }); return { data: { id: '111_999' } }; };
+const r1 = await runDueForUser(env, uid, { nowMs: t0 + 1000, run });
+assert.equal(r1.done.length, 1);
+assert.equal(calls[0].slug, 'FACEBOOK_CREATE_MULTI_PHOTO_POST');
+assert.equal(calls[0].args.page_id, '111');
+assert.ok(!/BÌNH LUẬN ĐẦU TIÊN/.test(calls[0].args.message), 'bỏ phần bình luận đầu khỏi bài');
+jobs = await listJobs(env, uid);
+assert.equal(jobs.find((j) => j.id === id1).trang_thai, 'da_dang');
+assert.deepEqual(jobs.find((j) => j.id === id1).ket_qua.lien_ket.slice(-1), ['https://www.facebook.com/111_999']);
+const r2 = await runDueForUser(env, uid, { nowMs: t0 + GAP_MS + 1000, run });
+assert.equal(r2.done.length, 1);
+assert.equal(calls[1].acc, 'ca_2', 'Fanpage của tài khoản Facebook thứ 2');
+const r3 = await runDueForUser(env, uid, { nowMs: t0 + 3 * GAP_MS, run });
+assert.equal(r3.rest.length, 1, 'Instagram để Trợ lý đăng');
+assert.equal(calls.length, 2);
+
+// Khoá D1: cùng phiếu chỉ đăng 1 lần
+assert.equal(await claimPost(env, 'abc'), true);
+assert.equal(await claimPost(env, 'abc'), false);
+
+// Lỗi đăng → về Chờ duyệt kèm lý do, nhả khoá
+const id2 = await mk('Bài lỗi');
+await schedulePerTarget(env, uid, [id2], [PAGES[0]], Date.now(), 'Bạn');
+const bad = async () => { throw new Error('Trang chưa cấp quyền'); };
+const rb = await runDueForUser(env, uid, { nowMs: Date.now() + 1000, run: bad });
+assert.equal(rb.fail.length, 1);
+const jb = (await listJobs(env, uid)).find((j) => j.id === id2);
+assert.equal(jb.trang_thai, 'cho_duyet');
+assert.match(jb.ket_qua.ghi_chu, /chưa cấp quyền/);
+assert.equal(await claimPost(env, id2), true, 'nhả khoá để đăng lại');
+
+// Video → FACEBOOK_CREATE_VIDEO_POST; chữ → CREATE_POST
+const vjob = { dich: PAGES[0], ket_qua: { noi_dung: 'Video nhà', media: [{ loai: 'video', link: 'https://x.test/api/media/v.mp4' }] } };
+const c2 = [];
+await publishFacebook(env, uid, vjob, { run: async (e, u, slug, args) => { c2.push(slug); assert.equal(args.file_url, 'https://x.test/api/media/v.mp4'); return { data: { id: '9' } }; } });
+await publishFacebook(env, uid, { dich: PAGES[0], ket_qua: { noi_dung: 'Chỉ chữ', media: [] } }, { run: async (e, u, slug) => { c2.push(slug); return { data: {} }; } });
+assert.deepEqual(c2, ['FACEBOOK_CREATE_VIDEO_POST', 'FACEBOOK_CREATE_POST']);
+
+// Duyệt từ chat (link Social AI): đăng ngay → Fanpage Social AI đăng, Instagram AI của khách tự đăng (không đặt giờ)
+const id3 = await mk('Từ Claude');
+let posted = 0;
+const ap = await socialApprove({ ...env }, uid, { ids: [id3], cach: 'dang_ngay', dich: ['facebook:111', 'instagram'] }, 'Claude', { targets: PAGES, postNow: async () => { posted++; return { posted: 1 }; } });
+assert.equal(posted, 1);
+assert.equal(ap.data.lich.length, 2);
+assert.equal(ap.data.lich.find((x) => x.ten === 'Instagram').ban_tu_dang, true);
+assert.match(ap.data.viec_tiep, /KHÔNG đăng lại/);
+jobs = await listJobs(env, uid);
+assert.ok(!jobs.find((j) => (j.id === id3 || j.nhom === id3) && j.dich && j.dich.nen === 'instagram').gio_dang, 'Instagram không hẹn giờ → Trợ lý không đăng trùng');
+const gv = await socialApprove(env, uid, { ids: [await mk('Giờ vàng')], cach: 'gio_vang' }, 'Claude', { targets: PAGES });
+assert.ok(gv.data.lich.every((x) => !x.ban_tu_dang));
+
+// Link MCP ngắn
+const code = await makeShort(env, 'v3.rat-dai-token');
+assert.ok(SHORT_RE.test(code));
+assert.equal(await resolveShort(env, code), 'v3.rat-dai-token');
+assert.equal(await resolveShort(env, 'khong-phai-ma'), null);
+assert.equal(mcpOrigin({ SOCIAL_MCP_ORIGIN: 'https://connect.socialai.dev/' }, 'https://crewzy.x', true), 'https://connect.socialai.dev');
+assert.equal(mcpOrigin({ SOCIAL_MCP_ORIGIN: 'https://connect.socialai.dev' }, 'https://crewzy.x', false), 'https://crewzy.x');
+assert.equal(mcpOrigin({ SOCIAL_MCP_ORIGIN: 'javascript:alert(1)' }, 'https://crewzy.x', true), 'https://crewzy.x');
+
+// Quét logo, video website → Thư viện + Mẫu tham khảo
+const m = findBrandMedia('<link rel="icon" href="/f.png"><img class="site-logo" src="/l.png"><iframe src="https://www.youtube.com/embed/abcdefg"></iframe>', new URL('https://shop.vn/'));
+assert.equal(m.logo[0].url, 'https://shop.vn/l.png');
+assert.equal(m.video[0].kieu, 'nhung');
+const added = [];
+const rehost = async (e, u, o, url) => (/f\.png|l\.png|a\.jpg/.test(url) ? { kind: 'image', link: 'https://x.test/api/media/' + url.split('/').pop() } : null);
+const scan = await scanBrandMedia(env, 'brand-1', 'https://x.test', { url: 'https://shop.vn/', logo: m.logo, anh: [{ url: 'https://shop.vn/a.jpg' }, { url: 'https://shop.vn/l.png' }], video: m.video },
+  { rehost, add: async (e, u, it) => { added.push(it); return 'id'; } });
+assert.equal(scan.logo, 'https://x.test/api/media/l.png');
+assert.deepEqual(scan.anh, ['https://x.test/api/media/a.jpg'], 'logo không lặp trong ảnh');
+assert.equal(added.length, 2);
+const b = await getBrand(env, 'brand-1');
+assert.deepEqual(b.refs.map((r) => r.ma), ['L1', 'T1', 'V1']);
+assert.equal(b.refs[2].link, 'https://www.youtube.com/watch?v=abcdefg');
+
+// Email dashboard
+const html = digestHtml({ ngay: '29/11/2026', slot: 22, so: { da_dang: 3, tra_loi: 5, lead: 2, lead_nong: 1, doanh_thu: 1500000, chot: 1 }, gio: Array.from({ length: 24 }, (_, h) => ({ dang: h === 9 ? 2 : 0, tra_loi: h === 20 ? 3 : 0, khach: 0 })),
+  bai: [{ luc: new Date().toISOString(), tieu_de: 'Nhà <mới>', kenh: 'Facebook · Q7', link: 'https://facebook.com/1' }], can_goi: [{ ten: 'Anh Nam', sdt: '0909', nguon: 'Facebook', nong: true }], viec: ['Đăng bài: 3'], ngay_mai: ['07:00 Đăng bài'] },
+{ origin: 'https://x.test', social: true });
+assert.match(html, /Social AI/);
+assert.match(html, /Nhà &lt;mới&gt;/, 'chống chèn HTML');
+assert.match(html, /tel:0909/);
+assert.match(html, /1\.500\.000đ/);
+
+// Chấm quảng cáo: mẫu rẻ giữ, mẫu tiêu nhiều không ra kết quả tắt, mẫu ít dữ liệu chạy thêm
+const msg = (n) => [{ action_type: 'onsite_conversion.messaging_conversation_started_7d', value: String(n) }];
+assert.equal(resultOf({ actions: msg(4) }).ten, 'tin nhắn');
+const sc2 = scoreAds([
+  { ad_id: '1', ad_name: 'Video nhà mặt tiền', spend: '200000', impressions: '8000', ctr: '2.1', actions: msg(10) },
+  { ad_id: '2', ad_name: 'Ảnh phòng khách', spend: '300000', impressions: '9000', ctr: '1.2', actions: msg(5) },
+  { ad_id: '3', ad_name: 'Ảnh mặt bằng', spend: '150000', impressions: '6000', ctr: '0.3', actions: [] },
+  { ad_id: '4', ad_name: 'Mẫu mới', spend: '10000', impressions: '400', ctr: '1', actions: [] },
+  { ad_id: '5', ad_name: 'Mẫu vừa', spend: '250000', impressions: '7000', ctr: '1.5', actions: msg(8) },
+]);
+const by = Object.fromEntries(sc2.ads.map((a) => [a.id, a.de_xuat]));
+assert.equal(by['1'], 'giu');
+assert.equal(by['2'], 'tat', 'đắt hơn 50% trung vị');
+assert.equal(by['3'], 'tat', 'tiêu tiền không ra kết quả');
+assert.equal(by['4'], 'cho');
+assert.equal(sc2.tong.ket_qua, 23);
+assert.equal(sc2.tong.tiet_kiem, 450000);
+const rep = await adsReport(env, uid, { run: async (e, u, slug) => (slug === 'METAADS_GET_AD_ACCOUNTS' ? { data: { data: [{ id: 'act_9', name: 'TK chính' }] } } : { data: { data: [{ ad_id: '1', ad_name: 'A', spend: '100', impressions: '2000', actions: msg(2) }] } }), ai: async () => '- Dồn ngân sách vào mẫu A vì giá rẻ nhất\n- Thêm 2 mẫu mới' });
+assert.equal(rep.dang_xem.id, 'act_9');
+assert.equal(rep.chien_luoc.length, 2);
+
+// Bảng Social AI trong chat
+assert.equal(SOCIAL_UI_URI, 'ui://social/dang.html');
+const ui = socialUiHtml();
+assert.match(ui, /Social AI/);
+assert.match(ui, /CREWZY_DUYET_HANG_LOAT/);
+assert.match(ui, /Đăng ngay/);
+
+console.log('postnow: OK');

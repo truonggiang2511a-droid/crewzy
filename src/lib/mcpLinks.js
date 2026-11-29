@@ -90,3 +90,36 @@ export async function touchLink(env, uid, k, aiName) {
   l.dung = { ten: aiName, luc: new Date().toISOString() };
   await save(env, uid, data);
 }
+
+// LINK NGẮN (29/11 tối, Giang: "rút gọn link MCP, đặt hết thành Social AI"): token đầy đủ rất dài (có link phiên Composio đã ký) → lưu KV mcps:<mã 10 ký tự>,
+// khách chỉ thấy https://<SOCIAL_MCP_ORIGIN hoặc site>/mcp/<mã>. Cổng gặp mã ngắn thì đọc token gốc rồi kiểm chữ ký như cũ; thu hồi vẫn theo k trong token.
+// Ghi KV 1 lần mỗi lần tạo link (đã ghi mcplinks:<uid> ở cùng lượt), đọc có đệm trong isolate.
+export const SHORT_RE = /^[a-hjkmnp-z2-9]{10}$/;
+const shortCache = new Map();
+export async function makeShort(env, token) {
+  const code = newId();
+  await env.KV.put('mcps:' + code, token);
+  return code;
+}
+export async function resolveShort(env, code) {
+  if (!SHORT_RE.test(code)) return null;
+  const hit = shortCache.get(code);
+  if (hit) return hit;
+  const t = await env.KV.get('mcps:' + code, { cacheTtl: 3600 }).catch(() => null);
+  if (t) { if (shortCache.size > 500) shortCache.clear(); shortCache.set(code, t); }
+  return t || null;
+}
+// Nơi khách nối AI: app=social và đã có tên miền riêng (SOCIAL_MCP_ORIGIN, vd. https://connect.socialai.dev) → dùng tên miền đó.
+export function mcpOrigin(env, reqOrigin, social) {
+  const o = String((social && env.SOCIAL_MCP_ORIGIN) || env.MCP_ORIGIN || '').trim().replace(/\/+$/, '');
+  return /^https:\/\/[a-z0-9.-]+$/i.test(o) ? o : reqOrigin;
+}
+// Link tạo từ Social (tên "Social AI · …"): dùng chung bộ đệm 20 giây của linkAllowed để khỏi đọc KV mỗi yêu cầu.
+export async function linkIsSocialCached(env, uid, k) {
+  if (!uid || !k) return false;
+  const hit = cache.get(uid);
+  let data = hit && Date.now() - hit.at < CACHE_MS ? hit.data : null;
+  if (!data) { data = await load(env, uid); cache.set(uid, { at: Date.now(), data }); }
+  const l = data.links.find((x) => x.k === k);
+  return !!(l && /^Social AI/.test(l.ten || ''));
+}

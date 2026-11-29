@@ -656,3 +656,37 @@ body.bee-up .bee{bottom:calc(230px + env(safe-area-inset-bottom))}
 .setup-row .dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--blue);flex:none}
 .setup-row div{flex:1;min-width:0}.setup-row b{display:block;font-size:14.5px}.setup-row small{display:block;font-size:12.5px;color:var(--muted)}
 .setup-row>svg.i{width:18px;height:18px;color:var(--muted)}
+/* Quét logo, ảnh, video từ website (29/11 tối) */
+.scan{background:#fff;border:1px solid #e3e2fb;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.scan-top{display:flex;gap:12px;align-items:center}
+.scan-top b{display:block;font-size:14px}.scan-top small{display:block;color:#69708f;font-size:12px}
+.scan-logo{width:56px;height:56px;border-radius:12px;background:#f6f7fb;border:1px solid #eceef6;display:grid;place-items:center;flex:none;overflow:hidden}
+.scan-logo img{max-width:46px;max-height:46px;object-fit:contain}
+.swatches{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.swatches i{width:18px;height:18px;border-radius:6px;border:1px solid rgba(0,0,0,.08);display:inline-block}
+.swatches em{font-style:normal;font-size:11px;color:#69708f;font-family:ui-monospace,monospace}
+.mini-link{font-size:13px;font-weight:600;color:#5b4bdb;text-decoration:none;align-self:flex-start}
+.linkbox{display:flex;gap:8px;align-items:center;padding:10px 12px;font-size:13px;word-break:break-all}
+.linkbox code{flex:1;font-family:ui-monospace,monospace;color:#3b3f5c}
+.pagepick{padding:12px 14px;display:flex;flex-direction:column;gap:8px;margin-top:8px}
+/* Quảng cáo (29/11 tối) */
+.adrow{padding:14px;display:flex;flex-direction:column;gap:6px}
+.adrow.tat{border-color:#ffd6d6}.adrow.giu{border-color:#c9efd9}
+.adrow-top{display:flex;gap:8px;align-items:flex-start}.adrow-top b{flex:1;font-size:14px}
+.adrow small{color:var(--muted);font-size:12px}
+.adstats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}
+.adstats span{background:#f6f7fc;border-radius:10px;padding:6px 8px;font-size:12.5px;font-weight:700}
+.adstats em{display:block;font-style:normal;font-weight:500;font-size:11px;color:var(--muted)}
+.why{font-size:12.5px;color:var(--ink2)}
+.adrow .btn{align-self:flex-start}
+.pill.warn{background:#fff4e5;color:#b45309}.pill.bad{background:#ffecec;color:#b91c1c}
+.verdict{padding:14px}.vrow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.vrow span{background:#f6f7fc;border-radius:12px;padding:10px 4px;text-align:center;font-size:20px;font-weight:800}
+.vrow span em{display:block;font-style:normal;font-size:11px;font-weight:600;color:var(--muted)}
+.vrow .ok{color:var(--green);background:#ecfbf3}.vrow .warn{color:#c2410c;background:#fff6eb}.vrow .bad{color:var(--red);background:#fff0f0}
+.strat{padding:16px;background:linear-gradient(120deg,#f4f0ff,#eef3ff);border-color:#e3e2fb}
+.strat ul{margin:8px 0 0 18px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:var(--ink2)}
+select.field{appearance:auto}
+@media (max-width:360px){.adstats{grid-template-columns:repeat(2,1fr)}}
+.ads-kpis .kpi b{font-size:clamp(18px,5.6vw,26px);white-space:nowrap}
+@media (min-width:521px){.ads-kpis .kpi b{font-size:24px}}

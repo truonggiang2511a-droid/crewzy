@@ -28,6 +28,7 @@
   // COMPOSIO_API_KEY, ANTHROPIC_API_KEY, SESSION_SECRET, GOOGLE_CLIENT_ID. keep_vars giữ biến đặt trên dashboard khi deploy.
   "keep_vars": true,
   // Hẹn giờ chạy quy trình (src/lib/schedules.js): mỗi 15 phút
-  "triggers": { "crons": ["*/15 * * * *"] },
+  // + mỗi phút: chỉ đăng bài "Đăng ngay"/lệch 2 phút mỗi Fanpage (postNow.takeSoon, 1 lượt đọc KV/phút), phút chia hết 15 để cron chính làm.
+  "triggers": { "crons": ["*/15 * * * *", "* * * * *"] },
   "observability": { "enabled": true }
 }

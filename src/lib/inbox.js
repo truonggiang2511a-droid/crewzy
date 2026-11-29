@@ -97,7 +97,7 @@ export function inboxWanted(schedules) {
 
 // Danh sách Fanpage (làm mới 1 lần/ngày). Trả null nếu chưa nối Facebook.
 // 29/11: nhiều tài khoản Facebook cá nhân (mỗi tài khoản quản lý Fanpage khác nhau) → đọc Fanpage của TỪNG tài khoản, nhớ page.acc để quét/trả lời đúng tài khoản.
-async function ensurePages(env, uid, st, { run, now, connected, accounts = listAccountIds }) {
+export async function ensurePages(env, uid, st, { run, now, connected, accounts = listAccountIds }) {
   if (st.pages && st.pages.length && now - (st.pages_at || 0) < 24 * H) return false;
   const apps = connected || (await connectedApps(env, uid));
   if (!apps) return false; // Composio lỗi: giữ nguyên, thử lại lượt sau

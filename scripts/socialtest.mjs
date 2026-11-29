@@ -85,8 +85,11 @@ assert.equal(jobs[0].loai, 'bai_dang');
 assert.equal((await call(social, '/api/social/approve', A, { id: draft.j.id })).status, 400, 'chưa có kênh thì không duyệt');
 const now = await call(social, '/api/social/post', A, { noi_dung: 'Đăng ngay', kenh: ['Facebook Fanpage'], cach: 'dang_ngay' });
 assert.equal(now.status, 200, JSON.stringify(now.j));
-const due = await takeDuePosts(env, 'khach-social-1', Date.now() + 1000);
-assert.deepEqual(due.due.map((j) => j.id), [now.j.id], 'bài đăng ngay được cron nhặt');
+// 29/11 tối: "Đăng ngay" xử lý NGAY trong lượt bấm (không chờ cron): chưa đọc được Fanpage (offline) → xếp Trợ lý đăng luôn.
+const nowJob = (await listJobs(env, 'khach-social-1')).find((j) => j.id === now.j.id);
+assert.ok(nowJob.xep_dang, 'bài đăng ngay được nhận ngay trong lượt bấm');
+assert.equal(JSON.parse(store.get('evq:khach-social-1')).length, 1, 'xếp Trợ lý đăng kênh chưa đăng bằng code');
+assert.deepEqual((await takeDuePosts(env, 'khach-social-1', Date.now() + 1000)).due, [], 'cron không đăng lại');
 const sum = await call(social, '/api/social', A);
 assert.equal(sum.j.bai.length, 2);
 assert.equal(sum.j.goi.ds.length, 3);

@@ -11,6 +11,8 @@ import { listSchedules, DAYS } from './schedules.js';
 import { buildResults, KIND_LABELS } from './activity.js';
 import { mailOwner } from './notify.js';
 import { autoOn, enqueue, listEvents } from './events.js';
+import { runDueForUser } from './postNow.js';
+import { digestHtml } from './digestHtml.js';
 
 const H = 3600 * 1000;
 const vn = (d = new Date()) => { const x = new Date(d.getTime() + 7 * H); return { day: x.toISOString().slice(0, 10), min: x.getUTCHours() * 60 + x.getUTCMinutes(), dow: x.getUTCDay() }; };
@@ -72,13 +74,18 @@ export async function runBacklog(env, { origin, now = new Date() }) {
 
 // ĐĂNG THEO GIỜ HẸN (23/11): phiếu bài đăng có gio_dang, khách đã duyệt, tới giờ → xếp Trợ lý Crewzy (Haiku) đăng đúng nội dung/kênh trong phiếu.
 // Chạy mọi lượt cron (15 phút), chỉ đọc khách trong chỉ mục postidx. Mỗi phiếu xếp 1 lần (xep_dang). Không phụ thuộc khách có bật Run hay không.
-export async function runDuePosts(env, { now = new Date() } = {}) {
-  const idx = (await kvGetJson(env, 'postidx')) || [];
+// only: danh sách khách cần xét (cron mỗi phút đọc từ postsoon); bỏ trống = mọi khách trong postidx (cron 15 phút).
+export async function runDuePosts(env, { now = new Date(), only, run } = {}) {
+  const idx = only || (await kvGetJson(env, 'postidx')) || [];
   const keep = [];
-  let queued = 0;
+  let queued = 0, posted = 0;
   for (const uid of idx) {
     try {
-      const { due, con_hen } = await takeDuePosts(env, uid, now.getTime());
+      // 29/11 tối: phiếu có đích Fanpage (postNow.schedulePerTarget) → Social AI đăng bằng code ngay; phiếu khác giữ cách cũ (Trợ lý đăng).
+      let con_hen = false;
+      const r = await runDueForUser(env, uid, { nowMs: now.getTime(), ...(run ? { run } : {}), take: async (e, u, t) => { const x = await takeDuePosts(e, u, t); con_hen = x.con_hen; return x; } });
+      posted += r.done.length;
+      const due = r.rest;
       if (due.length) {
         const ids = due.map((j) => j.id);
         await enqueue(env, uid, { tieu_de: 'Đăng bài hẹn giờ' }, `ĐĂNG THEO GIỜ HẸN: tới giờ đăng các phiếu khách ĐÃ DUYỆT: ${ids.join(', ')}.\n`
@@ -91,8 +98,8 @@ export async function runDuePosts(env, { now = new Date() } = {}) {
       if (con_hen) keep.push(uid);
     } catch (e) { console.error('due posts failed', uid, e && e.message); keep.push(uid); }
   }
-  if (keep.length !== idx.length) await kvPutJson(env, 'postidx', keep);
-  return { users: idx.length, queued };
+  if (!only && keep.length !== idx.length) await kvPutJson(env, 'postidx', keep);
+  return { users: idx.length, queued, posted };
 }
 
 // Nội dung tổng kết ngày (dùng cho 18:00 và 22:00).
@@ -130,7 +137,21 @@ export async function digestText(env, uid, { now = new Date(), slot = 18 } = {})
       .sort((a, b) => (a.gio < b.gio ? -1 : 1)).map((s) => `- ${s.gio}${s.lap === 'moi_gio' ? '–' + s.den + ' mỗi giờ' : ''} ${s.ten}`);
     if (runs.length) out.push('NGÀY MAI ĐỘI AI SẼ LÀM:\n' + runs.join('\n'));
   }
-  return { tieu_de: (slot === 22 ? 'Tổng kết ngày ' : 'Số liệu 18:00 ngày ') + v.day.split('-').reverse().join('/'), noi_dung: out.join('\n\n'), lead: today.length, doanh_thu: doanhThu };
+  // Số liệu cho email dashboard (digestHtml.js): việc theo giờ, bài đã đăng kèm link, khách cần gọi, lịch ngày mai.
+  const hourOf = (iso) => new Date(Date.parse(iso || 0) + 7 * H).getUTCHours();
+  const gio = Array.from({ length: 24 }, () => ({ dang: 0, tra_loi: 0, khach: 0 }));
+  for (const j of dangHom) gio[hourOf(j.cap_nhat)].dang++;
+  for (const j of jobs) if (j.loai === 'cham_soc' && ['da_dang', 'xong'].includes(j.trang_thai) && vn(new Date(j.cap_nhat || 0)).day === v.day) gio[hourOf(j.cap_nhat)].tra_loi++;
+  for (const l of today) gio[hourOf(l.luc)].khach++;
+  const data = {
+    ngay: v.day.split('-').reverse().join('/'), slot,
+    so: { da_dang: dangHom.length, tra_loi: traLoiHom, lead: today.length, lead_nong: today.filter((l) => l.muc_do === 'nong').length, chot: chotHom.length, doanh_thu: doanhThu,
+      doanh_thu_thang: st.doanh_thu_thang, chot_thang: st.chot_thang, cho_duyet: choDuyet, cho_ai: choAi, can_goi: st.can_goi, credit: res ? res.credit_dung : 0, gio_tiet_kiem: (res && res.gio_tiet_kiem) || 0 },
+    bai: dangHom.slice(0, 12).map((j) => ({ luc: j.cap_nhat, tieu_de: j.tieu_de, kenh: ((j.ket_qua && j.ket_qua.kenh) || []).join(', '), link: ((j.ket_qua && j.ket_qua.lien_ket) || []).slice(-1)[0] || '' })),
+    viec, nguon: byNguon, gio, can_goi: canGoi.map((l) => ({ ten: l.ten, sdt: l.sdt || '', nguon: l.nguon, nong: l.muc_do === 'nong' })),
+    ngay_mai: out.find((x) => x.startsWith('NGÀY MAI')) ? out.find((x) => x.startsWith('NGÀY MAI')).split('\n').slice(1).map((x) => x.replace(/^- /, '')) : [],
+  };
+  return { tieu_de: (slot === 22 ? 'Tổng kết ngày ' : 'Số liệu 18:00 ngày ') + v.day.split('-').reverse().join('/'), noi_dung: out.join('\n\n'), lead: today.length, doanh_thu: doanhThu, data };
 }
 
 export async function runDigest(env, { origin, now = new Date() }) {
@@ -148,7 +169,9 @@ export async function runDigest(env, { origin, now = new Date() }) {
     try {
       const d = await digestText(env, u.uid, { now, slot });
       await submitResult(env, u.uid, origin, { tieu_de: d.tieu_de, noi_dung: d.noi_dung, loai: 'bao_cao', trang_thai: 'xong', nguoi_lam: 'Crewzy (tổng kết tự động)' });
-      await mailOwner(env, u.uid, d.tieu_de, d.noi_dung + `\n\nXem chi tiết: ${origin}/ket-qua.html`);
+      // Email dạng dashboard (HTML, ô số liệu, biểu đồ theo giờ, bài đã đăng kèm link). Khách Social: mang nhãn Social AI, link về /social.
+      const isSocial = !u.sch || !u.sch.length;
+      await mailOwner(env, u.uid, d.tieu_de, digestHtml(d.data, { origin, social: isSocial, text: d.noi_dung }), null, { html: true, prefix: isSocial ? '[Social AI]' : '[Crewzy]' });
       sent++;
     } catch (e) { console.error('digest failed', u.uid, e && e.message); }
   }

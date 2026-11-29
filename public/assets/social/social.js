@@ -28,6 +28,7 @@
     headset: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4.5" height="6.5" rx="1.8"/><rect x="16.5" y="13" width="4.5" height="6.5" rx="1.8"/><path d="M19 19.5c0 1.5-1.8 2.2-4 2.2h-2"/>',
     camera: '<path d="M3.5 8.5A2.5 2.5 0 0 1 6 6h2l1.6-2.2h4.8L16 6h2a2.5 2.5 0 0 1 2.5 2.5v9A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5z"/><circle cx="12" cy="12.8" r="3.6"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>', save: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7M8 20v-6h8v6"/>',
     image: '<rect x="3.5" y="4" width="17" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.6"/><path d="m5 18 5-5 3 3 3-3 4 4"/>',
+    refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4.5V11h-6.5"/>',
     out: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/>', ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>'
   };
   function ic(n) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + P[n] + '</svg>'; }
@@ -271,14 +272,33 @@
       '<h2 class="sect">Đăng lên' + (ch.length ? '<small>' + ch.filter(function (c) { return d.kenh[c[0]]; }).length + ' kênh đã chọn</small>' : '') + '</h2>' +
       (ch.length ? '<div class="chips">' + ch.map(function (c) { return '<button type="button" class="chip" data-kenh="' + c[0] + '" aria-pressed="' + !!d.kenh[c[0]] + '">' + logo(c[0]) + c[1] + '</button>'; }).join('') + '</div>'
         : empty('link', 'Chưa có kênh để đăng', 'Kết nối Fanpage, Instagram hoặc YouTube trước. Bạn vẫn lưu nháp được.', '<a class="btn soft press" href="#kenh">Kết nối kênh</a>')) +
+      fanpagePick(d) +
       '<h2 class="sect">Thời gian</h2><div class="chips">' + [['gio_vang', 'Giờ vàng'], ['dang_ngay', 'Đăng ngay'], ['hen_gio', 'Chọn giờ']].map(function (o) { return '<button type="button" class="chip" data-cach="' + o[0] + '" aria-pressed="' + (d.cach === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
       (d.cach === 'hen_gio' ? '<input class="field" type="datetime-local" data-gio aria-label="Giờ đăng" value="' + esc(d.gio) + '">' : '') +
-      '<p class="hint">' + (d.cach === 'dang_ngay' ? 'Bài được đưa vào hàng đăng và lên kênh trong khoảng 15 phút.' : d.cach === 'gio_vang' ? 'Bài tự đăng vào khung giờ vàng kế tiếp, lúc khách hay lướt mạng.' : 'Chọn ngày giờ trong vòng 60 ngày tới.') + '</p>' +
+      '<p class="hint">' + (d.cach === 'dang_ngay' ? 'Facebook lên ngay khi bấm, nhiều Fanpage thì cách nhau 2 phút để không bị coi là spam. Kênh khác lên trong khoảng 15 phút.' : d.cach === 'gio_vang' ? 'Bài tự đăng vào khung giờ vàng kế tiếp, lúc khách hay lướt mạng.' : 'Chọn ngày giờ trong vòng 60 ngày tới.') + '</p>' +
       (d.err ? '<p class="err" role="alert">' + esc(d.err) + '</p>' : '') +
       '<div class="stack"><button type="button" class="btn primary wide big" data-send="' + d.cach + '"' + off + '>' + (S.busy ? '<span class="spin"></span>' : ic('check')) + (d.cach === 'dang_ngay' ? 'Duyệt và đăng' : 'Duyệt và lên lịch') + '</button>' +
       '<button type="button" class="btn soft wide" data-send="nhap"' + off + '>Lưu nháp</button></div>';
   }
 
+  // Chọn Fanpage (Facebook đã chọn + có từ 2 trang): mặc định đăng mọi trang, bỏ chọn trang không muốn.
+  function fanpagePick(d) {
+    var pages = (D && D.fanpage) || [];
+    if (!d.kenh.facebook || pages.length < 2) return '';
+    d.pages = d.pages || {};
+    var on = pages.filter(function (p) { return d.pages[p.id] !== false; }).length;
+    return '<div class="card pagepick"><div class="chart-head"><b>Fanpage</b><span>' + on + '/' + pages.length + ' trang · cách nhau 2 phút</span></div><div class="chips">' +
+      pages.map(function (p) { return '<button type="button" class="chip" data-page="' + esc(p.id) + '" aria-pressed="' + (d.pages[p.id] !== false) + '">' + esc(p.ten) + '</button>'; }).join('') + '</div></div>';
+  }
+  function chosenTargets(d) {
+    var pages = (D && D.fanpage) || [], out = [];
+    postable().forEach(function (c) {
+      if (!d.kenh[c[0]]) return;
+      if (c[0] === 'facebook' && pages.length) pages.forEach(function (p) { if (!d.pages || d.pages[p.id] !== false) out.push(p.id); });
+      else out.push(c[0]);
+    });
+    return out;
+  }
   // Chỉnh màu tự động (chạy ngay trên máy khách, không tốn credit): kéo giãn sáng tối từng kênh màu theo phân vị 0,5%–99,5%,
   // đưa độ sáng trung bình về gần 0,5 bằng gamma nhẹ, tăng độ bão hoà 10%. Ảnh lớn thu về cạnh dài 2560px, xuất JPEG 0,9.
   function loadImg(src) {
@@ -362,10 +382,14 @@
     d.err = '';
     var gio = d.gio ? d.gio + '+07:00' : '';
     S.busy = true; render();
-    post('/api/social/post', { noi_dung: d.text, media: d.media.map(function (m) { return m.link; }), kenh: names, cach: cach, gio: gio }).then(function (j) {
+    if (cach !== 'nhap' && d.kenh.facebook && ((D && D.fanpage) || []).length > 1 && !chosenTargets(d).filter(function (x) { return /^facebook:/.test(x); }).length) { d.err = 'Chọn ít nhất một Fanpage.'; render(); return; }
+    post('/api/social/post', { noi_dung: d.text, media: d.media.map(function (m) { return m.link; }), kenh: names, cach: cach, gio: gio, dich: cach === 'nhap' ? undefined : chosenTargets(d) }).then(function (j) {
       S.draft = { text: '', topic: '', media: [], kenh: {}, cach: 'gio_vang', gio: '' };
       S.lich = cach === 'nhap' ? 'duyet' : 'sap'; S.busy = false; S.flash = j.id; location.hash = 'lich';
-      toast(cach === 'nhap' ? 'Đã lưu nháp ở mục Chờ duyệt.' : cach === 'dang_ngay' ? 'Đã duyệt. Bài lên kênh trong khoảng 15 phút.' : 'Đã lên lịch' + (j.gio ? ' lúc ' + j.gio : '') + '.');
+      var L = j.lich || [], loi = L.filter(function (x) { return x.loi; })[0];
+      toast(cach === 'nhap' ? 'Đã lưu nháp ở mục Chờ duyệt.'
+        : cach === 'dang_ngay' ? (j.da_dang ? '✓ Đã đăng lên ' + j.da_dang + ' trang' + (L.length > j.da_dang ? ', ' + (L.length - j.da_dang) + ' trang còn lại cách nhau 2 phút' : '') + '.' : loi ? 'Chưa đăng được: ' + loi.loi : 'Đã duyệt. Bài đang được đăng.')
+        : 'Đã lên lịch ' + L.length + ' lượt đăng' + (j.gio ? ', bắt đầu ' + j.gio : '') + '.');
       load();
     }).catch(function (e) { S.busy = false; d.err = e.message; render(); });
   }
@@ -436,6 +460,7 @@
       '<div class="prog"><i style="width:' + (lim ? Math.min(100, Math.round(used / lim * 100)) : Math.round(n / avail.length * 100)) + '%"></i></div></div>' + (lim && used >= lim ? '<a class="btn primary fixw press" href="#thanh-toan">Nâng gói</a>' : '') + '</section>';
     var tk = D.kenh && D.kenh.upload_post ? '' : '<p class="hint">TikTok: tạo tài khoản ở upload-post.com (gói có TikTok), nối TikTok trong đó, lấy khoá API rồi bấm Kết nối ở dòng TikTok và dán khoá. Bài đăng công khai ngay, không cần chờ TikTok duyệt app.</p>';
     return bar('Kênh kết nối') + trialBanner() + sum + multiGuide() + '<h2 class="sect">Mạng xã hội</h2><div class="list">' + group('social') + '</div>' + tk + '<h2 class="sect">Email báo cáo<small>Gửi báo cáo hằng ngày cho bạn</small></h2><div class="list">' + group('email') + '</div><h2 class="sect">Nền tảng quảng cáo</h2><div class="list">' + group('ads') + '</div>' +
+      (D.kenh && D.kenh.metaads ? '<a class="banner press" href="#quang-cao">' + fi('bars') + '<div><b>Báo cáo quảng cáo</b><small>Giữ mẫu nào, tắt mẫu nào, chiến lược tuần tới</small></div>' + ic('right') + '</a>' : '') +
       '<a class="banner press" href="#ai">' + fi('spark') + '<div><b>Kết nối AI của bạn (MCP)</b><small>Claude, ChatGPT làm nội dung theo thương hiệu và thư viện</small></div>' + ic('right') + '</a>';
   }
   // Hướng dẫn nối nhiều tài khoản cùng nền tảng (nhiều Fanpage từ nhiều Facebook cá nhân). Composio giữ mọi tài khoản đã nối, nối thêm không mất tài khoản cũ.
@@ -465,7 +490,47 @@
       (names.length ? '<section class="card src"><div class="chart-head"><b>Khách theo nguồn tháng này</b><span>' + (D.so.thang || 0) + ' khách</span></div>' + names.map(function (n) {
         return '<div class="src-row"><span>' + esc(n) + '</span><div class="prog"><i style="width:' + Math.round(src[n].lead / smax * 100) + '%"></i></div><b>' + src[n].lead + '</b></div>';
       }).join('') + '</section>' : '') +
-      '<p class="hint">Số liệu ghi nhận trong app. Lượt xem, tương tác và chi phí quảng cáo: nhờ AI của bạn lập báo cáo (Kết nối AI).</p>';
+      '<a class="banner press" href="#quang-cao">' + fi('bars') + '<div><b>Báo cáo quảng cáo</b><small>Mẫu nào nên giữ, mẫu nào nên tắt, chiến lược tuần tới</small></div>' + ic('right') + '</a>' +
+      '<p class="hint">Số liệu ghi nhận trong app. Quảng cáo Facebook, Instagram: mở Báo cáo quảng cáo (cần kết nối Meta Ads ở tab Kênh).</p>';
+  }
+
+  // ---------- Quảng cáo (29/11 tối): /api/social/ads → chấm từng mẫu Giữ / Chạy thêm / Đổi mẫu / Tắt + chiến lược ----------
+  var ADS_TAG = { giu: ['Giữ · tăng ngân sách', 'ok'], giu_xem: ['Giữ · theo dõi', 'ok'], doi_mau: ['Làm mẫu mới', 'warn'], cho: ['Chạy thêm', ''], tat: ['Nên tắt', 'bad'] };
+  function loadAds(fresh) {
+    S.ads = 'loading';
+    req('/api/social/ads?uid=' + encodeURIComponent(uid) + '&ky=' + (S.adsKy || 'last_7d') + (S.adsAcc ? '&acc=' + encodeURIComponent(S.adsAcc) : '') + (fresh ? '&moi=1' : ''))
+      .then(function (j) { S.ads = j; }).catch(function (e) { S.ads = { noi: !(e.data && e.data.noi === false), error: e.message, nang_goi: e.data && e.data.nang_goi }; })
+      .then(function () { if (route() === 'quang-cao') render(); });
+  }
+  function vAds() {
+    if (!feat().quang_cao) return bar('Quảng cáo') + lockCard('Báo cáo quảng cáo có ở gói Pro', 'Xem mẫu nào ra khách rẻ, mẫu nào tốn tiền, và chiến lược tối ưu mỗi tuần.');
+    S.adsKy = S.adsKy || 'last_7d';
+    var want = S.adsKy + '|' + (S.adsAcc || '');
+    if (S.ads === undefined || S.ads === null || (S.ads !== 'loading' && S.adsFor !== want)) { S.adsFor = want; loadAds(); }
+    var A = S.ads;
+    var head = bar('Quảng cáo', '<button type="button" class="iconbtn press" data-adsre aria-label="Tải lại">' + ic('refresh') + '</button>');
+    if (!A || A === 'loading') return head + '<div class="card empty"><span class="spin"></span><p>Đang đọc số liệu quảng cáo…</p></div>';
+    if (A.noi === false) return head + empty('bars', 'Chưa kết nối Meta Ads', 'Kết nối tài khoản quảng cáo Facebook, Instagram để Social AI đọc số liệu và đề xuất mẫu nên giữ, nên tắt.', '<button type="button" class="btn primary" data-connect="metaads">Kết nối Meta Ads</button>');
+    if (A.error) return head + empty('cloud', 'Chưa đọc được số liệu', esc(A.error), '<button type="button" class="btn primary" data-adsre>Thử lại</button>');
+    var T = A.tong || { chi: 0, ket_qua: 0, gia_kq: 0, ctr: 0, tiet_kiem: 0 }, ads = A.ads || [];
+    var cnt = function (k) { return ads.filter(function (a) { return a.de_xuat === k || (k === 'giu' && a.de_xuat === 'giu_xem'); }).length; };
+    var k = function (icon, v, l) { return '<div class="card kpi">' + fi(icon) + '<b>' + v + '</b><span>' + l + '</span></div>'; };
+    var accSel = (A.tai_khoan || []).length > 1 ? '<select class="field" data-adsacc aria-label="Tài khoản quảng cáo">' + A.tai_khoan.map(function (t) { return '<option value="' + esc(t.id) + '"' + (A.dang_xem && A.dang_xem.id === t.id ? ' selected' : '') + '>' + esc(t.ten) + '</option>'; }).join('') + '</select>' : '';
+    var list = ads.length ? ads.map(function (a) {
+      var tg = ADS_TAG[a.de_xuat] || ['', ''];
+      return '<article class="card adrow ' + a.de_xuat + '"><div class="adrow-top"><b>' + esc(a.ten) + '</b><span class="pill ' + tg[1] + '">' + tg[0] + '</span></div>' +
+        '<small>' + esc(a.chien_dich) + (a.nhom ? ' · ' + esc(a.nhom) : '') + '</small>' +
+        '<div class="adstats"><span><em>Chi</em>' + vnd(a.chi) + '</span><span><em>Kết quả</em>' + a.ket_qua + ' ' + esc(a.loai_kq) + '</span><span><em>Giá/kq</em>' + (a.gia_kq ? vnd(a.gia_kq) : '—') + '</span><span><em>CTR</em>' + a.ctr + '%</span></div>' +
+        '<p class="why">' + esc(a.ly_do) + '</p>' +
+        (a.de_xuat === 'tat' ? '<button type="button" class="btn soft" data-adoff="' + esc(a.id) + '">Tắt mẫu này</button>' : '') + '</article>';
+    }).join('') : empty('bars', 'Chưa có số liệu', 'Kỳ này chưa có mẫu quảng cáo nào chạy. Thử kỳ dài hơn.', '');
+    return head + accSel + seg('adsKy', [['last_7d', '7 ngày'], ['last_14d', '14 ngày'], ['last_30d', '30 ngày']]) +
+      '<div class="kpis ads-kpis">' + k('tag', vnd(T.chi), 'Đã chi') + k('users', T.ket_qua, 'Kết quả') + k('bars', T.gia_kq ? vnd(T.gia_kq) : '—', 'Giá mỗi kết quả') + k('spark', String(T.ctr).replace('.', ',') + '%', 'Tỉ lệ bấm (CTR)') + '</div>' +
+      '<section class="card verdict"><div class="chart-head"><b>Sau thử nghiệm</b><span>' + ads.length + ' mẫu</span></div><div class="vrow"><span class="ok">' + cnt('giu') + '<em>Giữ</em></span><span>' + cnt('cho') + '<em>Chạy thêm</em></span><span class="warn">' + cnt('doi_mau') + '<em>Làm mẫu mới</em></span><span class="bad">' + cnt('tat') + '<em>Nên tắt</em></span></div>' +
+      (T.tiet_kiem ? '<p class="hint">Tắt các mẫu kém tiết kiệm khoảng ' + vnd(T.tiet_kiem) + ' mỗi kỳ.</p>' : '') + '</section>' +
+      ((A.chien_luoc || []).length ? '<section class="card strat"><div class="aiw-head">' + fi('spark') + '<div><b>Chiến lược đề xuất</b><small>AI đọc số liệu kỳ này</small></div></div><ul>' + A.chien_luoc.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>' : '') +
+      '<h2 class="sect">Từng mẫu quảng cáo</h2><div class="list">' + list + '</div>' +
+      '<p class="hint">Luật chấm: so giá mỗi kết quả (tin nhắn, khách để lại thông tin, đơn mua) với mức trung bình của tài khoản; mẫu dưới 1.000 lượt hiển thị chưa kết luận.' + (A.bo_nho ? ' Số liệu lưu tạm 30 phút, bấm ↻ để đọc mới.' : '') + '</p>';
   }
 
   // ---------- Thư viện ----------
@@ -508,7 +573,7 @@
   }
 
   // ---------- Kết nối AI (MCP) + lệnh mẫu + mẫu tham khảo + skill ----------
-  var LINK_KEY = 'social.aiLink', mkLink = null;
+  var LINK_KEY = 'social.aiLink.v2', mkLink = null;
   function aiLink() { return lsGet('localStorage', LINK_KEY) || ''; }
   function ensureLink() {
     if (aiLink()) return Promise.resolve(aiLink());
@@ -554,7 +619,8 @@
       '<div class="list"><div class="card aic"><span class="lg"><img src="https://logos.composio.dev/api/claude" alt=""></span><div><b>Claude</b><small>App điện thoại, máy tính, claude.ai</small></div><button type="button" class="btn primary" data-install-claude>Cài đặt Claude</button></div>' +
       '<div class="card aic off"><span class="lg"><img src="https://logos.composio.dev/api/openai" alt=""></span><div><b>ChatGPT</b><small>Đang hoàn thiện</small></div><span class="pill">Sắp có</span></div></div>' +
       '<ol class="card steps"><li><b>Bấm Cài đặt Claude</b><span>Claude mở sẵn màn thêm kết nối tên Social AI.</span></li><li><b>Bấm Kết nối (Connect)</b><span>Chỉ một lần, không cần điền gì.</span></li><li><b>Trong khung chat bấm +, bật Social AI</b><span>Rồi gõ mã lệnh bên dưới, ví dụ "P1".</span></li></ol>' +
-      '<button type="button" class="btn ghost" data-copylink>' + ic('copy') + 'Dùng AI khác có MCP? Chép link kết nối</button>';
+      (aiLink() ? '<div class="card linkbox">' + ic('link') + '<code>' + esc(aiLink()) + '</code><button type="button" class="mini" data-copylink aria-label="Chép link">' + ic('copy') + '</button></div>' : '') +
+      '<button type="button" class="btn ghost" data-copylink>' + ic('copy') + 'Dùng AI khác có MCP? Chép link kết nối Social AI</button>';
     if (!A) return head + '<div class="empty"><span class="spin"></span></div>';
     // Chữ cho khách đọc/chép: bỏ tên công cụ kỹ thuật (CREWZY_…) — AI của khách đã biết qua hướng dẫn của cổng MCP.
     var plain = function (t) { return String(t || '').replace(/\s*\(CREWZY_[^)]*\)/g, ''); };
@@ -609,6 +675,7 @@
     ['name', 'Tên doanh nghiệp', 'Ví dụ: Nhà Xinh Minh Thùy', 1], ['industry', 'Ngành, lĩnh vực', 'Ví dụ: Bất động sản, spa, cà phê', 1],
     ['products', 'Sản phẩm, dịch vụ chính', 'Kể sản phẩm, điểm nổi bật, giá nếu muốn AI nhắc', 3], ['customers', 'Khách hàng mục tiêu', 'Ai hay mua, ở đâu, cần gì', 2],
     ['voice', 'Giọng văn', 'Thân thiện, xưng em gọi anh chị, ít emoji…', 2], ['offers', 'Giá, ưu đãi, chính sách', 'Chỉ ghi điều đang áp dụng thật', 2],
+    ['visual', 'Nhận diện: logo, màu, phong cách ảnh', 'Tự điền khi AI quét logo từ website. Ví dụ: màu chủ đạo #0B5FFF, ảnh sáng, tối giản', 2],
     ['dos', 'Nên nói', 'Điều luôn nhắc trong bài', 2], ['donts', 'Không được nói', 'Điều cấm nói, cấm hứa', 2], ['faq', 'Câu hỏi khách hay hỏi', 'Câu hỏi và câu trả lời', 3], ['hashtags', 'Hashtag, từ khoá', '#tenthuonghieu #sanpham', 1]
   ];
   function brandDraft(b) {
@@ -627,13 +694,54 @@
       '<input class="field" data-bf="web" inputmode="url" placeholder="Website: tenmien.vn" value="' + esc(d.web) + '">' +
       '<input class="field" data-bf="fan" inputmode="url" placeholder="Fanpage: facebook.com/tenpage" value="' + esc(d.fan) + '">' +
       '<button type="button" class="btn primary" data-learn' + (S.learning ? ' disabled' : '') + '>' + (S.learning ? '<span class="spin"></span>AI đang đọc…' : '✨ AI học thương hiệu') + '</button>' +
-      '<p class="hint">Fanpage: kết nối Facebook ở <a href="#kenh">Kênh</a> để AI đọc được bài trên trang.</p></section>' +
+      '<p class="hint">AI lấy luôn logo, màu, ảnh, video trên website vào Thư viện và Mẫu tham khảo. Fanpage: kết nối Facebook ở <a href="#kenh">Kênh</a> để AI đọc được bài trên trang.</p>' + scanHtml() + '</section>' +
       '<div class="card prog-card"><div class="chart-head"><b>Hồ sơ thương hiệu</b><span>' + filled + '/' + BF.length + ' mục</span></div><div class="prog"><i style="width:' + Math.round(filled / BF.length * 100) + '%"></i></div></div>' +
       '<section class="card form">' + BF.map(function (f) {
         return '<label><span>' + f[1] + '</span>' + (f[3] > 1 ? '<textarea class="field" rows="' + f[3] + '" data-bf="' + f[0] + '" placeholder="' + esc(f[2]) + '">' + esc(d[f[0]]) + '</textarea>' : '<input class="field" data-bf="' + f[0] + '" placeholder="' + esc(f[2]) + '" value="' + esc(d[f[0]]) + '">') + '</label>';
       }).join('') + '</section>' +
       '<div class="savebar"><button type="button" class="btn primary wide big" data-savebrand>' + ic('save') + 'Lưu thương hiệu</button></div>' + vbeeCard() + trainCard() +
       '<a class="banner press" href="#ai">' + fi('gem') + '<div><b>Mẫu tham khảo, skill cho AI</b><small>Video, ảnh bạn thích có mã V1, A1, S1 để gõ với AI</small></div>' + ic('right') + '</a>';
+  }
+  // Kết quả quét hình ảnh website: logo + màu đo từ logo + ảnh/video đã lưu.
+  function scanHtml() {
+    var h = S.scan;
+    if (!h || !(h.logo || (h.anh || []).length || (h.video || []).length || (h.nhung || []).length)) return '';
+    var codes = (h.refs || []).filter(function (r) { return /Website|website/.test(r.ghi_chu || ''); }).map(function (r) { return r.ma; }).filter(Boolean);
+    return '<div class="scan"><div class="scan-top">' + (h.logo ? '<span class="scan-logo"><img src="' + esc(safeUrl(h.logo)) + '" alt="Logo"></span>' : '') +
+      '<div><b>Đã lấy từ website</b><small>' + (h.logo ? 'Logo · ' : '') + (h.anh || []).length + ' ảnh' + ((h.video || []).length + (h.nhung || []).length ? ' · ' + ((h.video || []).length + (h.nhung || []).length) + ' video' : '') + (codes.length ? ' · mã ' + codes.slice(0, 6).join(', ') : '') + '</small>' +
+      ((h.mau || []).length ? '<span class="swatches">' + h.mau.map(function (c) { return '<i style="background:' + esc(c) + '" title="' + esc(c) + '"></i>'; }).join('') + '<em>' + esc(h.mau.join(' · ')) + '</em></span>' : '') + '</div></div>' +
+      ((h.anh || []).length || (h.video || []).length ? '<div class="thumbs">' + (h.video || []).map(function (u) { return '<span class="th"><video src="' + esc(safeUrl(u)) + '#t=0.5" muted playsinline preload="metadata"></video></span>'; }).join('') + (h.anh || []).slice(0, 8).map(function (u) { return '<span class="th"><img src="' + esc(safeUrl(u)) + '" alt="" loading="lazy"></span>'; }).join('') + '</div>' : '') +
+      '<a class="mini-link" href="#ai">Xem Mẫu tham khảo →</a></div>';
+  }
+  // Màu chủ đạo của logo (ảnh đã lưu ở /api/media cùng tên miền nên canvas đọc được): gom màu, bỏ nền trắng/trong suốt, lấy 3 màu nhiều nhất.
+  function logoColors(src) {
+    return new Promise(function (res) {
+      var im = new Image();
+      im.onload = function () {
+        try {
+          var n = 48, c = document.createElement('canvas'); c.width = n; c.height = n;
+          var x = c.getContext('2d'); x.drawImage(im, 0, 0, n, n);
+          var d = x.getImageData(0, 0, n, n).data, b = {};
+          for (var i = 0; i < d.length; i += 4) {
+            if (d[i + 3] < 128) continue;
+            var r = d[i], g = d[i + 1], bl = d[i + 2];
+            if (Math.min(r, g, bl) > 232) continue;
+            var k = (r >> 5) + ',' + (g >> 5) + ',' + (bl >> 5), o = b[k] || (b[k] = { n: 0, r: 0, g: 0, b: 0 });
+            o.n++; o.r += r; o.g += g; o.b += bl;
+          }
+          var hex = function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); };
+          // Bỏ màu gần giống màu đã chọn (viền răng cưa pha 2 màu) để còn đúng màu thật của logo.
+          var pickC = [];
+          Object.keys(b).map(function (k) { return b[k]; }).filter(function (o) { return o.n > 8; }).sort(function (p, q) { return q.n - p.n; }).forEach(function (o) {
+            var c = [o.r / o.n, o.g / o.n, o.b / o.n];
+            if (pickC.length < 3 && pickC.every(function (q) { return Math.abs(q[0] - c[0]) + Math.abs(q[1] - c[1]) + Math.abs(q[2] - c[2]) > 90; }) && o.n > 0.04 * 2304) pickC.push(c);
+          });
+          res(pickC.map(function (c) { return ('#' + hex(c[0]) + hex(c[1]) + hex(c[2])).toUpperCase(); }));
+        } catch (e) { res([]); }
+      };
+      im.onerror = function () { res([]); };
+      im.src = src;
+    });
   }
   // Giọng đọc Vbee của khách (/api/social/vbee): App ID + Token tạo ở studio.vbee.vn/apps. Token lưu mã hoá trên máy chủ, không trả về trình duyệt.
   var VBEE_LOGO = 'https://www.google.com/s2/favicons?domain=vbee.vn&sz=128';
@@ -817,10 +925,21 @@
   }
 
   var SKELETON = '<div class="skel" style="height:52px;border-radius:16px"></div><div class="skel" style="height:220px"></div><div class="skel" style="height:190px"></div><div class="grid2"><div class="skel" style="height:104px"></div><div class="skel" style="height:104px"></div></div>';
-  var VIEWS = { '': vHome, lich: vLich, tao: vTao, 'hop-thu': vThu, kenh: vKenh, 'bao-cao': vBaoCao, 'thu-vien': vThuVien, 'tai-khoan': vTaiKhoan, 'thanh-toan': vPay, ai: vAI, 'thuong-hieu': vBrand, 'bat-dau': vStart };
+  var VIEWS = { '': vHome, lich: vLich, tao: vTao, 'hop-thu': vThu, kenh: vKenh, 'bao-cao': vBaoCao, 'thu-vien': vThuVien, 'tai-khoan': vTaiKhoan, 'thanh-toan': vPay, ai: vAI, 'thuong-hieu': vBrand, 'bat-dau': vStart, 'quang-cao': vAds };
   // Giữ ô đang gõ khi trang vẽ lại (tải xong danh sách, dữ liệu nền…): nhớ ô, vị trí con trỏ, rồi trả lại.
   var FIELD_ATTRS = ['data-bf', 'data-sf', 'data-rf', 'data-tr', 'data-biznewname', 'data-vbf', 'data-text', 'data-topic', 'data-gio'];
+  // Hết văng chữ (29/11 tối): bàn phím tiếng Việt trên điện thoại đang ghép chữ (Telex/VNI) thì mọi lần thay innerHTML đều làm mất chữ,
+  // kể cả khi trả lại focus. Nên vẽ lại do dữ liệu nền (tải xong danh sách, Vbee, bộ nhớ…) HOÃN tới khi khách rời ô; chỉ vẽ ngay khi khách bấm/đổi tab.
+  var userAct = false, pendingDraw = false;
+  function typingNow() {
+    var ae = document.activeElement;
+    return !!(ae && app.contains(ae) && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && !/^(file|checkbox|radio|button|submit|range|color)$/i.test(ae.type))));
+  }
+  ['click', 'change', 'submit'].forEach(function (t) { app.addEventListener(t, function () { userAct = true; setTimeout(function () { userAct = false; }, 0); }, true); });
+  app.addEventListener('focusout', function () { setTimeout(function () { if (pendingDraw && !typingNow()) render(); }, 120); });
   function render() {
+    if (!userAct && typingNow() && route() === lastRoute) { pendingDraw = true; return; }
+    pendingDraw = false;
     var ae = document.activeElement, keep = null;
     if (ae && app.contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) {
       var an = FIELD_ATTRS.filter(function (n) { return ae.hasAttribute(n); })[0];
@@ -859,8 +978,8 @@
 
   app.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('guide')) S.guideOpen = e.target.open; }, true);
   app.addEventListener('click', function (e) {
-    var el = e.target.closest('[data-seg],[data-go-lich],[data-go-thu],[data-kenh],[data-cach],[data-rm],[data-send],[data-approve],[data-called],[data-connect],[data-use],[data-cycle],[data-plan],[data-card],[data-method],[data-pay],[data-copy],[data-retry],[data-logout],' +
-      '[data-vbsave],[data-vbcut],[data-vbvoices],[data-skippay],[data-start1],[data-recheck],[data-addon],[data-biznew],[data-bizsave],[data-biz],[data-bot],[data-trtype],[data-trsave],[data-trrm],[data-cam],[data-aiwrite],[data-fix],[data-autocolor],[data-expand],[data-rmlib],[data-install-claude],[data-copylink],[data-rftype],[data-addref],[data-rmref],[data-skillopen],[data-skillclose],[data-pick],[data-pickitem],[data-sfrm],[data-saveskill],[data-rmskill],[data-learn],[data-savebrand]');
+    var el = e.target.closest('[data-seg],[data-go-lich],[data-go-thu],[data-kenh],[data-cach],[data-page],[data-rm],[data-send],[data-approve],[data-called],[data-connect],[data-use],[data-cycle],[data-plan],[data-card],[data-method],[data-pay],[data-copy],[data-retry],[data-logout],' +
+      '[data-vbsave],[data-vbcut],[data-vbvoices],[data-skippay],[data-start1],[data-recheck],[data-addon],[data-biznew],[data-bizsave],[data-biz],[data-bot],[data-trtype],[data-trsave],[data-trrm],[data-cam],[data-aiwrite],[data-fix],[data-autocolor],[data-expand],[data-rmlib],[data-install-claude],[data-copylink],[data-rftype],[data-addref],[data-rmref],[data-skillopen],[data-skillclose],[data-pick],[data-pickitem],[data-sfrm],[data-saveskill],[data-rmskill],[data-learn],[data-savebrand],[data-adsre],[data-adoff]');
     if (!el) return;
     var a = function (n) { return el.getAttribute(n); };
     if (extraClick(el, a)) return;
@@ -869,6 +988,7 @@
     if (el.hasAttribute('data-seg')) { S[a('data-seg')] = a('data-v'); render(); }
     else if (el.hasAttribute('data-kenh')) { S.draft.kenhTouched = true; S.draft.kenh[a('data-kenh')] = !S.draft.kenh[a('data-kenh')]; S.draft.err = ''; render(); }
     else if (el.hasAttribute('data-cach')) { S.draft.cach = a('data-cach'); render(); }
+    else if (el.hasAttribute('data-page')) { S.draft.pages = S.draft.pages || {}; S.draft.pages[a('data-page')] = S.draft.pages[a('data-page')] === false; S.draft.err = ''; render(); }
     else if (el.hasAttribute('data-rm')) { S.draft.media.splice(Number(a('data-rm')), 1); render(); }
     else if (el.hasAttribute('data-send')) send(a('data-send'));
     else if (el.hasAttribute('data-approve')) {
@@ -921,6 +1041,7 @@
   });
   app.addEventListener('change', function (e) {
     var t = e.target, f = t.files;
+    if (t.matches('[data-adsacc]')) { S.adsAcc = t.value; render(); return; }
     if (t.matches('[data-vbpick]') && t.value) { post('/api/social/vbee', { action: 'giong', code: t.value }).then(function () { S.vb.giong = t.value; toast('Đã chọn giọng mặc định.'); }).catch(function (x) { toast(x.message); }); return; }
     if (t.matches('[data-file]')) uploadFiles(f);
     else if (t.matches('[data-libfile]')) uploadLib(f);
@@ -1052,13 +1173,32 @@
       post('/api/social/skills', { action: 'xoa', ma: a('data-rmskill') }).then(function () { S.ai.skill = S.ai.skill.filter(function (k) { return k.ma !== a('data-rmskill'); }); toast('Đã xoá skill.'); render(); }).catch(function (x) { toast(x.message); });
       return true;
     }
+    if (h('data-adsre')) { loadAds(true); render(); return true; }
+    if (h('data-adoff')) {
+      if (!window.confirm('Tắt (tạm dừng) mẫu quảng cáo này trên Facebook? Bạn bật lại được trong Trình quản lý quảng cáo.')) return true;
+      el.disabled = true;
+      post('/api/social/ads', { action: 'tat', ad_id: a('data-adoff') }).then(function () { toast('Đã tạm dừng mẫu quảng cáo.'); loadAds(true); }).catch(function (x) { el.disabled = false; toast(x.message); });
+      return true;
+    }
     if (h('data-learn')) {
       if (!S.bd.web && !S.bd.fan) { toast('Dán link website hoặc Fanpage trước.'); return true; }
       S.learning = true; render();
+      var useScan = function (hinh) {
+        if (!hinh) return Promise.resolve();
+        S.scan = hinh; S.lib = null;
+        if (hinh.refs && S.ai && S.ai !== 'loading') S.ai.brand.refs = hinh.refs; // máy chủ đã lưu mẫu L/T/V → giữ khi bấm Lưu (POST /api/brand ghi đè cả refs)
+        if (!hinh.logo) return Promise.resolve();
+        return logoColors(hinh.logo).then(function (cols) {
+          S.scan.mau = cols;
+          var lg = (hinh.refs || []).filter(function (r) { return r.loai === 'logo'; })[0];
+          if (!String(S.bd.visual || '').trim()) S.bd.visual = 'Logo' + (lg && lg.ma ? ' (mẫu ' + lg.ma + ')' : '') + ' lấy từ website.' + (cols.length ? ' Màu chủ đạo theo logo: ' + cols.join(', ') + '.' : '') + ' Ảnh, video giữ đúng màu và phong cách này.';
+        });
+      };
       post('/api/social/learn', { web: S.bd.web, fanpage: S.bd.fan }).then(function (j) {
         Object.keys(j.brand || {}).forEach(function (k) { if (j.brand[k]) S.bd[k] = j.brand[k]; });
         toast(j.ghi_chu || 'AI đã điền sẵn, kiểm tra rồi bấm Lưu.');
-      }).catch(function (x) { toast(x.message); }).then(function () { S.learning = false; render(); });
+        return useScan(j.hinh);
+      }).catch(function (x) { toast(x.message); return useScan(x.data && x.data.hinh); }).then(function () { S.learning = false; render(); });
       return true;
     }
     if (h('data-savebrand')) {

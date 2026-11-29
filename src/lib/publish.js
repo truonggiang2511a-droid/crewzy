@@ -97,6 +97,7 @@ export const PUBLISH_TOOL_DEFS = [
       ids: { type: 'array', items: { type: 'string' }, description: 'Mã các phiếu khách đồng ý đăng.' },
       cach: { type: 'string', enum: ['dang_ngay', 'gio_vang', 'hen_gio'] },
       gio: { type: 'string', description: 'Chỉ cho hen_gio: "19:00" (giờ Việt Nam) hoặc "2026-11-24T19:00".' },
+      dich: { type: 'array', items: { type: 'string' }, description: 'Social AI: mã Fanpage/kênh khách chọn (vd. "facebook:1234", "instagram"); bỏ trống = theo kênh ghi trong bài. Mỗi trang lệch 2 phút.' },
     }, required: ['ids', 'cach'] } } },
 ];
 

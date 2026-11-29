@@ -202,3 +202,28 @@ console.log('gatewaytest OK');
   assert.equal(rv1.status, 403);
   console.log('gatewaytest: thu hồi link OK');
 }
+
+// 29/11 tối: link Social AI rút gọn /mcp/<mã 10 ký tự>, tên máy chủ "Social AI", bảng Social AI gắn vào xem nội dung + nộp bài.
+{
+  const { addLink, makeShort } = await import('../src/lib/mcpLinks.js');
+  const SU = 'khach-social-gw';
+  const k = await addLink(env, SU, 'Social AI · iPhone · 29/11 20:00');
+  const code = await makeShort(env, await signUpstream(UPSTREAM, API_KEY, SU, k));
+  assert.equal(code.length, 10);
+  const srpc = async (method, params) => {
+    const res = await gateway(new Request('https://connect.socialai.test/mcp/' + code, { method: 'POST', headers: { 'content-type': 'application/json', 'mcp-session-id': 's2' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }), env, ctx);
+    assert.equal(res.status, 200, 'link ngắn mở được');
+    return (await res.json()).result;
+  };
+  const init = await srpc('initialize', { protocolVersion: '2025-06-18', clientInfo: { name: 'claude-ai' }, capabilities: {} });
+  assert.equal(init.serverInfo.name, 'Social AI');
+  const tl = await srpc('tools/list', {});
+  const ui = (n) => (tl.tools.find((t) => t.name === n)._meta || {}).ui || {};
+  assert.equal(ui('CREWZY_XEM_NOI_DUNG').resourceUri, 'ui://social/dang.html');
+  assert.equal(ui('CREWZY_NOP_KET_QUA').resourceUri, 'ui://social/dang.html', 'nộp bài/video xong vẽ bảng luôn');
+  const rr = await srpc('resources/read', { uri: 'ui://social/dang.html' });
+  assert.match(rr.contents[0].text, /Social AI/);
+  const bad = await gateway(new Request('https://x.test/mcp/aaaaaaaaaa', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), env, ctx);
+  assert.equal(bad.status, 403, 'mã ngắn không có → từ chối');
+  console.log('gatewaytest: link Social AI ngắn OK');
+}

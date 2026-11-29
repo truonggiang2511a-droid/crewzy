@@ -7,13 +7,15 @@
 //   - máy chủ MCP khách nối ở Kết nối → MCP khác (OpenArt, Apify, Metricool…): thêm công cụ m<id4>_<tool> vào tools/list,
 //     tools/call chạy thẳng tới máy chủ đó (token OAuth giữ ở Crewzy), ảnh/video lưu thành link /api/media cố định
 import { Composio } from '@composio/core';
-import { linkAllowed, touchLink, listLinks } from '../lib/mcpLinks.js';
+import { linkAllowed, touchLink, listLinks, SHORT_RE, resolveShort, linkIsSocialCached } from '../lib/mcpLinks.js';
+import { SOCIAL_UI_URI, socialUiHtml } from '../lib/socialUi.js';
+import { socialTargets, socialApprove } from '../lib/postNow.js';
 import { listSkills, skillsBlock } from '../lib/skills.js';
 import { APP_NAME, getApiKey, verifyUpstreamToken, userIdFor } from '../lib/common.js';
 import { skillText, appBySlug } from '../lib/catalog.js';
 import { getBrand, brandText } from '../lib/brand.js';
 import { CREWZY_TOOL_DEFS, isCrewzyTool, runCrewzyTool, imageShortcut } from '../lib/crewzyTools.js';
-import { UI_URI, publishUiHtml } from '../lib/publish.js';
+import { UI_URI, publishUiHtml, publishTool } from '../lib/publish.js';
 import { recordActivity } from '../lib/activity.js';
 import { MCP_PROMPTS } from '../lib/jobs.js';
 import { APP_ONLY_TOOLS, MCP_MEDIA_FREE } from '../lib/workflows.js';
@@ -30,6 +32,9 @@ const plain = (status, text) => new Response(text, { status, headers: { 'content
 // không liệt kê VÀ không cho gọi thẳng qua MCP (gọi đúng tên vẫn bị chặn, tránh tốn tiền làm video / treo Worker).
 // MCP Apps (Claude, ChatGPT): CREWZY_XEM_NOI_DUNG vẽ bảng duyệt ngay trong chat (ui://crewzy/duyet.html); bảng gọi được CREWZY_DUYET_HANG_LOAT.
 const UI_META = { CREWZY_XEM_NOI_DUNG: { ui: { resourceUri: UI_URI, visibility: ['model', 'app'] } }, CREWZY_DUYET_HANG_LOAT: { ui: { visibility: ['model', 'app'] } } };
+// Link Social AI: bảng Social AI (đặt lịch xổ Fanpage, xem trước video) hiện khi xem nội dung VÀ ngay khi AI nộp bài/video.
+const SOCIAL_UI_META = { CREWZY_XEM_NOI_DUNG: { ui: { resourceUri: SOCIAL_UI_URI, visibility: ['model', 'app'] } }, CREWZY_NOP_KET_QUA: { ui: { resourceUri: SOCIAL_UI_URI, visibility: ['model', 'app'] } }, CREWZY_DUYET_HANG_LOAT: { ui: { visibility: ['model', 'app'] } } };
+const MCP_TOOLS_SOCIAL = CREWZY_TOOL_DEFS.filter((t) => !APP_ONLY_TOOLS.includes(t.function.name)).map((t) => ({ name: t.function.name, description: t.function.description, inputSchema: t.function.parameters, ...(SOCIAL_UI_META[t.function.name] ? { _meta: SOCIAL_UI_META[t.function.name] } : {}) }));
 const MCP_TOOLS = CREWZY_TOOL_DEFS.filter((t) => !APP_ONLY_TOOLS.includes(t.function.name)).map((t) => ({ name: t.function.name, description: t.function.description, inputSchema: t.function.parameters, ...(UI_META[t.function.name] ? { _meta: UI_META[t.function.name] } : {}) }));
 const MCP_TOOL_NAMES = new Set(MCP_TOOLS.map((t) => t.name));
 
@@ -50,7 +55,10 @@ async function connectedApps(env, uid) {
 }
 
 // Link tạo từ chế độ Social (tên "Social AI · …") → AI của khách gọi app là Social AI, ưu tiên đăng bài + skill + lệnh mẫu.
-const SOCIAL_INTRO = 'Khách dùng SOCIAL AI (bản gọn của Crewzy cho đăng bài, chăm sóc khách, tăng doanh thu); khi nói với khách hãy gọi là Social AI. Social AI có: Thương hiệu (CREWZY_BRAIN, CREWZY_LUU_BRAIN), Thư viện ảnh/video thật (CREWZY_KHO, tải lên CREWZY_TAI_LEN), mẫu tham khảo mã V/A/G/N/L/T (CREWZY_BRAIN {ma}), skill đã lưu mã S (CREWZY_SKILL), lệnh mẫu mã P, duyệt và đăng giờ vàng (CREWZY_XEM_NOI_DUNG → CREWZY_DUYET_HANG_LOAT), khách tiềm năng (CREWZY_BAO_LEAD). Khách gõ mã (P3, S2, V1…) là đủ để bạn biết phải làm gì.';
+const SOCIAL_INTRO = 'Khách dùng SOCIAL AI (bản gọn của Crewzy cho đăng bài, chăm sóc khách, tăng doanh thu); khi nói với khách hãy gọi là Social AI. Social AI có: Thương hiệu (CREWZY_BRAIN, CREWZY_LUU_BRAIN), Thư viện ảnh/video thật (CREWZY_KHO, tải lên CREWZY_TAI_LEN), mẫu tham khảo mã V/A/G/N/L/T (CREWZY_BRAIN {ma}), skill đã lưu mã S (CREWZY_SKILL), lệnh mẫu mã P, duyệt và đăng giờ vàng (CREWZY_XEM_NOI_DUNG → CREWZY_DUYET_HANG_LOAT), khách tiềm năng (CREWZY_BAO_LEAD). Khách gõ mã (P3, S2, V1…) là đủ để bạn biết phải làm gì. '
+  + 'LÀM XONG bài/ảnh/video: nộp bằng CREWZY_NOP_KET_QUA (trang_thai cho_duyet, kèm media + kenh) → bảng Social AI tự hiện trong chat để khách xem trước, xổ chọn Fanpage và giờ đăng; nộp nhiều bài thì gọi thêm CREWZY_XEM_NOI_DUNG để hiện tất cả. '
+  + 'Khách bảo "đăng ngay" (hoặc bấm trên bảng): gọi CREWZY_DUYET_HANG_LOAT cach dang_ngay → Social AI đăng Fanpage NGAY (vài giây, nhiều trang cách nhau 2 phút), bạn KHÔNG tự đăng Fanpage bằng công cụ Facebook; chỉ tự đăng kênh khác khi kết quả ghi ban_tu_dang. '
+  + 'Logo, màu, ảnh thật lấy từ website khách nằm trong Mẫu tham khảo (mã L/T/V) và mục Nhận diện của CREWZY_BRAIN: làm ảnh/video luôn giữ đúng logo và màu đó.';
 async function linkIsSocial(env, linkUid, k) {
   if (!linkUid || !k) return false;
   const d = await listLinks(env, linkUid).catch(() => null);
@@ -116,7 +124,10 @@ export default async (request, env, ctx) => {
   const apiKey = getApiKey(env);
   if (!apiKey) return plain(500, 'Máy chủ chưa có khoá COMPOSIO_API_KEY.');
   const reqUrl = new URL(request.url);
-  const token = reqUrl.pathname.replace(/^\/mcp\//, '').split('/')[0];
+  const seg = reqUrl.pathname.replace(/^\/mcp\//, '').split('/')[0];
+  // Link ngắn /mcp/<mã 10 ký tự> → token gốc (KV mcps:<mã>), rồi kiểm chữ ký như link dài.
+  const token = SHORT_RE.test(seg) ? await resolveShort(env, seg) : seg;
+  if (!token) return plain(403, 'Link nối AI không hợp lệ hoặc đã bị đổi.');
   const upstream = await verifyUpstreamToken(token, apiKey);
   if (!upstream) return plain(403, 'Link nối AI không hợp lệ hoặc đã bị đổi.');
   if (upstream.protocol !== 'https:' || !upstream.hostname.endsWith('composio.dev')) return plain(403, 'Link nối AI không trỏ tới Composio.');
@@ -153,11 +164,15 @@ export default async (request, env, ctx) => {
   if (rpc && (rpc.method === 'resources/list' || rpc.method === 'resources/read' || rpc.method === 'resources/templates/list')) {
     const sid = { headers: { 'mcp-session-id': request.headers.get('mcp-session-id') || '' } };
     const res0 = { uri: UI_URI, name: 'Bảng duyệt nội dung Crewzy', mimeType: 'text/html;profile=mcp-app' };
+    const res1 = { uri: SOCIAL_UI_URI, name: 'Social AI · xem trước và đặt lịch đăng', mimeType: 'text/html;profile=mcp-app' };
     if (rpc.method === 'resources/templates/list') return Response.json({ jsonrpc: '2.0', id: rpc.id, result: { resourceTemplates: [] } }, sid);
-    if (rpc.method === 'resources/list') return Response.json({ jsonrpc: '2.0', id: rpc.id, result: { resources: [res0] } }, sid);
-    if ((rpc.params && rpc.params.uri) !== UI_URI) return Response.json({ jsonrpc: '2.0', id: rpc.id, error: { code: -32002, message: 'Không có tài nguyên này' } }, sid);
-    const origin = env.PUBLIC_ORIGIN || reqUrl.origin;
-    return Response.json({ jsonrpc: '2.0', id: rpc.id, result: { contents: [{ ...res0, text: publishUiHtml(), _meta: { ui: { csp: { resourceDomains: [origin], connectDomains: [] }, prefersBorder: false } } }] } }, sid);
+    if (rpc.method === 'resources/list') return Response.json({ jsonrpc: '2.0', id: rpc.id, result: { resources: [res0, res1] } }, sid);
+    const want = rpc.params && rpc.params.uri;
+    if (want !== UI_URI && want !== SOCIAL_UI_URI) return Response.json({ jsonrpc: '2.0', id: rpc.id, error: { code: -32002, message: 'Không có tài nguyên này' } }, sid);
+    // Ảnh/video trong bảng nằm ở /api/media của site chính và (nếu có) tên miền Social AI riêng.
+    const domains = [...new Set([env.PUBLIC_ORIGIN || reqUrl.origin, reqUrl.origin, ...(env.SOCIAL_MCP_ORIGIN ? [String(env.SOCIAL_MCP_ORIGIN).replace(/\/+$/, '')] : [])])];
+    const meta = { ui: { csp: { resourceDomains: domains, connectDomains: [] }, prefersBorder: false } };
+    return Response.json({ jsonrpc: '2.0', id: rpc.id, result: { contents: [want === SOCIAL_UI_URI ? { ...res1, text: socialUiHtml(), _meta: meta } : { ...res0, text: publishUiHtml(), _meta: meta }] } }, sid);
   }
 
   // Chọn thương hiệu đang làm (miễn phí, không qua cổng gói).
@@ -209,6 +224,15 @@ export default async (request, env, ctx) => {
         : `Lỗi: Không có công cụ ${rpc.params.name}.`;
       return Response.json({ jsonrpc: '2.0', id: rpc.id, result: { content: [{ type: 'text', text: msg }], isError: true } }, { headers: { 'mcp-session-id': request.headers.get('mcp-session-id') || '' } });
     }
+    const social = /^CREWZY_(XEM_NOI_DUNG|NOP_KET_QUA|DUYET_HANG_LOAT)$/.test(rpc.params.name) && (await linkIsSocialCached(env, linkUid, upstream.crewzyLink).catch(() => false));
+    const sidH = { headers: { 'mcp-session-id': request.headers.get('mcp-session-id') || '' } };
+    // Social AI: duyệt từ chat → tách từng Fanpage/kênh, lệch 2 phút, "đăng ngay" thì Social AI đăng Facebook ngay bằng code.
+    if (rpc.params.name === 'CREWZY_DUYET_HANG_LOAT' && (social || Array.isArray((rpc.params.arguments || {}).dich))) {
+      const out = await socialApprove(env, uid, rpc.params.arguments || {}, await seenAi(env, uid).catch(() => 'AI của bạn')).catch((e) => ({ error: String((e && e.message) || e) }));
+      const result = { content: [{ type: 'text', text: out.error ? 'Lỗi: ' + out.error : JSON.stringify(out.data) }], isError: !!out.error };
+      if (!out.error) result.structuredContent = out.data;
+      return Response.json({ jsonrpc: '2.0', id: rpc.id, result }, sidH);
+    }
     const needApps = rpc.params.name === 'CREWZY_BRAIN' || rpc.params.name === 'CREWZY_QUY_TRINH';
     const slugs = needApps ? await connectedApps(env, uid) : [];
     const names = slugs.map((s) => (appBySlug(s) || { name: s }).name);
@@ -217,6 +241,18 @@ export default async (request, env, ctx) => {
     const text = out.error ? 'Lỗi: ' + out.error : JSON.stringify(out.data);
     const result = { content: [{ type: 'text', text }], isError: !!out.error };
     if (!out.error && rpc.params.name === 'CREWZY_XEM_NOI_DUNG') result.structuredContent = out.data; // dữ liệu cho bảng duyệt
+    // Bảng Social AI: thêm danh sách Fanpage/kênh để xổ chọn, tên thương hiệu; nộp bài/video xong → vẽ luôn bài đó để khách xem và đặt lịch.
+    if (!out.error && social && (rpc.params.name === 'CREWZY_XEM_NOI_DUNG' || rpc.params.name === 'CREWZY_NOP_KET_QUA')) {
+      try {
+        const [dich, brand] = await Promise.all([socialTargets(env, uid).catch(() => []), getBrand(env, uid).catch(() => null)]);
+        let view = rpc.params.name === 'CREWZY_XEM_NOI_DUNG' ? out.data : null;
+        if (!view && out.data && out.data.id && out.data.trang_thai === 'cho_duyet') {
+          const pv = await publishTool(env, uid, reqUrl.origin, 'CREWZY_XEM_NOI_DUNG', { ids: [out.data.id] });
+          view = pv && pv.data && pv.data.bai && pv.data.bai.length ? pv.data : null;
+        }
+        if (view) result.structuredContent = { ...view, social: true, thuong_hieu: (brand && brand.name) || '', dich: dich.map((t) => ({ id: t.id, ten: t.ten, nen: t.nen })) };
+      } catch (e) { console.error('social ui data failed', e && e.message); }
+    }
     return Response.json({ jsonrpc: '2.0', id: rpc.id, result }, { headers: { 'mcp-session-id': request.headers.get('mcp-session-id') || '' } });
   }
 
@@ -271,16 +307,18 @@ export default async (request, env, ctx) => {
   if (rpc.method === 'tools/list') {
     const ext = await loadExternalTools(env, uid).catch((e) => { console.error('gateway ext tools failed', e && e.message); return { defs: [] }; });
     const extTools = ext.defs.map((d) => ({ name: d.function.name, description: d.function.description, inputSchema: d.function.parameters }));
-    patched = rewriteRpc(text, ct, rpc.id, (result) => { result.tools = [...(result.tools || []), ...MCP_TOOLS, BRAND_TOOL, ...extTools]; });
+    const socialL = await linkIsSocialCached(env, linkUid, upstream.crewzyLink).catch(() => false);
+    patched = rewriteRpc(text, ct, rpc.id, (result) => { result.tools = [...(result.tools || []), ...(socialL ? MCP_TOOLS_SOCIAL : MCP_TOOLS), BRAND_TOOL, ...extTools]; });
   } else {
     // Ghi lại AI của khách vừa nối (Văn phòng → Bộ não hiện "Claude hoạt động 5 phút trước"). Chỉ ghi lúc initialize để đỡ tốn lượt ghi KV.
     const ci = (rpc.params && rpc.params.clientInfo) || {};
     ctx && ctx.waitUntil && ctx.waitUntil(env.KV.put('aiseen:' + uid, JSON.stringify({ ten: aiName(ci.name), luc: new Date().toISOString() }), { expirationTtl: 60 * 86400 }).catch(() => {}));
     ctx && ctx.waitUntil && ctx.waitUntil(touchLink(env, linkUid, upstream.crewzyLink, aiName(ci.name)).catch(() => {}));
-    const ins = await buildInstructions(env, uid, await linkIsSocial(env, linkUid, upstream.crewzyLink));
+    const isSocial = await linkIsSocial(env, linkUid, upstream.crewzyLink);
+    const ins = await buildInstructions(env, uid, isSocial);
     patched = rewriteRpc(text, ct, rpc.id, (result) => {
       result.instructions = [result.instructions, ins.text].filter(Boolean).join('\n\n');
-      result.serverInfo = { ...(result.serverInfo || {}), name: APP_NAME + ' (Composio)' };
+      result.serverInfo = { ...(result.serverInfo || {}), name: isSocial ? 'Social AI' : APP_NAME + ' (Composio)' };
       result.capabilities = { ...(result.capabilities || {}), prompts: { listChanged: false }, resources: { ...((result.capabilities || {}).resources || {}) } };
     });
   }

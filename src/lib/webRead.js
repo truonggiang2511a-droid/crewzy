@@ -32,7 +32,9 @@ const meta = (html, re) => { const m = html.match(re); return m ? clean(m[1]) : 
 // Tách HTML thành tiêu đề, mô tả, mục, chữ chính, link cùng website. Hàm thuần để test bằng Node.
 export function extractPage(html, pageUrl) {
   const base = new URL(pageUrl);
-  let body = String(html).replace(/<!--[\s\S]*?-->/g, ' ')
+  const raw = String(html);
+  const media = findBrandMedia(raw, base);
+  let body = raw.replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<(script|style|noscript|svg|template|iframe|canvas)\b[\s\S]*?<\/\1>/gi, ' ');
   const title = meta(body, /<title[^>]*>([\s\S]*?)<\/title>/i);
   const mo_ta = meta(body, /<meta[^>]+name=["']description["'][^>]*content=["']([^"']*)["']/i) || meta(body, /<meta[^>]+content=["']([^"']*)["'][^>]*name=["']description["']/i)
@@ -83,7 +85,40 @@ export function extractPage(html, pageUrl) {
     .replace(/<li\b[^>]*>/gi, '\n- ')
     .replace(/<[^>]+>/g, ' '))
     .replace(/[ \t\f\v ]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-  return { tieu_de: title, mo_ta, muc, chu: text.slice(0, MAX_TEXT), bi_cat: text.length > MAX_TEXT, lien_ket: links, anh };
+  return { tieu_de: title, mo_ta, muc, chu: text.slice(0, MAX_TEXT), bi_cat: text.length > MAX_TEXT, lien_ket: links, anh, logo: media.logo, video: media.video };
+}
+
+// LOGO + VIDEO của website (29/11 tối, Social AI "quét luôn logo hình ảnh"): đọc trên HTML gốc (trước khi bỏ svg/iframe).
+// Logo: <img> có chữ logo (src/alt/class/id) → schema.org "logo" → og:logo → apple-touch-icon → icon lớn. Video: og:video, <video>/<source>, YouTube/Vimeo/TikTok nhúng.
+export function findBrandMedia(html, base) {
+  const abs = (v) => { try { const u = new URL(decode(String(v || '').trim()), base); return /^https?:$/.test(u.protocol) ? u.toString() : ''; } catch (e) { return ''; } };
+  const attr = (tag, n) => { const m = tag.match(new RegExp('\\s' + n + '=(?:"([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i')); return m ? (m[1] ?? m[2] ?? m[3] ?? '') : ''; };
+  const logos = [];
+  const push = (u, from) => { u = abs(u); if (u && !u.startsWith('data:') && !logos.some((x) => x.url === u)) logos.push({ url: u, tu: from }); };
+  html.replace(/<img\b[^>]*>/gi, (tag) => {
+    const src = attr(tag, 'data-src') || attr(tag, 'data-lazy-src') || attr(tag, 'src');
+    const hay = (src + ' ' + attr(tag, 'alt') + ' ' + attr(tag, 'class') + ' ' + attr(tag, 'id')).toLowerCase();
+    if (src && !src.startsWith('data:') && /logo|brand|thuong-?hieu/.test(hay)) push(src, 'img');
+    return tag;
+  });
+  const sch = html.match(/"logo"\s*:\s*(?:"([^"]+)"|\{[^}]*?"url"\s*:\s*"([^"]+)")/i);
+  if (sch) push((sch[1] || sch[2] || '').replace(/\\\//g, '/'), 'schema');
+  const ogl = html.match(/<meta[^>]+property=["']og:logo["'][^>]*content=["']([^"']+)["']/i);
+  if (ogl) push(ogl[1], 'og');
+  const icons = [];
+  html.replace(/<link\b[^>]*>/gi, (tag) => {
+    const rel = attr(tag, 'rel').toLowerCase(), href = attr(tag, 'href');
+    if (href && /icon/.test(rel)) icons.push({ href, apple: /apple/.test(rel), size: parseInt((attr(tag, 'sizes').match(/\d+/) || [0])[0], 10) || 0 });
+    return tag;
+  });
+  icons.sort((a, b) => (b.apple - a.apple) || (b.size - a.size)).forEach((i) => push(i.href, i.apple ? 'apple-touch-icon' : 'icon'));
+  const video = [];
+  const addV = (u, kieu) => { u = abs(u); if (u && video.length < 6 && !video.some((x) => x.url === u)) video.push({ url: u, kieu }); };
+  const ogv = html.match(/<meta[^>]+property=["']og:video(?::url|:secure_url)?["'][^>]*content=["']([^"']+)["']/i);
+  if (ogv) addV(ogv[1], /youtube|vimeo|tiktok/i.test(ogv[1]) ? 'nhung' : 'file');
+  html.replace(/<(video|source)\b[^>]*>/gi, (tag) => { const s = attr(tag, 'src') || attr(tag, 'data-src'); if (s && /\.(mp4|webm|mov)(\?|$)/i.test(s)) addV(s, 'file'); return tag; });
+  html.replace(/<iframe\b[^>]*>/gi, (tag) => { const s = attr(tag, 'src') || attr(tag, 'data-src'); if (/youtube(-nocookie)?\.com\/embed\/|player\.vimeo\.com\/video\/|tiktok\.com\/embed/i.test(s)) addV(s.replace(/^\/\//, 'https://'), 'nhung'); return tag; });
+  return { logo: logos.slice(0, 4), video };
 }
 
 async function readCapped(res) {
@@ -127,7 +162,7 @@ export async function readWebsite(rawUrl) {
   const ct = (res.headers.get('content-type') || '').toLowerCase();
   if (ct && !/html|text\/plain|xml|json/.test(ct)) return { error: 'Link không phải trang web (loại ' + ct.split(';')[0] + ').' };
   const html = await readCapped(res);
-  const page = /html|xml/.test(ct) || /<html|<body|<div/i.test(html) ? extractPage(html, final.toString()) : { tieu_de: '', mo_ta: '', muc: [], chu: html.slice(0, MAX_TEXT), bi_cat: html.length > MAX_TEXT, lien_ket: [], anh: [] };
+  const page = /html|xml/.test(ct) || /<html|<body|<div/i.test(html) ? extractPage(html, final.toString()) : { tieu_de: '', mo_ta: '', muc: [], chu: html.slice(0, MAX_TEXT), bi_cat: html.length > MAX_TEXT, lien_ket: [], anh: [], logo: [], video: [] };
   const it = page.chu.length < 300;
   return { data: { url: final.toString(), ...page,
     ghi_chu: (it ? 'Trang có rất ít chữ (có thể chạy bằng JavaScript hoặc chặn máy đọc). Thử các trang trong lien_ket, hoặc dùng công cụ đọc web của bạn.'

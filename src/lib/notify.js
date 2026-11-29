@@ -19,11 +19,12 @@ export const runTool = async (env, uid, slug, args, acc) => {
 };
 
 // Gmail báo chủ (tiêu đề luôn bắt đầu bằng [Crewzy] để trigger Gmail bỏ qua, không thành vòng lặp).
-export async function mailOwner(env, uid, subject, text, connected) {
+// opts.html: body là HTML (email dashboard) · opts.prefix: '[Social AI]' cho khách Social (gửi từ chính Gmail của chủ nên trigger "-from:me" vẫn bỏ qua).
+export async function mailOwner(env, uid, subject, text, connected, opts = {}) {
   if (connected && !connected.includes('gmail')) return false;
   const to = await ownerEmail(env, uid);
   if (!to) return false;
-  try { await runTool(env, uid, 'GMAIL_SEND_EMAIL', { recipient_email: to, subject: '[Crewzy] ' + subject, body: text }); return true; }
+  try { await runTool(env, uid, 'GMAIL_SEND_EMAIL', { recipient_email: to, subject: (opts.prefix || '[Crewzy]') + ' ' + subject, body: text, ...(opts.html ? { is_html: true } : {}) }); return true; }
   catch (e) { console.error('mail owner failed', uid, e && e.message); return false; }
 }
 

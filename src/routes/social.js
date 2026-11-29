@@ -11,7 +11,9 @@ import { listJobs, createJobs, submitResult, parseGioDang } from '../lib/jobs.js
 import { listLeads, leadStats, LEAD_STATES } from '../lib/leads.js';
 import { connectedApps } from '../lib/connected.js';
 import { getBrand } from '../lib/brand.js';
-import { approvePosts } from '../lib/publish.js';
+import { goldenTimes } from '../lib/publish.js';
+import { socialTargets, expandTargets, schedulePerTarget, facebookPages } from '../lib/postNow.js';
+import { runDuePosts } from '../lib/ops.js';
 import { getAccount, publicAccount, billingOn, isAdminEmail, gate, isActive, trialAvailable, startTrial, socialTrialConfig, socialChannelCount } from '../lib/billing.js';
 import { socialAllowed, socialPlanList, promoLeft, PROMO } from '../lib/social.js';
 import { listSkills, saveSkill, removeSkill, PROMPTS } from '../lib/skills.js';
@@ -19,6 +21,8 @@ import { getBrand as loadBrand, brandText, BRAND_FIELDS } from '../lib/brand.js'
 import { aiText, aiReady, socialProvider } from '../lib/llm.js';
 import { makeMeter, getFeatures, PLAN_FEATURES } from '../lib/billing.js';
 import { readWebsite } from '../lib/webRead.js';
+import { scanBrandMedia } from '../lib/brandScan.js';
+import { adsReport, setAdStatus } from '../lib/socialAds.js';
 import { runTool } from '../lib/notify.js';
 import { listOf, refreshPagesIfChanged } from '../lib/inbox.js';
 import { getBot, setBot } from '../lib/socialBot.js';
@@ -26,11 +30,13 @@ import { vbeeStatus, vbeeConnect, vbeeDisconnect, vbeeList, vbeePick } from '../
 import { askHelp, helpAllowed } from '../lib/socialHelp.js';
 
 const noStore = { 'cache-control': 'no-store' };
+const vnTime = (iso) => { const d = new Date(Date.parse(iso) + 7 * 3600e3); const p = (n) => String(n).padStart(2, '0'); return `${p(d.getUTCHours())}:${p(d.getUTCMinutes())} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`; };
 const WRITE_MODEL = 'claude-haiku-5-5';
 // Bài đã duyệt/đăng trong tháng (giờ Việt Nam) — đếm cho trần bài theo gói (nháp không tính).
 function monthPosts(jobs, now = Date.now()) {
   const m = new Date(now + 7 * 3600e3).toISOString().slice(0, 7);
-  return jobs.filter((j) => j.loai === 'bai_dang' && ['da_duyet', 'dang_lam', 'da_dang', 'xong'].includes(j.trang_thai) && new Date(Date.parse(j.tao_luc || j.cap_nhat || 0) + 7 * 3600e3).toISOString().slice(0, 7) === m).length;
+  // 1 bài đăng lên nhiều Fanpage (phiếu tách theo đích, cùng nhom) vẫn tính 1 bài.
+  return new Set(jobs.filter((j) => j.loai === 'bai_dang' && ['da_duyet', 'dang_lam', 'da_dang', 'xong'].includes(j.trang_thai) && new Date(Date.parse(j.tao_luc || j.cap_nhat || 0) + 7 * 3600e3).toISOString().slice(0, 7) === m).map((j) => j.nhom || j.id)).size;
 }
 // Ba bước gợi ý khi vào Social: thương hiệu (chỉ cần tên, 29/11 chiều) → kênh mạng xã hội → thanh toán. Mọi bước bấm X bỏ qua được, vào app thì nhắc lại ở Trang chủ.
 const SOCIAL_CH = ['facebook', 'instagram', 'youtube', 'linkedin', 'pinterest', 'upload_post', 'tiktok', 'threads'];
@@ -41,14 +47,19 @@ function onboardOf(brand, apps, acc, admin) {
 const LEARN_FIELDS = ['name', 'industry', 'products', 'customers', 'voice', 'dos', 'donts', 'offers', 'faq', 'hashtags'];
 
 // Học thương hiệu: website (đọc trang công khai) + Fanpage (Facebook không cho đọc trang khi chưa đăng nhập → đọc qua Facebook khách đã nối ở Composio).
-async function learnBrand(env, uid, email, body) {
+async function learnBrand(env, uid, email, body, origin) {
+  let hinh = null;
   const web = clip(body.web, 300).trim(), fan = clip(body.fanpage, 300).trim();
   if (!web && !fan) return Response.json({ error: 'Dán link website hoặc Fanpage.' }, { status: 400 });
   const texts = [], nguon = [], notes = [];
   if (web) {
     const page = await readWebsite(/^https?:\/\//i.test(web) ? web : 'https://' + web).catch((e) => ({ error: String(e && e.message || e) }));
     if (page.error) notes.push('Website: ' + page.error);
-    else { const d = page.data; texts.push('WEBSITE ' + d.url + '\n' + [d.tieu_de, d.mo_ta, ...(d.muc || []), d.chu].filter(Boolean).join('\n').slice(0, 7000)); nguon.push('website'); }
+    else {
+      const d = page.data; texts.push('WEBSITE ' + d.url + '\n' + [d.tieu_de, d.mo_ta, ...(d.muc || []), d.chu].filter(Boolean).join('\n').slice(0, 7000)); nguon.push('website');
+      // Quét luôn logo, ảnh, video trên website → Thư viện + Mẫu tham khảo (L/T/V). Lỗi thì bỏ qua, vẫn học chữ.
+      hinh = await scanBrandMedia(env, uid, origin, d).catch((e) => { console.error('brand scan failed', e && e.message); return null; });
+    }
   }
   if (fan) {
     try {
@@ -66,7 +77,7 @@ async function learnBrand(env, uid, email, body) {
     }
   }
   if (!texts.length) return Response.json({ error: notes.join(' ') || 'Chưa đọc được nguồn nào.' }, { status: 400 });
-  if (!aiReady(env)) return Response.json({ error: 'Máy chủ chưa bật AI nên chưa học được, bạn tự nhập các ô bên dưới nhé.' }, { status: 503 });
+  if (!aiReady(env)) return Response.json({ error: 'Máy chủ chưa bật AI nên chưa học được chữ, bạn tự nhập các ô bên dưới nhé.', hinh }, { status: 503 });
   const blocked = await gate(env, uid, { email, needCredits: 3 });
   if (blocked) return Response.json({ error: blocked.error }, { status: blocked.status });
   try {
@@ -81,7 +92,8 @@ async function learnBrand(env, uid, email, body) {
     try { j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch (e) { return Response.json({ error: 'AI chưa đọc ra thông tin, thử lại hoặc điền tay.' }, { status: 502 }); }
     const brand = {};
     for (const k of LEARN_FIELDS) if (typeof j[k] === 'string' && j[k].trim()) brand[k] = j[k].trim().slice(0, 2000);
-    return Response.json({ brand, nguon, ghi_chu: ['AI đã điền sẵn từ ' + nguon.join(' và ') + '. Kiểm tra, sửa cho đúng rồi bấm Lưu.', ...notes].join(' ') });
+    const hinhNote = hinh && hinh.so_luu ? `Đã lấy ${hinh.logo ? 'logo, ' : ''}${hinh.anh.length} ảnh${hinh.video.length || hinh.nhung.length ? ', ' + (hinh.video.length + hinh.nhung.length) + ' video' : ''} vào Thư viện và Mẫu tham khảo.` : '';
+    return Response.json({ brand, nguon, hinh, ghi_chu: ['AI đã điền sẵn từ ' + nguon.join(' và ') + '.', hinhNote, 'Kiểm tra, sửa cho đúng rồi bấm Lưu.', ...notes].filter(Boolean).join(' ') });
   } catch (e) {
     console.error('social learn failed', e && e.message);
     return Response.json({ error: 'AI đang bận, thử lại sau ít giây.' }, { status: 502 });
@@ -99,7 +111,7 @@ const brief = (j) => {
     noi_dung: clip(r.noi_dung || j.yeu_cau, 280), kenh: r.kenh || [], media: (r.media || []).slice(0, 4), lien_ket: (r.lien_ket || []).slice(0, 4), ghi_chu: clip(r.ghi_chu, 200) };
 };
 
-export default async (req, env) => {
+export default async (req, env, ctx) => {
   const url = new URL(req.url);
   let body = {};
   if (req.method === 'POST') { try { body = await req.json(); } catch (e) { return Response.json({ error: 'Dữ liệu không hợp lệ.' }, { status: 400 }); } }
@@ -119,9 +131,10 @@ export default async (req, env) => {
     const job = (await listJobs(env, uid)).find((j) => j.id === String(body.id || ''));
     if (!job || job.loai !== 'bai_dang' || job.trang_thai !== 'cho_duyet') return Response.json({ error: 'Bài này không còn chờ duyệt.' }, { status: 400 });
     if (!((job.ket_qua && job.ket_qua.kenh) || []).length) return Response.json({ error: 'Bài chưa ghi kênh đăng.' }, { status: 400 });
-    const ap = await approvePosts(env, uid, { ids: [job.id], cach: 'gio_vang' }, 'Bạn');
+    const targets = expandTargets(job.ket_qua.kenh, await socialTargets(env, uid).catch(() => []));
+    const ap = await schedulePerTarget(env, uid, [job.id], targets, Date.parse(goldenTimes(1)[0]), 'Bạn');
     if (ap.error) return Response.json({ error: ap.error }, { status: 400 });
-    return Response.json({ ok: true, gio: ap.data.lich[0].gio_vn });
+    return Response.json({ ok: true, gio: vnTime(ap.lich[0].gio_dang), lich: ap.lich.map((l) => ({ ten: l.ten, gio: vnTime(l.gio_dang) })) });
   }
 
   if (url.pathname === '/api/social/post') {
@@ -129,6 +142,7 @@ export default async (req, env) => {
     const text = clip(body.noi_dung, 5000).trim();
     const media = (Array.isArray(body.media) ? body.media : []).map(String).filter((x) => /^https?:\/\/\S{8,1000}$/.test(x)).slice(0, 10);
     const kenh = (Array.isArray(body.kenh) ? body.kenh : []).map((x) => clip(x, 60)).filter(Boolean).slice(0, 12);
+    if (body.dich !== undefined && !Array.isArray(body.dich)) body.dich = [];
     const cach = ['nhap', 'dang_ngay', 'gio_vang', 'hen_gio'].includes(body.cach) ? body.cach : 'nhap';
     if (!text && !media.length) return Response.json({ error: 'Viết nội dung hoặc tải ảnh, video lên.' }, { status: 400 });
     if (cach !== 'nhap' && !kenh.length) return Response.json({ error: 'Chọn ít nhất một kênh để đăng.' }, { status: 400 });
@@ -147,12 +161,20 @@ export default async (req, env) => {
     const out = await submitResult(env, uid, env.PUBLIC_ORIGIN || url.origin, { id: job.id, tieu_de: title, loai: 'bai_dang', noi_dung: text || title, media, kenh, trang_thai: 'cho_duyet', nguoi_lam: 'Bạn' });
     if (out.error) return Response.json({ error: out.error }, { status: 400 });
     if (cach === 'nhap') return Response.json({ ok: true, id: job.id, cach });
-    // "Đăng ngay" = hẹn đúng lúc này để cron 15 phút nhặt (approvePosts 'dang_ngay' không đặt giờ nên cron sẽ bỏ qua).
-    const ap = cach === 'dang_ngay'
-      ? await approvePosts(env, uid, { ids: [job.id], cach: 'hen_gio', gio: new Date().toISOString() }, 'Bạn')
-      : await approvePosts(env, uid, { ids: [job.id], cach, gio: body.gio }, 'Bạn');
+    // 29/11 tối: tách theo từng Fanpage/kênh, lệch 2 phút/đích. "Đăng ngay" → đích đầu đăng NGAY trong lượt này (Facebook bằng code),
+    // đích sau cron mỗi phút đăng đúng giờ lệch (postNow). Giờ vàng / hẹn giờ: đích đầu đúng giờ đó, các đích sau +2, +4 phút…
+    const targets = expandTargets(kenh, await socialTargets(env, uid).catch(() => []), body.dich);
+    const base = cach === 'dang_ngay' ? Date.now() : cach === 'gio_vang' ? Date.parse(goldenTimes(1)[0]) : Date.parse(parseGioDang(body.gio));
+    const ap = await schedulePerTarget(env, uid, [job.id], targets, base, 'Bạn');
     if (ap.error) return Response.json({ error: ap.error }, { status: 400 });
-    return Response.json({ ok: true, id: job.id, cach, gio: ap.data.lich[0] && ap.data.lich[0].gio_vn });
+    let ngay = null;
+    if (cach === 'dang_ngay') {
+      // Kênh không phải Facebook (Instagram, YouTube, TikTok…) vẫn do Trợ lý đăng ở lượt cron kế tiếp (≤15 phút).
+      ngay = await runDuePosts(env, { only: [uid] }).catch((e) => { console.error('post now failed', e && e.message); return null; });
+    }
+    const jobsNow = cach === 'dang_ngay' ? await listJobs(env, uid) : [];
+    const lich = ap.lich.map((l) => { const j = jobsNow.find((x) => x.id === l.id); return { ten: l.ten, gio: vnTime(l.gio_dang), da_dang: !!(j && j.trang_thai === 'da_dang'), link: (j && j.trang_thai === 'da_dang' && ((j.ket_qua && j.ket_qua.lien_ket) || [])[0]) || '', loi: (j && j.trang_thai === 'cho_duyet' && j.ket_qua && j.ket_qua.ghi_chu) || '' }; });
+    return Response.json({ ok: true, id: job.id, cach, gio: lich[0] && lich[0].gio, lich, da_dang: lich.filter((l) => l.da_dang).length, cho_tro_ly: (ngay && ngay.queued) || 0 });
   }
 
   if (url.pathname === '/api/social/skills') {
@@ -199,6 +221,28 @@ export default async (req, env) => {
     return Response.json(await setBot(env, uid, { bot: body.bot, bao_cao: body.bao_cao }));
   }
 
+  // Quảng cáo Meta: GET ?acc=&ky=last_7d&moi=1 → báo cáo + chấm giữ/tắt + chiến lược · POST {action:'tat'|'bat', ad_id} (khách bấm trên app).
+  if (url.pathname === '/api/social/ads') {
+    const featA = await getFeatures(env, who.owner || uid, email).catch(() => null);
+    if (featA && featA.quang_cao === false) return Response.json({ error: 'Báo cáo quảng cáo có ở gói Pro.', nang_goi: true }, { status: 402 });
+    const appsA = await connectedApps(env, uid).catch(() => null);
+    if (appsA && !appsA.metaads) return Response.json({ noi: false }, { headers: noStore });
+    try {
+      if (req.method === 'POST') {
+        const r = await setAdStatus(env, uid, body.ad_id, body.action === 'bat');
+        if (!r.error) await env.KV.list({ prefix: 'adsrep:' + uid + ':' }).then((l) => Promise.all(l.keys.map((k) => env.KV.delete(k.name)))).catch(() => {});
+        return Response.json(r, { status: r.error ? 400 : 200 });
+      }
+      const ai = aiReady(env) ? async (prompt) => (await aiText(env, { model: WRITE_MODEL, max_tokens: 700, provider: socialProvider(env),
+        system: 'Bạn là chuyên gia quảng cáo Facebook cho doanh nghiệp nhỏ Việt Nam. Chỉ dựa vào số liệu được đưa, nói ngắn, cụ thể, dễ làm.', messages: [{ role: 'user', content: prompt }] })).text : null;
+      const rep = await adsReport(env, uid, { acc: url.searchParams.get('acc') || '', preset: url.searchParams.get('ky') || 'last_7d', ai, fresh: url.searchParams.get('moi') === '1' });
+      return Response.json({ noi: true, ...rep }, { headers: noStore });
+    } catch (e) {
+      console.error('social ads failed', e && e.message);
+      return Response.json({ noi: true, error: 'Chưa đọc được số liệu quảng cáo: ' + String((e && e.message) || e).slice(0, 160) + '. Kết nối lại Meta Ads ở tab Kênh nếu lỗi lặp lại.' }, { status: 502 });
+    }
+  }
+
   // Giọng đọc Vbee của khách: GET → trạng thái (?giong=1 → danh sách giọng) · POST {action:'noi', app_id, token} | {action:'ngat'} | {action:'giong', code}
   if (url.pathname === '/api/social/vbee') {
     if (req.method === 'GET') {
@@ -230,7 +274,7 @@ export default async (req, env) => {
 
   if (url.pathname === '/api/social/learn') {
     if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
-    return learnBrand(env, uid, email, body);
+    return learnBrand(env, uid, email, body, env.PUBLIC_ORIGIN || url.origin);
   }
 
   const owner = who.owner || uid;
@@ -248,12 +292,15 @@ export default async (req, env) => {
     env.DB ? getAccount(env, owner).catch(() => null) : null, promoLeft(env, owner).catch(() => 0), getBot(env, uid), getFeatures(env, owner, email).catch(() => null),
   ]);
   if (apps && bot && bot.bot) await refreshPagesIfChanged(env, uid, apps).catch(() => {});
+  // Fanpage để khách chọn đăng lên trang nào (đọc 1 lần/24 giờ qua Composio, lưu chung với chatbot inbox:<uid>).
+  const fanpage = apps && apps.facebook ? (await facebookPages(env, uid, { connected: apps }).catch(() => [])).slice(0, 50).map((p) => ({ id: 'facebook:' + p.id, ten: p.name })) : [];
   const posts = jobs.filter((j) => j.loai === 'bai_dang').slice(0, 60);
   const care = jobs.filter((j) => j.loai === 'cham_soc').slice(0, 30);
   return Response.json({
     user: { ten: (session && session.name) || '', email, anh: (session && session.picture) || '' },
     thuong_hieu: (brand && brand.name) || '',
     kenh: apps, // null = chưa kiểm tra được (không coi là chưa nối)
+    fanpage,
     bot,
     bai: posts.map(brief),
     cham_soc: care.map(brief),

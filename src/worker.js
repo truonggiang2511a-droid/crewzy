@@ -6,6 +6,7 @@ import autopilot from './routes/autopilot.js';
 import leads from './routes/leads.js';
 import { handleWebhook, runEventQueue } from './lib/events.js';
 import { runBacklog, runDigest, runDuePosts } from './lib/ops.js';
+import { takeSoon } from './lib/postNow.js';
 import { runInbox } from './lib/inbox.js';
 import { runJobAuto, runPendingRuns } from './lib/runner.js';
 import run from './routes/run.js';
@@ -44,7 +45,7 @@ const ROUTES = {
   '/api/auth/me': auth, '/api/auth/google': auth, '/api/auth/logout': auth,
   '/api/brand': brand, '/api/catalog': catalog, '/api/chat': chat, '/api/connect': connect,
   '/api/mcp-link': mcpLink, '/api/mcp-links': mcpLinks, '/api/jobs': jobs, '/api/workflows': workflows, '/api/workflows/status': workflows, '/api/schedules': workflows, '/api/skill.md': jobs, '/api/mcp-servers': mcpServers, '/api/mcp-callback': mcpServers, '/api/oauth-client.json': mcpServers, '/api/openrouter-key': openrouterKey, '/api/status': status, '/api/office': office, '/api/autopilot': autopilot, '/api/leads': leads, '/api/results': results, '/api/kho': kho, '/api/giong-noi': voice, '/api/doanh-nghiep': business, '/api/run': run, '/api/bo-nho': memoryRoute, '/api/phan-tich-mau': refAnalyze,
-  '/api/social': social, '/api/social/post': social, '/api/social/approve': social, '/api/social/skills': social, '/api/social/write': social, '/api/social/learn': social, '/api/social/bot': social, '/api/social/vbee': social, '/api/social/help': social,
+  '/api/social': social, '/api/social/post': social, '/api/social/approve': social, '/api/social/skills': social, '/api/social/write': social, '/api/social/learn': social, '/api/social/bot': social, '/api/social/vbee': social, '/api/social/help': social, '/api/social/ads': social,
   '/api/billing': billing, '/api/billing/order': billing, '/api/billing/admin': billing, '/api/sepay/webhook': billing, '/api/onboarding': billing, '/api/onboarding/brand-from-web': billing,
 };
 
@@ -74,6 +75,13 @@ export default {
 
   // Cron mỗi 15 phút (wrangler.jsonc → triggers.crons): chạy các quy trình đã hẹn giờ.
   async scheduled(controller, env, ctx) {
+    // Cron MỖI PHÚT (29/11 tối): chỉ đăng bài "Đăng ngay"/lệch 2 phút đã tới giờ (chỉ mục nhỏ postsoon, 1 lượt đọc KV). Phút chia hết 15 để cron chính làm.
+    if (controller.cron === '* * * * *') {
+      if (new Date(controller.scheduledTime || Date.now()).getUTCMinutes() % 15 === 0) return;
+      const uids = await takeSoon(env).catch(() => []);
+      if (uids.length) await runDuePosts(env, { only: uids }).then((r) => console.log('soon posts', JSON.stringify(r))).catch((e) => console.error('soon posts failed', e && e.stack));
+      return;
+    }
     const origin = env.PUBLIC_ORIGIN || 'https://crewzy.truonggiang2511a.workers.dev';
     // Chạy 1 phiếu bằng Trợ lý Crewzy (src/lib/runner.js runJobAuto: kiểm gói/credit, đo credit, nhận việc, chạy AI, AI quên nộp thì tự đóng phiếu).
     const runAuto = (uid, job, prompt) => runJobAuto(env, { uid, origin, job, prompt, deps: { runAgent, takeAppQuota } }).then((r) => console.log('auto run done', uid, job.id, (r && (r.error || r.text)) || ''));

@@ -22,10 +22,10 @@ const MAX_JOBS = 150;
 const key = (uid) => 'jobs:' + uid;
 
 export const listJobs = async (env, uid) => (await kvGetJson(env, key(uid))) || [];
-const saveJobs = (env, uid, jobs) => kvPutJson(env, key(uid), jobs.slice(0, MAX_JOBS));
+export const saveJobs = (env, uid, jobs) => kvPutJson(env, key(uid), jobs.slice(0, MAX_JOBS));
 const now = () => new Date().toISOString();
 const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
-function newId() { return 'v' + Array.from(crypto.getRandomValues(new Uint8Array(5)), (x) => x.toString(16).padStart(2, '0')).join(''); }
+export function newId() { return 'v' + Array.from(crypto.getRandomValues(new Uint8Array(5)), (x) => x.toString(16).padStart(2, '0')).join(''); }
 
 function cleanList(v, n, len) {
   const arr = Array.isArray(v) ? v : v ? [v] : [];

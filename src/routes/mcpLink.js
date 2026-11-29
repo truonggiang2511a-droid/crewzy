@@ -3,7 +3,7 @@
 // GET /api/mcp-link[?uid=<mã trình duyệt, chỉ dùng khi chưa bật đăng nhập Google>]
 import { Composio } from '@composio/core';
 import { TOOLKITS, MAX_ACCOUNTS_PER_TOOLKIT_CAP, userIdFor, safeDetail, getApiKey, signUpstream, resolveUid, createSession } from '../lib/common.js';
-import { addLink, deviceLabel } from '../lib/mcpLinks.js';
+import { addLink, deviceLabel, makeShort, mcpOrigin } from '../lib/mcpLinks.js';
 import { getFeatures } from '../lib/billing.js';
 
 export default async (req, env) => {
@@ -38,7 +38,11 @@ export default async (req, env) => {
     const label = deviceLabel(req.headers.get('user-agent'));
     const k = await addLink(env, uid, url.searchParams.get('app') === 'social' ? ('Social AI · ' + label).slice(0, 60) : label);
     const token = await signUpstream(upstream, apiKey, uid, k);
-    return Response.json({ url: `${url.origin}/mcp/${token}`, k });
+    const social = url.searchParams.get('app') === 'social';
+    // Link ngắn (mã 10 ký tự) thay cho token dài; ?dai=1 vẫn trả link đầy đủ (dự phòng khi KV lỗi).
+    const code = url.searchParams.get('dai') === '1' ? null : await makeShort(env, token).catch(() => null);
+    const base = mcpOrigin(env, url.origin, social);
+    return Response.json({ url: `${base}/mcp/${code || token}`, k, ngan: !!code });
   } catch (err) {
     console.error('mcp-link failed', err && err.message);
     return Response.json({ error: 'Không tạo được link nối AI, thử lại sau ít phút.', detail: safeDetail(err) }, { status: 502 });
