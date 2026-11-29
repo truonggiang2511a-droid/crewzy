@@ -8,6 +8,7 @@ import { getGoogleClientId } from './common.js';
 import { getBrand } from './brand.js';
 import { connectedApps } from './connected.js';
 import { listServers } from './mcpServers.js';
+import { SOCIAL_PLANS } from './social.js';
 
 const DAY = 86400 * 1000;
 
@@ -43,6 +44,13 @@ for (const [old, now] of [['mcp_for_you', 'thang'], ['co_ban', 'thang'], ['mcp_1
 PLAN_FEATURES.dung_thu = { ...PLAN_FEATURES.sau_thang, tai_khoan: 1, fanpage: 3, fanpage_max: 3, anh_thang: 10, video_thang: 2, kho_gb: 1 }; // dùng thử = nếm gói 6 tháng
 const ALL_FEATURES = { ...PLAN_FEATURES.mot_nam, fanpage: 200, doanh_nghiep: 10, kenh_moi_dn: 0 };
 const NO_FEATURES = { ...PLAN_FEATURES.thang, tro_ly: false, kho_gb: 0.2, bai_ngay: 0, anh_thang: 0 };
+// Gói chế độ Social (src/lib/social.js). Hạn mức đang chặn thật: kho, bài/ngày/tài khoản, số tài khoản. Trần bài theo THÁNG chưa chặn.
+const SOCIAL_BASE = { ...PLAN_FEATURES.sau_thang, video: false, video_thang: 0, thang: 1 };
+for (const [id, f] of Object.entries({
+  social_starter: { ...PLAN_FEATURES.thang, tai_khoan: 1, fanpage: 3, fanpage_max: 3, bai_ngay: 2, anh_thang: 30, kho_gb: 2 },
+  social_pro: { ...SOCIAL_BASE, tai_khoan: 5, fanpage: 10, fanpage_max: 10, bai_ngay: 3, anh_thang: 60, kho_gb: 10 },
+  social_business: { ...SOCIAL_BASE, ai: 'manh', opus: true, tai_khoan: 10, fanpage: 20, fanpage_max: 20, bai_ngay: 10, anh_thang: 120, lich: 20, kho_gb: 30 },
+})) { PLAN_FEATURES[id] = f; PLAN_FEATURES[id + '_nam'] = { ...f, thang: 12 }; }
 const PLAN_ORDER = ['thang', 'sau_thang', 'mot_nam', 'agency'];
 // Tên gói thấp nhất có tính năng (để báo khách nâng gói).
 const FEATURE_NAMES = { tro_ly: 'Trợ lý Crewzy trong app', opus: 'bộ não Mạnh nhất (Opus)', anh_dep: 'AI làm ảnh của Crewzy', video: 'AI làm video của Crewzy', video_dep: 'video Đẹp', tu_tra_loi: 'tự trả lời bình luận', lich: 'hẹn giờ tự chạy', doanh_nghiep: 'nhiều doanh nghiệp/thương hiệu' };
@@ -61,7 +69,7 @@ export function planFeatures(planId) {
 // Giá + thời hạn + credit của một mã gói kèm mua thêm (dùng khi tạo đơn). null = mã không hợp lệ.
 export function priceOf(env, planId) {
   const { base, fp, th } = parsePlanId(planId);
-  const p = plans(env).find((x) => x.id === base);
+  const p = plans(env).find((x) => x.id === base) || SOCIAL_PLANS.find((x) => x.id === base);
   const f = PLAN_FEATURES[base];
   if (!p || !f) return null;
   if (fp && f.fanpage + fp > (f.fanpage_max || f.fanpage)) return null;

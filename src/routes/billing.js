@@ -12,6 +12,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { resolveUid, safeDetail, sameText } from '../lib/common.js';
 import {
   billingOn, priceOf, plans, topups, prices, startTrial, ensureAccount, getAccount, publicAccount, isAdminEmail, onboarding, grant, getFeatures } from '../lib/billing.js';
+import { socialAllowed, promoLeft, promoAmount } from '../lib/social.js';
 import { readWebsite } from '../lib/webRead.js';
 import { BRAND_FIELDS } from '../lib/brand.js';
 
@@ -173,6 +174,10 @@ export default async (req, env, ctx) => {
     let body = {};
     try { body = await req.json(); } catch (e) { /* trống */ }
     const it = findItem(env, body.item);
+    if (it && it.item.startsWith('social_')) {
+      if (!socialAllowed(env, email)) return Response.json({ error: 'Gói này chưa mở bán.' }, { status: 403 });
+      it.amount = promoAmount(it.item, it.amount, await promoLeft(env, uid));
+    }
     if (!it) return Response.json({ error: 'Gói không hợp lệ.' }, { status: 400 });
     await ensureAccount(env, uid, email);
     // Dùng lại đơn đang chờ cùng gói trong 24 giờ (khách bấm lại không sinh thêm mã).

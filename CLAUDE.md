@@ -252,6 +252,11 @@ render/                   MÁY DỰNG VIDEO (23/11): Worker RIÊNG "crewzy-rende
                           RENDER_URL + RENDER_SECRET → lưu R2 (putMedia) + Kho; hạn mức 'dung' = dung_thang hoặc max(20, video_thang×5)/tháng, trần app RENDER_APP_DAILY=300. Test: rendertest
                           CHỈ TRỢ LÝ CREWZY (23/11 Giang): CREWZY_DUNG_VIDEO + CREWZY_THIET_KE_ANH (POST /image: dựng rồi lấy 1 khung JPG, trừ hạn mức ảnh) nằm trong APP_ONLY_TOOLS;
                           khách nối MCP thì AI của khách dựng bằng SKILL/công cụ của khách (MCP_MEDIA_FREE ưu tiên skill), duyệt + đăng trong chat của khách, Crewzy đăng + chăm sóc khách
+CHẾ ĐỘ SOCIAL (29/11)     /social (public/social.html + assets/social/, CSS riêng; 5 tab + Tạo bài, Thư viện, Tài khoản, Thanh toán; đổi tab bằng #hash). API gộp src/routes/social.js
+                          (/api/social, /post, /approve), dùng lại phiếu bai_dang + approvePosts + Kho + leads. "Đăng ngay" = hen_gio lúc hiện tại để cron nhặt (≤15 phút).
+                          Công tắc SOCIAL_MODE admin (mặc định, chỉ ADMIN_EMAILS) | all | off; menu cũ KHÔNG link sang. Gói social_starter/pro/business(+_nam) ở src/lib/social.js,
+                          không đổi gói Crewzy; ưu đãi 50% 3 đơn tháng Pro/Business (SOCIAL_PROMO=off để tắt). CHƯA làm: trần bài theo tháng, giới hạn kênh đúng theo thẻ gói,
+                          MCP riêng Business, thẻ/MoMo, tab quảng cáo. Mở cho khách (SOCIAL_MODE=all) phải xử lý các mục này hoặc sửa chữ trên thẻ gói. Test: socialtest
 package.json              @composio/core 0.31, @anthropic-ai/sdk, openai; dev: wrangler (npm run dev / npm run deploy)
 ```
 

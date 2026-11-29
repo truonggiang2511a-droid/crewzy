@@ -1,0 +1,77 @@
+// Chế độ Social: công tắc, gói, ưu đãi, soạn bài → hàng đăng hẹn giờ. Chạy: node scripts/socialtest.mjs
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import social from '../src/routes/social.js';
+import billingRoute from '../src/routes/billing.js';
+import { socialAllowed, yearPrice, promoLeft, promoAmount } from '../src/lib/social.js';
+import { priceOf, planFeatures, DEFAULT_PLANS } from '../src/lib/billing.js';
+import { listJobs, takeDuePosts } from '../src/lib/jobs.js';
+import { signSession, sessionCookie } from '../src/lib/common.js';
+
+const db = new DatabaseSync(':memory:');
+db.exec(readFileSync(new URL('../migrations/0001_billing.sql', import.meta.url), 'utf8'));
+const DB = { prepare(sql) { let p = []; const s = {
+  bind(...a) { p = a.map((v) => (v === undefined ? null : v)); return s; },
+  async run() { return { meta: { changes: Number(db.prepare(sql).run(...p).changes) } }; },
+  async first() { return db.prepare(sql).get(...p) ?? null; }, async all() { return { results: db.prepare(sql).all(...p) }; } }; return s; } };
+const store = new Map();
+const KV = { async get(k, o) { const v = store.get(k); if (v == null) return null; return (o === 'json' || (o && o.type === 'json')) ? JSON.parse(v) : v; }, async put(k, v) { store.set(k, v); } };
+globalThis.fetch = async () => new Response('offline', { status: 503 });
+const env = { DB, KV, COMPOSIO_API_KEY: 'ak_test', GOOGLE_CLIENT_ID: 'x', SESSION_SECRET: 's', ADMIN_EMAILS: 'chu@example.com', SEPAY_WEBHOOK_KEY: 'k', SEPAY_BANK: 'MBBank', SEPAY_ACCOUNT: '1' };
+
+// Công tắc
+assert.equal(socialAllowed(env, 'khach@example.com'), false);
+assert.equal(socialAllowed(env, 'chu@example.com'), true);
+assert.equal(socialAllowed({ ...env, SOCIAL_MODE: 'all' }, 'khach@example.com'), true);
+assert.equal(socialAllowed({ ...env, SOCIAL_MODE: 'off' }, 'chu@example.com'), false);
+
+// Gói Social tính đúng giá, không đổi gói Crewzy đang bán
+assert.equal(priceOf(env, 'social_pro').amount, 399000);
+assert.equal(priceOf(env, 'social_pro_nam').amount, yearPrice(399000));
+assert.equal(yearPrice(199000), 1910400);
+assert.equal(planFeatures('social_business').kho_gb, 30);
+assert.deepEqual(DEFAULT_PLANS.map((p) => p.id), ['thang', 'sau_thang', 'mot_nam', 'agency']);
+assert.equal(priceOf(env, 'thang').amount, 199000);
+
+const call = async (route, path, email, body, uid = 'khach-social-1') => {
+  const cookie = sessionCookie(await signSession(env, { uid, email, name: 'Nguyễn Trường Giang', exp: Date.now() + 1e7 }), 100).split(';')[0];
+  const res = await route(new Request('https://x.test' + path, { method: body ? 'POST' : 'GET', headers: { cookie, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }), env);
+  return { status: res.status, j: await res.json() };
+};
+assert.equal((await call(social, '/api/social', 'khach@example.com')).status, 403);
+assert.equal((await call(billingRoute, '/api/billing/order', 'khach@example.com', { item: 'social_pro' })).status, 403, 'khách thường không mua được gói đang ẩn');
+
+// Ưu đãi: khách mới được 3 lần, chỉ Pro/Business
+assert.equal(await promoLeft(env, 'moi-toanh-01'), 3);
+assert.equal(promoAmount('social_pro', 399000, 3), 199500);
+assert.equal(promoAmount('social_starter', 199000, 3), 199000);
+assert.equal(promoAmount('social_pro_nam', 3830400, 3), 3830400);
+const addPaid = (uid, item, n) => db.prepare("INSERT INTO orders (id, uid, kind, item, amount, credits, days, code, status, created_at) VALUES (?, ?, 'plan', ?, 1, 1, 30, ?, 'paid', 1)").run(uid + n, uid, item, uid + n);
+for (let i = 0; i < 3; i++) addPaid('da-mua-3-lan', 'social_pro', i);
+assert.equal(await promoLeft(env, 'da-mua-3-lan'), 0);
+addPaid('khach-crewzy-cu', 'thang', 0);
+assert.equal(await promoLeft(env, 'khach-crewzy-cu'), 0);
+const order = await call(billingRoute, '/api/billing/order', 'chu@example.com', { item: 'social_pro' });
+assert.equal(order.j.don.amount, 199500);
+
+// Soạn bài
+const A = 'chu@example.com';
+assert.equal((await call(social, '/api/social/post', A, { noi_dung: '' })).status, 400);
+assert.equal((await call(social, '/api/social/post', A, { noi_dung: 'a', cach: 'gio_vang' })).status, 400, 'phải chọn kênh');
+assert.equal((await call(social, '/api/social/post', A, { noi_dung: 'a', cach: 'hen_gio', kenh: ['Instagram'], gio: '2020-01-01T10:00+07:00' })).status, 400, 'không nhận giờ quá khứ');
+assert.equal((await listJobs(env, 'khach-social-1')).length, 0, 'lỗi thì không tạo phiếu rác');
+const draft = await call(social, '/api/social/post', A, { noi_dung: 'Bài nháp', cach: 'nhap' });
+assert.equal(draft.status, 200);
+let jobs = await listJobs(env, 'khach-social-1');
+assert.equal(jobs[0].trang_thai, 'cho_duyet');
+assert.equal(jobs[0].loai, 'bai_dang');
+assert.equal((await call(social, '/api/social/approve', A, { id: draft.j.id })).status, 400, 'chưa có kênh thì không duyệt');
+const now = await call(social, '/api/social/post', A, { noi_dung: 'Đăng ngay', kenh: ['Facebook Fanpage'], cach: 'dang_ngay' });
+assert.equal(now.status, 200, JSON.stringify(now.j));
+const due = await takeDuePosts(env, 'khach-social-1', Date.now() + 1000);
+assert.deepEqual(due.due.map((j) => j.id), [now.j.id], 'bài đăng ngay được cron nhặt');
+const sum = await call(social, '/api/social', A);
+assert.equal(sum.j.bai.length, 2);
+assert.equal(sum.j.goi.ds.length, 3);
+console.log('social: OK');
