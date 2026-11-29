@@ -160,4 +160,34 @@ assert.equal(g.j.goi.dung_thu.het, true);
 assert.equal(g.j.goi.dung_thu.dang_dung, false);
 assert.equal(g.j.bat_dau.da_tra, false, 'hết dùng thử → hiện bảng giá');
 assert.equal((await call(social, '/api/social/post', K, { noi_dung: 'x', cach: 'dang_ngay', kenh: ['Facebook'] }, KU)).status, 402);
+
+// Vbee: kiểm tra khoá bằng danh sách giọng, token không trả về trình duyệt, chọn giọng ghi vào Brain
+{
+  const { vbeeConnect, vbeeStatus, vbeePick, vbeeKeys, vbeeList } = await import('../src/lib/vbee.js');
+  let sent = null;
+  const ok = async (u, o) => { sent = { u, h: o.headers }; return new Response(JSON.stringify({ status: 1, result: { voices: [{ code: 'hn_female_ngochuyen_full_48k-fhg', name: 'HN - Ngọc Huyền', gender: 'female' }] } }), { status: 200 }); };
+  const bad = async () => new Response(JSON.stringify({ status: 0 }), { status: 401 });
+  assert.match((await vbeeConnect(env, 'vb1', { app_id: 'a5e827b0-4952-4cb3-9281-d755a9ca3000', token: 'x'.repeat(40) }, { fetcher: bad })).error, /từ chối/);
+  assert.equal((await vbeeStatus(env, 'vb1')).da_noi, false);
+  const c = await vbeeConnect(env, 'vb1', { app_id: 'a5e827b0-4952-4cb3-9281-d755a9ca3000', token: 'tok'.repeat(20) }, { fetcher: ok });
+  assert.equal(c.da_noi, true); assert.equal(c.so_giong, 1);
+  assert.equal(sent.h['App-Id'], 'a5e827b0-4952-4cb3-9281-d755a9ca3000'); assert.equal(sent.h.Authorization, 'Bearer ' + 'tok'.repeat(20));
+  assert.ok(!JSON.stringify(c).includes('toktok'), 'không trả token');
+  assert.ok(!store.get('vbee:vb1').includes('toktok'), 'token lưu mã hoá');
+  assert.equal((await vbeeKeys(env, 'vb1')).token, 'tok'.repeat(20));
+  assert.equal((await vbeeList(env, 'vb1', { fetcher: ok })).giong.length, 1);
+  await vbeePick(env, 'vb1', 'hn_female_ngochuyen_full_48k-fhg');
+  assert.equal((await vbeeStatus(env, 'vb1')).giong, 'hn_female_ngochuyen_full_48k-fhg');
+}
+// Trợ lý Ong Vàng: giới hạn 30 câu/giờ, thiếu khoá báo rõ, lời dặn có hướng dẫn nhiều Facebook + giá đúng
+{
+  const { helpAllowed, askHelp, helpSystem } = await import('../src/lib/socialHelp.js');
+  for (let i = 0; i < 30; i++) assert.ok(helpAllowed('ong1', 1000 + i));
+  assert.equal(helpAllowed('ong1', 2000), false);
+  assert.ok(helpAllowed('ong1', 1000 + 3600e3 + 50), 'qua 1 giờ hỏi lại được');
+  assert.equal((await askHelp({}, [{ role: 'user', content: 'hi' }], '')).status, 503);
+  const sys = helpSystem('gói Pro');
+  assert.match(sys, /Đăng xuất tài khoản cũ/); assert.match(sys, /399\.000đ/); assert.match(sys, /#thanh-toan/);
+  assert.equal((await call(social, '/api/social/help', A, { messages: [{ role: 'user', content: 'cách nối Fanpage' }] })).status, 503, 'route chạy tới bước gọi AI');
+}
 console.log('social: OK');

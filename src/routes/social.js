@@ -22,6 +22,8 @@ import { readWebsite } from '../lib/webRead.js';
 import { runTool } from '../lib/notify.js';
 import { listOf, refreshPagesIfChanged } from '../lib/inbox.js';
 import { getBot, setBot } from '../lib/socialBot.js';
+import { vbeeStatus, vbeeConnect, vbeeDisconnect, vbeeList, vbeePick } from '../lib/vbee.js';
+import { askHelp, helpAllowed } from '../lib/socialHelp.js';
 
 const noStore = { 'cache-control': 'no-store' };
 const WRITE_MODEL = 'claude-haiku-5-5';
@@ -197,6 +199,35 @@ export default async (req, env) => {
       if (blocked) return Response.json({ error: blocked.error }, { status: blocked.status });
     }
     return Response.json(await setBot(env, uid, { bot: body.bot, bao_cao: body.bao_cao }));
+  }
+
+  // Giọng đọc Vbee của khách: GET → trạng thái (?giong=1 → danh sách giọng) · POST {action:'noi', app_id, token} | {action:'ngat'} | {action:'giong', code}
+  if (url.pathname === '/api/social/vbee') {
+    if (req.method === 'GET') {
+      if (url.searchParams.get('giong')) { const r = await vbeeList(env, uid); return Response.json(r, { status: r.error ? 400 : 200, headers: noStore }); }
+      return Response.json(await vbeeStatus(env, uid), { headers: noStore });
+    }
+    const r = body.action === 'ngat' ? await vbeeDisconnect(env, uid) : body.action === 'giong' ? await vbeePick(env, uid, body.code) : await vbeeConnect(env, uid, body);
+    return Response.json(r, { status: r.error ? 400 : 200, headers: noStore });
+  }
+
+  // Trợ lý Ong Vàng: POST {messages:[{role, content}]} → {tra_loi}. Miễn phí, 30 câu/giờ/khách.
+  if (url.pathname === '/api/social/help') {
+    if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
+    if (!helpAllowed(who.owner || uid)) return Response.json({ error: 'Anh/chị hỏi nhanh quá, nghỉ chút rồi hỏi tiếp giúp em nhé.' }, { status: 429 });
+    const owner0 = who.owner || uid;
+    const [acc, apps, brand] = await Promise.all([env.DB ? getAccount(env, owner0).catch(() => null) : null, connectedApps(env, uid).catch(() => null), getBrand(env, uid).catch(() => null)]);
+    const pa = acc ? publicAccount(env, acc) : null;
+    const ctx = [pa && pa.ten_goi ? `gói ${pa.ten_goi}${pa.con_han ? ', còn hạn tới ' + new Date(pa.het_han + 7 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') + ' (giờ VN)' : ', ĐÃ HẾT HẠN'}` : 'chưa có gói',
+      apps ? 'kênh đã nối: ' + (Object.entries(apps).filter(([, n]) => n > 0).map(([k, n]) => `${k} ${n} tài khoản`).join(', ') || 'chưa có') : 'chưa đọc được kênh',
+      brand && brand.name ? 'thương hiệu: ' + String(brand.name).slice(0, 80) : 'chưa lưu thương hiệu', isAdminEmail(env, email) ? 'là quản trị viên' : ''].filter(Boolean).join('; ');
+    try {
+      const r = await askHelp(env, body.messages, ctx);
+      return Response.json(r, { status: r.error ? r.status || 400 : 200 });
+    } catch (e) {
+      console.error('social help failed', e && e.message);
+      return Response.json({ error: 'Ong Vàng đang bận, thử lại sau ít giây.' }, { status: 502 });
+    }
   }
 
   if (url.pathname === '/api/social/learn') {

@@ -13,16 +13,16 @@
 </head>
 <body style="margin: 0; min-height: 100vh; background: #F5F6F8; color: #1B2230; display: flex; align-items: center; justify-content: center; padding: 24px 16px; box-sizing: border-box">
 <main style="width: 100%; max-width: 420px; box-sizing: border-box; padding: 28px 24px; background: #FFFFFF; border: 1px solid #E3E6EB; border-radius: 16px; display: flex; flex-direction: column; gap: 18px">
-<div style="display: flex; align-items: center; gap: 10px">
+<div data-brand style="display: flex; align-items: center; gap: 10px">
 <div aria-hidden="true" style="width: 40px; height: 40px; border-radius: 8px; background: var(--primary); color: #FFFFFF; font-family: var(--font-mono); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px">Cz</div>
 <div>
 <p style="margin: 0; font-weight: 700; font-size: 17px">Crewzy</p>
 <p style="margin: 0; font-size: 12px; color: #6B6B6B">Đội nhân viên AI cho doanh nghiệp</p>
 </div>
 </div>
-<div>
+<div data-head>
 <h1 style="margin: 0; font-size: 28px; letter-spacing: -.03em">Đăng nhập <span class="hl">Crewzy</span></h1>
-<p style="margin: 6px 0 0; font-size: 15px; line-height: 1.55; color: #3F4652">Dùng tài khoản Google để vào Trung tâm điều hàng. Các kết nối Facebook, Gmail, AI… đi theo tài khoản này, đổi máy không mất.</p>
+<p style="margin: 6px 0 0; font-size: 15px; line-height: 1.55; color: #3F4652">Dùng tài khoản Google để vào Trung tâm điều hành. Các kết nối Facebook, Gmail, AI… đi theo tài khoản này, đổi máy không mất.</p>
 </div>
 <div data-google-btn="" style="min-height: 44px; display: flex; justify-content: center"></div>
 <p data-login-msg="" role="status" style="margin: 0; font-size: 14px; color: #8A2A12; display: none"></p>
@@ -34,6 +34,20 @@
 (function () {
   var params = new URLSearchParams(location.search);
   var next = params.get('next') || 'index.html';
+  // Vào từ Social AI (29/11): đổi nhận diện sang Social AI, không hiện Crewzy.
+  if (/^social/i.test(next)) {
+    document.title = 'Đăng nhập · Social AI';
+    var ico = document.querySelector('link[rel=icon]'); if (ico) ico.href = 'assets/social/icon.svg';
+    document.body.style.background = 'linear-gradient(160deg,#f3ebff 0%,#e6edff 55%,#eef3ff 100%)';
+    document.body.style.fontFamily = "'Be Vietnam Pro',system-ui,sans-serif";
+    var f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap'; document.head.appendChild(f);
+    var main = document.querySelector('main');
+    main.style.borderRadius = '24px'; main.style.border = '1px solid #e4e4fb'; main.style.boxShadow = '0 10px 40px rgba(60,70,170,.12)'; main.style.fontFamily = 'inherit';
+    document.querySelector('[data-brand]').innerHTML = '<img src="assets/social/icon.svg" alt="" width="44" height="44"><div><p style="margin:0;font-weight:700;font-size:18px;color:#0d1442">Social AI</p><p style="margin:0;font-size:12.5px;color:#646a8c">Đăng bài • Chăm sóc khách • Tăng doanh thu</p></div>';
+    document.querySelector('[data-head]').innerHTML = '<h1 style="margin:0;font-size:27px;letter-spacing:-.02em;color:#0d1442">Đăng nhập <span style="background:linear-gradient(90deg,#7b5cf0,#1f6bf5);-webkit-background-clip:text;background-clip:text;color:transparent">Social AI</span></h1>' +
+      '<p style="margin:6px 0 0;font-size:15px;line-height:1.55;color:#2b3160">Dùng tài khoản Google để vào app. Kênh Facebook, TikTok, YouTube và thương hiệu đi theo tài khoản này, đổi máy không mất. Khách mới được dùng thử miễn phí 3 ngày.</p>';
+    document.querySelector('[data-skip]').textContent = 'Vào Social AI';
+  }
   if (!/^[a-z0-9-]+\.html(\?[^#]*)?$/i.test(next) || /^dang-nhap/i.test(next)) next = 'index.html';
   var btnBox = document.querySelector('[data-google-btn]');
   var msg = document.querySelector('[data-login-msg]');
@@ -64,7 +78,7 @@
   fetch('/api/auth/me', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (me) {
     if (me.user) { location.replace(next); return; }
     if (!me.required || !me.clientId) {
-      show('Bản thử chưa bật đăng nhập Google. Bạn vẫn vào Crewzy được, kết nối lưu theo trình duyệt này.');
+      show('Bản thử chưa bật đăng nhập Google. Bạn vẫn vào được, kết nối lưu theo trình duyệt này.');
       msg.style.color = '#3F4652';
       skip.href = next;
       skip.style.display = 'block';

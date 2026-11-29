@@ -631,8 +631,27 @@
       '<section class="card form">' + BF.map(function (f) {
         return '<label><span>' + f[1] + '</span>' + (f[3] > 1 ? '<textarea class="field" rows="' + f[3] + '" data-bf="' + f[0] + '" placeholder="' + esc(f[2]) + '">' + esc(d[f[0]]) + '</textarea>' : '<input class="field" data-bf="' + f[0] + '" placeholder="' + esc(f[2]) + '" value="' + esc(d[f[0]]) + '">') + '</label>';
       }).join('') + '</section>' +
-      '<div class="savebar"><button type="button" class="btn primary wide big" data-savebrand>' + ic('save') + 'Lưu thương hiệu</button></div>' + trainCard() +
+      '<div class="savebar"><button type="button" class="btn primary wide big" data-savebrand>' + ic('save') + 'Lưu thương hiệu</button></div>' + vbeeCard() + trainCard() +
       '<a class="banner press" href="#ai">' + fi('gem') + '<div><b>Mẫu tham khảo, skill cho AI</b><small>Video, ảnh bạn thích có mã V1, A1, S1 để gõ với AI</small></div>' + ic('right') + '</a>';
+  }
+  // Giọng đọc Vbee của khách (/api/social/vbee): App ID + Token tạo ở studio.vbee.vn/apps. Token lưu mã hoá trên máy chủ, không trả về trình duyệt.
+  var VBEE_LOGO = 'https://www.google.com/s2/favicons?domain=vbee.vn&sz=128';
+  function loadVbee() { S.vb = 'loading'; req('/api/social/vbee?uid=' + encodeURIComponent(uid)).then(function (j) { S.vb = j; }).catch(function () { S.vb = { da_noi: false }; }).then(function () { if (route() === 'thuong-hieu') render(); }); }
+  function vbeeCard() {
+    if (S.vb === undefined || S.vb === null) loadVbee();
+    var V = S.vb && S.vb !== 'loading' ? S.vb : null, f = S.vbf || (S.vbf = { app_id: '', token: '' }), on = V && V.da_noi;
+    var voices = Array.isArray(S.vbv) ? S.vbv : null;
+    return '<section class="card vbee"><div class="vb-head"><span class="vb-logo"><img src="' + VBEE_LOGO + '" alt="Vbee" width="34" height="34" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode(\'Vbee\'))"></span><div><b>Giọng đọc Vbee</b><small>Giọng Việt tự nhiên cho video, AI đọc kịch bản bằng giọng của bạn</small></div>' +
+      (V ? '<span class="pill ' + (on ? 'ok' : '') + '">' + (on ? '● Đã kết nối' : 'Chưa kết nối') + '</span>' : '<span class="spin dark"></span>') + '</div>' +
+      '<details class="vb-box"' + (on && !S.vbOpen ? '' : ' open') + '><summary>🔑 Dùng tài khoản Vbee của anh/chị' + (on ? ' <em>· đã kết nối</em>' : '') + '</summary>' +
+      '<ol><li>Đăng nhập <a href="https://studio.vbee.vn/apps" target="_blank" rel="noopener">studio.vbee.vn/apps</a> → <b>Tích hợp API</b> → <b>Tạo ứng dụng</b>, chọn hạn <b>Vĩnh viễn</b>.</li><li>Chép <b>App ID</b> và <b>Token</b> của ứng dụng, dán vào đây rồi bấm <b>Kết nối</b>.</li></ol>' +
+      '<label><span>App ID</span><input class="field" data-vbf="app_id" autocomplete="off" spellcheck="false" placeholder="' + (on ? esc(V.app_id) : 'a5e827b0-…') + '" value="' + esc(f.app_id) + '"></label>' +
+      '<label><span>Token</span><input class="field" type="password" data-vbf="token" autocomplete="off" spellcheck="false" placeholder="' + (on ? 'Đã lưu, dán Token mới nếu đổi' : 'Dán Token') + '" value="' + esc(f.token) + '"></label>' +
+      '<p class="err">' + esc(S.vbErr || '') + '</p>' +
+      '<div class="row-btns"><button type="button" class="btn primary fixw" data-vbsave' + (S.vbBusy ? ' disabled' : '') + '>' + (S.vbBusy ? '<span class="spin"></span>Đang kiểm tra' : on ? 'Kết nối lại' : 'Kết nối') + '</button>' + (on ? '<button type="button" class="btn ghost fixw" data-vbcut>Ngắt kết nối</button>' : '') + '</div>' +
+      '<p class="hint">Token được mã hoá trên máy chủ Social AI, chỉ dùng để tạo giọng cho bạn, không hiện lại trên màn hình. Tiền giọng Vbee trừ vào tài khoản Vbee của anh/chị.</p></details>' +
+      (on ? '<div class="vb-voice"><span>Giọng mặc định cho video</span>' + (voices ? '<select class="field" data-vbpick><option value="">Chọn giọng…</option>' + voices.map(function (g) { return '<option value="' + esc(g.code) + '"' + (g.code === V.giong ? ' selected' : '') + '>' + (g.rieng ? '⭐ ' : '') + esc(g.name) + (g.gender === 'male' ? ' · nam' : ' · nữ') + '</option>'; }).join('') + '</select><small class="hint">Giọng có ⭐ là giọng riêng/giọng nhân bản của anh/chị.</small>'
+        : '<button type="button" class="btn soft" data-vbvoices>' + (S.vbv === 'loading' ? '<span class="spin dark"></span>Đang tải giọng' : (V.giong ? 'Đang dùng: ' + esc(V.giong) + ' · Đổi giọng' : 'Chọn giọng')) + '</button>') + '</div>' : '') + '</section>';
   }
   // Huấn luyện chatbot = bộ nhớ AI (KV mem:<uid>, /api/bo-nho): chatbot, AI viết bài và AI của khách qua MCP đều đọc mỗi lượt.
   // Khách sửa/từ chối bài, câu trả lời → AI tự ghi thêm (jobs.js) nên càng dùng càng thông minh.
@@ -815,7 +834,7 @@
   app.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('guide')) S.guideOpen = e.target.open; }, true);
   app.addEventListener('click', function (e) {
     var el = e.target.closest('[data-seg],[data-go-lich],[data-go-thu],[data-kenh],[data-cach],[data-rm],[data-send],[data-approve],[data-called],[data-connect],[data-use],[data-cycle],[data-plan],[data-card],[data-method],[data-pay],[data-copy],[data-retry],[data-logout],' +
-      '[data-skippay],[data-start1],[data-recheck],[data-addon],[data-biznew],[data-bizsave],[data-biz],[data-bot],[data-trtype],[data-trsave],[data-trrm],[data-cam],[data-aiwrite],[data-fix],[data-autocolor],[data-expand],[data-rmlib],[data-install-claude],[data-copylink],[data-rftype],[data-addref],[data-rmref],[data-skillopen],[data-skillclose],[data-pick],[data-pickitem],[data-sfrm],[data-saveskill],[data-rmskill],[data-learn],[data-savebrand]');
+      '[data-vbsave],[data-vbcut],[data-vbvoices],[data-skippay],[data-start1],[data-recheck],[data-addon],[data-biznew],[data-bizsave],[data-biz],[data-bot],[data-trtype],[data-trsave],[data-trrm],[data-cam],[data-aiwrite],[data-fix],[data-autocolor],[data-expand],[data-rmlib],[data-install-claude],[data-copylink],[data-rftype],[data-addref],[data-rmref],[data-skillopen],[data-skillclose],[data-pick],[data-pickitem],[data-sfrm],[data-saveskill],[data-rmskill],[data-learn],[data-savebrand]');
     if (!el) return;
     var a = function (n) { return el.getAttribute(n); };
     if (extraClick(el, a)) return;
@@ -872,9 +891,11 @@
     else if (t.matches('[data-rf]')) S.refForm[t.getAttribute('data-rf')] = t.value;
     else if (t.matches('[data-tr]') && S.train) S.train.noi_dung = t.value;
     else if (t.matches('[data-biznewname]')) S.bizNew = t.value;
+    else if (t.matches('[data-vbf]')) { S.vbf = S.vbf || {}; S.vbf[t.getAttribute('data-vbf')] = t.value.trim(); }
   });
   app.addEventListener('change', function (e) {
     var t = e.target, f = t.files;
+    if (t.matches('[data-vbpick]') && t.value) { post('/api/social/vbee', { action: 'giong', code: t.value }).then(function () { S.vb.giong = t.value; toast('Đã chọn giọng mặc định.'); }).catch(function (x) { toast(x.message); }); return; }
     if (t.matches('[data-file]')) uploadFiles(f);
     else if (t.matches('[data-libfile]')) uploadLib(f);
     else if (t.matches('[data-reffile]') && f && f[0]) {
@@ -903,6 +924,16 @@
   function extraClick(el, a) {
     var h = function (n) { return el.hasAttribute(n); };
     if (h('data-cam')) { openSheet(); return true; }
+    if (h('data-vbsave')) {
+      var vf = S.vbf || {};
+      if (!vf.app_id || !vf.token) { S.vbErr = 'Dán cả App ID và Token.'; render(); return true; }
+      S.vbErr = ''; S.vbBusy = true; render();
+      post('/api/social/vbee', { action: 'noi', app_id: vf.app_id, token: vf.token }).then(function (j) { S.vb = j; S.vbf = { app_id: '', token: '' }; S.vbv = null; toast('Đã kết nối Vbee' + (j.so_giong ? ': ' + j.so_giong + ' giọng' : '') + '.'); })
+        .catch(function (x) { S.vbErr = x.message; }).then(function () { S.vbBusy = false; render(); });
+      return true;
+    }
+    if (h('data-vbcut')) { post('/api/social/vbee', { action: 'ngat' }).then(function () { S.vb = { da_noi: false }; S.vbv = null; toast('Đã ngắt Vbee.'); render(); }).catch(function (x) { toast(x.message); }); return true; }
+    if (h('data-vbvoices')) { S.vbv = 'loading'; render(); req('/api/social/vbee?giong=1&uid=' + encodeURIComponent(uid)).then(function (j) { S.vbv = j.giong || []; }).catch(function (x) { S.vbv = null; toast(x.message); }).then(render); return true; }
     if (h('data-skippay')) { lsSet('sessionStorage', 'social.skipPay', '1'); location.replace('#'); return true; }
     if (h('data-start1')) {
       var bd = S.bd || {};
