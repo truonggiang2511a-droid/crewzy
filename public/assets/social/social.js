@@ -115,7 +115,8 @@
     ['linkedin', 'LinkedIn', 'social'], ['pinterest', 'Pinterest', 'social'], ['reddit', 'Reddit', 'social'], ['telegram', 'Telegram (kênh)', 'social'],
     ['google_business_profile', 'Google Business (Maps)', 'soon'], ['zalo', 'Zalo OA', 'soon'], ['gmail', 'Gmail', 'email'], ['googledrive', 'Google Drive', 'storage'], ['metaads', 'Meta Ads', 'ads'], ['googleads', 'Google Ads', 'ads'], ['tiktok_ads', 'TikTok Ads', 'ads']
   ];
-  function logo(slug) { return '<img src="https://logos.composio.dev/api/' + (slug === 'tiktok_ads' || slug === 'upload_post' ? 'tiktok' : slug === 'x' ? 'twitter' : slug) + '" alt="" loading="lazy">'; }
+  var LOGO_ALT = { bluesky: '<span class="lg-alt" style="background:#1185fe">🦋</span>', zalo: '<span class="lg-alt" style="background:#0068ff;font-size:10px;font-weight:800">Zalo</span>' };
+  function logo(slug) { if (LOGO_ALT[slug]) return LOGO_ALT[slug]; return '<img src="https://logos.composio.dev/api/' + (slug === 'tiktok_ads' || slug === 'upload_post' ? 'tiktok' : slug === 'x' ? 'twitter' : slug) + '" alt="" loading="lazy">'; }
   // Kênh đi qua kênh trung gian (X/Threads/Bluesky qua Upload-Post): coi là đã nối khi trung gian đã nối.
   function linked(c) { return D.kenh && (c[3] ? D.kenh[c[3]] : D.kenh[c[0]]); }
 
@@ -491,7 +492,7 @@
     var on = D.kenh && D.kenh[c[3]];
     return '<div class="card ch"><span class="lg">' + logo(c[0]) + '</span><div><b>' + c[1] + '</b>' +
       (D.kenh === null ? '<small>Chưa kiểm tra được</small>' : on ? '<small class="on">● Qua Upload-Post</small><small>Nhớ nối ' + c[1] + ' trong hồ sơ Upload-Post</small>' : '<small>Đăng qua Upload-Post (1 khoá cho TikTok, X, Threads, Bluesky)</small>') + '</div>' +
-      (on ? '<a class="btn soft fixw press" href="https://app.upload-post.com" target="_blank" rel="noopener">Mở Upload-Post</a>' : '<button type="button" class="btn outline fixw" data-connect="' + c[3] + '">Kết nối</button>') + '</div>';
+      (on ? '<a class="btn soft fixw press" href="https://app.upload-post.com" target="_blank" rel="noopener">Mở trang</a>' : '<button type="button" class="btn outline fixw" data-connect="' + c[3] + '">Kết nối</button>') + '</div>';
   }
   // Danh sách tài khoản đã nối của 1 nền tảng + nút Gỡ (/api/social/accounts).
   function loadAcc(slug) {

@@ -239,6 +239,10 @@ Nhiều thương hiệu/1 link  src/lib/mcpBrand.js (23/11): link MCP ký theo m
                           · importDrive (GOOGLEDRIVE_DOWNLOAD_FILE → downloaded_file_content link tạm → putMedia R2, loại file lấy từ Drive khi link trả octet-stream, ≤10 tệp, ≤95MB → Thư viện nguồn 'drive')
                           · CREWZY_DRIVE {tim|thu_muc|loai|trang|lay:[id]} cho Trợ lý + link MCP (SOCIAL_INTRO có nhắc). GET/POST /api/social/drive. Giao diện: Kênh mục "Lưu trữ" (googledrive),
                           Thư viện thẻ "Lấy từ Google Drive" (Mới nhất / Drive của tôi / thư mục, tìm, chọn, Lấy về Thư viện), Tạo bài chip Google Drive (#thu-vien?drive=1). Test: drivetest
+  (30/11 10:5x)           THÊM KÊNH SOCIAL: X, Threads, Bluesky ĐI QUA UPLOAD-POST (Composio bỏ đăng nhập dùng chung X từ 2/2026, Threads is_composio_managed false — composio.dev 30/11):
+                          CHANNELS cột 4 = kênh trung gian, linked(c)/viaRow (đã nối Upload-Post → "Qua Upload-Post" + Mở trang), postNow.socialTargets thêm đích x/threads/bluesky (qua upload_post,
+                          Threads nối thẳng thì không thêm), ops prompt UPLOAD_POST_PUBLISH_POST platform x|threads|bluesky (X 280, Bluesky 300 ký tự). Reddit, Telegram (bot @BotFather) nối thẳng
+                          Composio, đăng qua Trợ lý. Google Business (Maps), Zalo OA = "Sắp có". LOGO_ALT cho Bluesky/Zalo (Composio không có logo). Test: channeltest
 Agency (23/11)            Doanh nghiệp con = mã khách "<chủ>-b<n>" (cookie cz_biz, KV biz:<chủ>, /api/doanh-nghiep tao|chon|doi_ten, src/routes/business.js); resolveUid trả
                           {uid, owner, biz}; billing.js ownerUid() trong getAccount/charge/grant… → tiền/gói theo chủ; trang Gói dùng owner, 4 bước theo DN. layout.js: ô chọn DN
 Bộ nhớ AI học khách (23/11) src/lib/memory.js: KV mem:<uid> (≤80 ghi chú, loại phong_cach/tu_ngu/quy_tac/gop_y/cach_lam/thong_tin, trùng bỏ, đầy bỏ cũ trừ quy_tac);
