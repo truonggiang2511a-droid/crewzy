@@ -483,7 +483,8 @@
       '<h2 class="sect">Lưu trữ<small>Lấy ảnh, video có sẵn trong Drive để đăng</small></h2><div class="list">' + group('storage') + '</div>' +
       '<h2 class="sect">Email báo cáo<small>Gửi báo cáo hằng ngày cho bạn</small></h2><div class="list">' + group('email') + '</div><h2 class="sect">Nền tảng quảng cáo</h2><div class="list">' + group('ads') + '</div>' +
       (D.kenh && D.kenh.metaads ? '<a class="banner press" href="#quang-cao">' + fi('bars') + '<div><b>Báo cáo quảng cáo</b><small>Giữ mẫu nào, tắt mẫu nào, chiến lược tuần tới</small></div>' + ic('right') + '</a>' : '') +
-      '<a class="banner press" href="#ai">' + fi('spark') + '<div><b>Kết nối AI của bạn (MCP)</b><small>Claude, ChatGPT làm nội dung theo thương hiệu và thư viện</small></div>' + ic('right') + '</a>';
+      '<a class="banner press" href="#ai">' + fi('spark') + '<div><b>Kết nối AI của bạn (MCP)</b><small>Claude, ChatGPT làm nội dung theo thương hiệu và thư viện</small></div>' + ic('right') + '</a>' +
+      '<p class="hint legal-links">Social AI chỉ đăng khi bạn duyệt hoặc hẹn giờ, không bán dữ liệu. <a href="chinh-sach.html">Chính sách bảo mật</a> · <a href="dieu-khoan.html">Điều khoản</a> · <a href="xoa-du-lieu.html">Xoá dữ liệu</a></p>';
   }
   // ---------- Bot Telegram của Social AI (30/11) ----------
   function loadTg() { S.tg = 'loading'; req('/api/social/telegram?uid=' + encodeURIComponent(uid)).then(function (j) { S.tg = j; }).catch(function () { S.tg = { san_sang: false, loi: true }; }).then(function () { if (route() === 'kenh') render(); }); }

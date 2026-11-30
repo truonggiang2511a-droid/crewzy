@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xoá dữ liệu · Crewzy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+body{margin:0;background:#F6F6F6;color:#0F0F0F}
+.legal{max-width:760px;margin:0 auto;padding:32px 20px 64px;line-height:1.65;font-size:15.5px}
+.legal h1{font-size:32px;letter-spacing:-.03em;font-weight:500;margin:18px 0 4px}
+.legal h2{font-size:19px;font-weight:600;margin:28px 0 6px}
+.legal ul{padding-left:20px} .legal li{margin:4px 0}
+.legal .top{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.legal .logo{width:36px;height:36px;border-radius:8px;background:#0F0F0F;color:#fff;font-family:var(--font-mono);display:flex;align-items:center;justify-content:center;font-weight:700}
+.legal .foot{margin-top:36px;font-size:13px;color:#6B6B6B;display:flex;gap:16px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<main class="legal">
+<a class="top" href="index.html"><span class="logo" aria-hidden="true">Cz</span><b>Crewzy</b></a>
+<h1>Xoá <span class="hl">dữ liệu</span></h1>
+<p class="muted">Áp dụng cho Crewzy và Social AI · Cập nhật ngày 30/11/2026</p>
+<div id="status" class="card" style="display:none;padding:14px 16px;margin:14px 0"></div>
+<p>Bạn có thể xoá dữ liệu mà Crewzy nhận từ Facebook, Instagram và các ứng dụng khác bất cứ lúc nào, theo một trong ba cách dưới đây.</p>
+<h2>1. Tự gỡ trong ứng dụng (xoá ngay)</h2>
+<ul>
+<li><b>Social AI:</b> vào tab <b>Kênh</b> → <b>Quản lý, gỡ tài khoản</b> → bấm <b>Gỡ</b> ở tài khoản Facebook/Instagram. Mã truy cập bị xoá ngay, danh sách Fanpage đã lưu cũng bị xoá.</li>
+<li><b>Crewzy:</b> vào <b>Kết nối</b>, mở ứng dụng → <b>Ngắt kết nối</b>.</li>
+<li>Ảnh, video, bài viết trong <b>Thư viện / Kho</b>: chọn rồi bấm <b>Xoá</b>.</li>
+</ul>
+<h2>2. Gỡ trên Facebook</h2>
+<ul>
+<li>Facebook → <b>Cài đặt và quyền riêng tư</b> → <b>Cài đặt</b> → <b>Ứng dụng và trang web</b> → chọn Crewzy → <b>Gỡ</b>.</li>
+<li>Bấm <b>Gửi yêu cầu xoá</b> trong cùng màn hình đó: Facebook báo cho Crewzy, bạn nhận một mã xác nhận và link xem trạng thái trên trang này.</li>
+</ul>
+<h2>3. Xoá toàn bộ tài khoản qua email</h2>
+<p>Gửi email từ địa chỉ Google bạn dùng để đăng nhập tới <a href="mailto:truonggiang2511a@gmail.com?subject=Yeu%20cau%20xoa%20du%20lieu%20Crewzy">truonggiang2511a@gmail.com</a>, tiêu đề "Yêu cầu xoá dữ liệu". Crewzy xoá toàn bộ thương hiệu, bài viết, kho, kết nối và lịch sử trong tối đa 30 ngày và trả lời khi xong. Lịch sử thanh toán được giữ theo quy định kế toán.</p>
+<div class="foot"><a href="chinh-sach.html">Chính sách bảo mật</a><a href="dieu-khoan.html">Điều khoản sử dụng</a><a href="mailto:truonggiang2511a@gmail.com">Liên hệ</a></div>
+</main>
+<script>
+(function () {
+  var ma = new URLSearchParams(location.search).get('ma');
+  if (!ma) return;
+  var box = document.getElementById('status');
+  box.style.display = 'block';
+  box.textContent = 'Đang tra mã ' + ma + '…';
+  fetch('/api/meta/data-deletion?ma=' + encodeURIComponent(ma)).then(function (r) { return r.json(); }).then(function (j) {
+    if (j.error) { box.textContent = j.error; return; }
+    var t = { da_nhan: 'Đã nhận yêu cầu, đang xử lý (tối đa 30 ngày).', da_xoa: 'Đã xoá xong.' }[j.trang_thai] || j.trang_thai;
+    box.innerHTML = '';
+    var b = document.createElement('b'); b.textContent = 'Mã xác nhận ' + j.ma; box.appendChild(b);
+    box.appendChild(document.createElement('br'));
+    box.appendChild(document.createTextNode('Nhận lúc ' + new Date(j.luc).toLocaleString('vi-VN') + '. ' + t));
+  }).catch(function () { box.textContent = 'Không tra được trạng thái, thử lại sau.'; });
+})();
+</script>
+</body>
+</html>

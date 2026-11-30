@@ -3,6 +3,7 @@
 import { Composio } from '@composio/core';
 import { isAdminEmail, getFeatures, SOCIAL_APPS, socialChannelCount } from '../lib/billing.js';
 import { connectedApps } from '../lib/connected.js';
+import { ownAuthConfigs } from '../lib/metaApp.js';
 import { TOOLKITS, MAX_ACCOUNTS_PER_TOOLKIT, MAX_ACCOUNTS_PER_TOOLKIT_CAP, userIdFor, safeDetail, getApiKey, resolveUid } from '../lib/common.js';
 
 export default async (req, env) => {
@@ -47,8 +48,11 @@ export default async (req, env) => {
       const kenh = Object.entries(have || {}).filter(([k, n]) => SOCIAL_APPS.includes(k) && n > 0).reduce((t, [, n]) => t + n, 0);
       if (kenh >= feat.kenh_moi_dn) return Response.json({ error: `Mỗi doanh nghiệp tối đa ${feat.kenh_moi_dn} kênh mạng xã hội. Gỡ bớt kênh hoặc tạo doanh nghiệp khác.` }, { status: 400 });
     }
+    // App Meta riêng (metaApp.js): có OWN_AUTH_CONFIGS_JSON cho nền tảng này → lần nối mới dùng app riêng; không có → app Composio như cũ.
+    const own = ownAuthConfigs(env, who.session && who.session.email);
     const session = await composio.create(userId, {
       toolkits: [toolkit],
+      ...(own[toolkit] ? { authConfigs: { [toolkit]: own[toolkit] } } : {}),
       multiAccount: { enable: true, maxAccountsPerToolkit: Math.min(MAX_ACCOUNTS_PER_TOOLKIT_CAP, Math.max(MAX_ACCOUNTS_PER_TOOLKIT, maxAcc)) },
     });
     const request = await session.authorize(toolkit, {

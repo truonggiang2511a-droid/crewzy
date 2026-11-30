@@ -35,6 +35,7 @@ import { handleTelegram } from './lib/tgBot.js';
 import { listLeads } from './lib/leads.js';
 import { createJobs } from './lib/jobs.js';
 import { enqueue } from './lib/events.js';
+import { handleMeta } from './lib/metaApp.js';
 import { runAgent, takeAppQuota } from './routes/chat.js';
 import { runDueSchedules } from './lib/schedules.js';
 import { submitResult } from './lib/jobs.js';
@@ -67,6 +68,7 @@ export default {
       if (pathname.startsWith('/api/media/')) return await serveMedia(request, env);
       if (pathname === '/api/upload' || pathname.startsWith('/api/upload/')) return await upload(request, env);
       if (pathname === '/api/telegram/webhook' && request.method === 'POST') return await handleTelegram(request, env, { listLeads, listJobs, createJobs, enqueue });
+      if (pathname === '/api/meta/data-deletion' || pathname === '/api/meta/deauthorize') return await handleMeta(request, env);
       if (pathname === '/api/composio/webhook' && request.method === 'POST') return await handleWebhook(request, env, env.PUBLIC_ORIGIN || new URL(request.url).origin);
       const handler = ROUTES[pathname];
       if (handler) return await handler(request, env, ctx);
