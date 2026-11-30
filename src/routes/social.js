@@ -30,6 +30,7 @@ import { getBot, setBot } from '../lib/socialBot.js';
 import { vbeeStatus, vbeeConnect, vbeeDisconnect, vbeeList, vbeePick } from '../lib/vbee.js';
 import { askHelp, helpAllowed } from '../lib/socialHelp.js';
 import { listDrive, importDrive } from '../lib/drive.js';
+import { tgStatus, linkStart, setTgFlags, unlinkTg } from '../lib/tgBot.js';
 
 const noStore = { 'cache-control': 'no-store' };
 const vnTime = (iso) => { const d = new Date(Date.parse(iso) + 7 * 3600e3); const p = (n) => String(n).padStart(2, '0'); return `${p(d.getUTCHours())}:${p(d.getUTCMinutes())} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`; };
@@ -41,7 +42,7 @@ function monthPosts(jobs, now = Date.now()) {
   return new Set(jobs.filter((j) => j.loai === 'bai_dang' && ['da_duyet', 'dang_lam', 'da_dang', 'xong'].includes(j.trang_thai) && new Date(Date.parse(j.tao_luc || j.cap_nhat || 0) + 7 * 3600e3).toISOString().slice(0, 7) === m).map((j) => j.nhom || j.id)).size;
 }
 // Ba bước gợi ý khi vào Social: thương hiệu (chỉ cần tên, 29/11 chiều) → kênh mạng xã hội → thanh toán. Mọi bước bấm X bỏ qua được, vào app thì nhắc lại ở Trang chủ.
-const SOCIAL_CH = ['facebook', 'instagram', 'youtube', 'linkedin', 'pinterest', 'upload_post', 'tiktok', 'threads', 'reddit', 'telegram'];
+const SOCIAL_CH = ['facebook', 'instagram', 'youtube', 'linkedin', 'pinterest', 'upload_post', 'tiktok', 'threads'];
 function onboardOf(brand, apps, acc, admin) {
   const b = brand || {};
   return { thuong_hieu: !!String(b.name || '').trim(), kenh: apps === null ? true : SOCIAL_CH.some((k) => apps && apps[k]), da_tra: !!admin || !!(acc && acc.con_han) };
@@ -255,6 +256,20 @@ export default async (req, env, ctx) => {
     } catch (e) {
       console.error('social accounts failed', e && e.message);
       return Response.json({ error: 'Chưa đọc được tài khoản, thử lại sau ít giây.' }, { status: 502 });
+    }
+  }
+
+  // Bot Telegram (30/11): GET → trạng thái · POST {action:'noi'} → {link t.me} · {action:'bat', lead?, bao_cao?} · {action:'ngat'}.
+  if (url.pathname === '/api/social/telegram') {
+    try {
+      const r = req.method !== 'POST' ? await tgStatus(env, uid)
+        : body.action === 'noi' ? await linkStart(env, uid, env.PUBLIC_ORIGIN || url.origin)
+        : body.action === 'bat' ? await setTgFlags(env, uid, { lead: body.lead, bao_cao: body.bao_cao })
+        : body.action === 'ngat' ? await unlinkTg(env, uid) : { error: 'Thao tác không hợp lệ.' };
+      return Response.json(r, { status: r.error ? 400 : 200, headers: noStore });
+    } catch (e) {
+      console.error('social telegram failed', e && e.message);
+      return Response.json({ error: 'Chưa kết nối được Telegram, thử lại sau ít giây.' }, { status: 502, headers: noStore });
     }
   }
 

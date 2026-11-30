@@ -3,6 +3,7 @@
 //   lead nóng chưa gọi quá 2 giờ → nhắc lần hai. Gộp 1 email/lượt, chỉ gửi 7:00–21:30 (giờ VN), mỗi việc nhắc 1 lần (KV nhac:<uid>).
 // - runDigest (18:00 số liệu ngày, 22:00 tổng kết ngày): lead, chốt, doanh thu theo nguồn, việc AI đã làm, credit đã tiêu, việc tồn, lịch ngày mai
 //   → phiếu báo cáo (loai bao_cao, xong) + Gmail cho chủ. Cờ KV digest:<ngày>:<giờ>:<uid> chống gửi trùng.
+import { tgReady, tgUsers, tgNotify } from './tgBot.js';
 import { kvGetJson, kvPutJson } from './common.js';
 import { botUsers } from './socialBot.js';
 import { listJobs, submitResult, takeDuePosts } from './jobs.js';
@@ -93,8 +94,7 @@ export async function runDuePosts(env, { now = new Date(), only, run } = {}) {
           + 'bài có "BÌNH LUẬN ĐẦU TIÊN" thì bình luận ngay dưới bài). Đăng xong gọi CREWZY_NOP_KET_QUA id=<mã>, trang_thai da_dang, lien_ket = link bài từng kênh. '
           + 'Kênh nào lỗi thì ghi vào ghi_chu, không đăng lại kênh đã thành công. Không sửa nội dung, không tạo ảnh/video mới, không hỏi lại. '
           + 'Kênh TikTok: đăng bằng UPLOAD_POST_PUBLISH_POST (platform tiktok; video → content_type video, nhiều ảnh → photos; profile_username lấy từ UPLOAD_POST_LIST_PROFILES), chưa nối Upload-Post thì dùng TIKTOK_PUBLISH_VIDEO / TIKTOK_POST_PHOTO. '
-          + 'Kênh X (Twitter), Threads, Bluesky: cũng UPLOAD_POST_PUBLISH_POST với platform x / threads / bluesky (X tối đa 280 ký tự: rút gọn giữ ý chính + link nếu bài dài; Bluesky 300 ký tự); Threads đã nối thẳng (công cụ THREADS_*) thì dùng công cụ đó. '
-          + 'Kênh Reddit: công cụ REDDIT_* tạo bài trong subreddit ghi trong phiếu (không ghi subreddit thì đăng lên trang cá nhân u/<tên>). Kênh Telegram: công cụ TELEGRAM_* gửi ảnh/video kèm chữ vào kênh (chat_id ghi trong phiếu hoặc kênh duy nhất bot quản trị).');
+          + 'Kênh X (Twitter), Threads: cũng UPLOAD_POST_PUBLISH_POST với platform x / threads (X tối đa 280 ký tự: rút gọn giữ ý chính + link nếu bài dài); Threads đã nối thẳng (công cụ THREADS_*) thì dùng công cụ đó.');
         queued += due.length;
       }
       if (con_hen) keep.push(uid);
@@ -163,6 +163,9 @@ export async function runDigest(env, { origin, now = new Date() }) {
   const users = await autoUsers(env);
   // Khách Social bật "Email báo cáo hằng ngày": chỉ gửi 1 bản lúc 22:00.
   if (slot === 22) for (const b of await botUsers(env).catch(() => [])) if (b.bao_cao && !users.some((u) => u.uid === b.uid)) users.push({ uid: b.uid, sch: [] });
+  // Bot Telegram (30/11): khách nối Telegram + bật báo cáo → nhận bản 22:00 qua Telegram (kể cả khi không bật email).
+  const tgList = slot === 22 && tgReady(env) ? await tgUsers(env).catch(() => []) : [];
+  for (const t of tgList) if (t.bao_cao !== false && !users.some((u) => u.uid === t.uid)) users.push({ uid: t.uid, sch: [], chiTg: true });
   let sent = 0;
   for (const u of users) {
     const flag = `digest:${v.day}:${slot}:${u.uid}`;
@@ -171,6 +174,8 @@ export async function runDigest(env, { origin, now = new Date() }) {
     try {
       const d = await digestText(env, u.uid, { now, slot });
       await submitResult(env, u.uid, origin, { tieu_de: d.tieu_de, noi_dung: d.noi_dung, loai: 'bao_cao', trang_thai: 'xong', nguoi_lam: 'Crewzy (tổng kết tự động)' });
+      if (slot === 22 && tgList.some((t) => t.uid === u.uid)) await tgNotify(env, u.uid, 'bao_cao', '📊 ' + d.tieu_de + '\n\n' + d.noi_dung, { buttons: [[{ text: 'Mở Social AI', url: origin + '/social' }]] }).catch((e) => console.error('tg digest failed', u.uid, e && e.message));
+      if (u.chiTg) { sent++; continue; }
       // Email dạng dashboard (HTML, ô số liệu, biểu đồ theo giờ, bài đã đăng kèm link). Khách Social: mang nhãn Social AI, link về /social.
       const isSocial = !u.sch || !u.sch.length;
       await mailOwner(env, u.uid, d.tieu_de, digestHtml(d.data, { origin, social: isSocial, text: d.noi_dung }), null, { html: true, prefix: isSocial ? '[Social AI]' : '[Crewzy]' });

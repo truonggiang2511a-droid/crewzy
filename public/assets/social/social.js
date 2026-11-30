@@ -110,13 +110,11 @@
     ['facebook', 'Facebook Fanpage', 'social'], ['instagram', 'Instagram', 'social'], ['youtube', 'YouTube', 'social'],
     // TikTok: Composio chưa có đăng nhập TikTok dùng chung (cần app TikTok đã duyệt) → đăng công khai qua Upload-Post (khoá API của khách, cũng nối qua Composio).
     ['upload_post', 'TikTok', 'social'],
-    // X, Threads, Bluesky (30/11): Composio không có đăng nhập dùng chung (X bỏ từ 2/2026, Threads chưa có) → đăng qua Upload-Post (cột 4 = kênh trung gian).
-    ['x', 'X (Twitter)', 'social', 'upload_post'], ['threads', 'Threads', 'social', 'upload_post'], ['bluesky', 'Bluesky', 'social', 'upload_post'],
-    ['linkedin', 'LinkedIn', 'social'], ['pinterest', 'Pinterest', 'social'], ['reddit', 'Reddit', 'social'], ['telegram', 'Telegram (kênh)', 'social'],
-    ['google_business_profile', 'Google Business (Maps)', 'soon'], ['zalo', 'Zalo OA', 'soon'], ['gmail', 'Gmail', 'email'], ['googledrive', 'Google Drive', 'storage'], ['metaads', 'Meta Ads', 'ads'], ['googleads', 'Google Ads', 'ads'], ['tiktok_ads', 'TikTok Ads', 'ads']
+    // X, Threads (30/11): Composio không có đăng nhập dùng chung (X bỏ từ 2/2026, Threads chưa có) → đăng qua Upload-Post (cột 4 = kênh trung gian).
+    ['x', 'X (Twitter)', 'social', 'upload_post'], ['threads', 'Threads', 'social', 'upload_post'],
+    ['linkedin', 'LinkedIn', 'social'], ['pinterest', 'Pinterest', 'social'], ['gmail', 'Gmail', 'email'], ['googledrive', 'Google Drive', 'storage'], ['metaads', 'Meta Ads', 'ads'], ['googleads', 'Google Ads', 'ads'], ['tiktok_ads', 'TikTok Ads', 'ads']
   ];
-  var LOGO_ALT = { bluesky: '<span class="lg-alt" style="background:#1185fe">🦋</span>', zalo: '<span class="lg-alt" style="background:#0068ff;font-size:10px;font-weight:800">Zalo</span>' };
-  function logo(slug) { if (LOGO_ALT[slug]) return LOGO_ALT[slug]; return '<img src="https://logos.composio.dev/api/' + (slug === 'tiktok_ads' || slug === 'upload_post' ? 'tiktok' : slug === 'x' ? 'twitter' : slug) + '" alt="" loading="lazy">'; }
+  function logo(slug) { return '<img src="https://logos.composio.dev/api/' + (slug === 'tiktok_ads' || slug === 'upload_post' ? 'tiktok' : slug === 'x' ? 'twitter' : slug) + '" alt="" loading="lazy">'; }
   // Kênh đi qua kênh trung gian (X/Threads/Bluesky qua Upload-Post): coi là đã nối khi trung gian đã nối.
   function linked(c) { return D.kenh && (c[3] ? D.kenh[c[3]] : D.kenh[c[0]]); }
 
@@ -477,21 +475,64 @@
     var limText = lim ? 'Đã dùng ' + used + '/' + lim + ' kênh' + (F.fanpage ? ' · ' + F.fanpage + ' Fanpage tính riêng' : '') : 'Không giới hạn kênh · mỗi nền tảng tới ' + maxTk + ' tài khoản';
     var sum = '<section class="card sum">' + fi('link') + '<div><b>' + (D.kenh === null ? 'Chưa kiểm tra được kênh' : n ? 'Đã kết nối ' + n + ' nền tảng' : 'Chưa kết nối kênh nào') + '</b><small>' + limText + '</small>' +
       '<div class="prog"><i style="width:' + (lim ? Math.min(100, Math.round(used / lim * 100)) : Math.round(n / avail.length * 100)) + '%"></i></div></div>' + (lim && used >= lim ? '<a class="btn primary fixw press" href="#thanh-toan">Nâng gói</a>' : '') + '</section>';
-    var tk = D.kenh && D.kenh.upload_post ? '<p class="hint">TikTok, X, Threads, Bluesky đăng qua Upload-Post: nền tảng nào chưa thấy bài thì mở Upload-Post, nối nền tảng đó trong hồ sơ của bạn.</p>' : '<p class="hint">TikTok, X, Threads, Bluesky: tạo tài khoản ở upload-post.com, nối các nền tảng đó trong hồ sơ, lấy khoá API rồi bấm Kết nối ở một trong các dòng này và dán khoá. Một khoá dùng cho cả 4, bài đăng công khai ngay.</p>' +
-      '<p class="hint">Telegram: tạo bot bằng @BotFather, thêm bot làm quản trị kênh của bạn, rồi bấm Kết nối và dán token bot.</p>';
+    var tk = D.kenh && D.kenh.upload_post ? '<p class="hint">TikTok, X, Threads đăng qua Upload-Post: nền tảng nào chưa thấy bài thì mở Upload-Post, nối nền tảng đó trong hồ sơ của bạn.</p>' : '<p class="hint">TikTok, X, Threads: tạo tài khoản ở upload-post.com, nối các nền tảng đó trong hồ sơ, lấy khoá API rồi bấm Kết nối ở một trong các dòng này và dán khoá. Một khoá dùng cho cả 3, bài đăng công khai ngay.</p>';
     var igBox = S.igLink ? '<section class="card igbox"><b>Nối Instagram trên điện thoại</b><p>Nếu bấm thẳng, máy sẽ mở app Instagram và báo "Trang cá nhân không tồn tại". Làm 3 bước:</p>' +
       '<ol><li>Bấm <b>Chép link</b> bên dưới.</li><li>Mở <b>tab mới</b> trên Safari/Chrome, <b>dán vào thanh địa chỉ</b> rồi bấm Đi.</li><li>Đăng nhập Instagram (tài khoản Business hoặc Creator), bấm Cho phép. Xong sẽ tự quay lại đây.</li></ol>' +
       '<div class="row-btns"><button type="button" class="btn primary" data-copy="' + esc(S.igLink) + '">' + ic('copy') + 'Chép link</button><a class="btn soft press" href="' + esc(S.igLink) + '" rel="noopener">Mở thử</a><button type="button" class="btn ghost" data-igclose>Đóng</button></div></section>' : '';
-    return bar('Kênh kết nối') + igBox + trialBanner() + sum + multiGuide() + '<h2 class="sect">Mạng xã hội</h2><div class="list">' + group('social') + '</div>' + tk + '<h2 class="sect">Lưu trữ<small>Lấy ảnh, video có sẵn trong Drive để đăng</small></h2><div class="list">' + group('storage') + '</div>' +
+    return bar('Kênh kết nối') + igBox + trialBanner() + sum + multiGuide() + '<h2 class="sect">Mạng xã hội</h2><div class="list">' + group('social') + '</div>' + tk + '<h2 class="sect">Bot Telegram<small>Báo khách, báo cáo, giao việc cho AI</small></h2>' + tgBlock() +
+      '<h2 class="sect">Lưu trữ<small>Lấy ảnh, video có sẵn trong Drive để đăng</small></h2><div class="list">' + group('storage') + '</div>' +
       '<h2 class="sect">Email báo cáo<small>Gửi báo cáo hằng ngày cho bạn</small></h2><div class="list">' + group('email') + '</div><h2 class="sect">Nền tảng quảng cáo</h2><div class="list">' + group('ads') + '</div>' +
       (D.kenh && D.kenh.metaads ? '<a class="banner press" href="#quang-cao">' + fi('bars') + '<div><b>Báo cáo quảng cáo</b><small>Giữ mẫu nào, tắt mẫu nào, chiến lược tuần tới</small></div>' + ic('right') + '</a>' : '') +
       '<a class="banner press" href="#ai">' + fi('spark') + '<div><b>Kết nối AI của bạn (MCP)</b><small>Claude, ChatGPT làm nội dung theo thương hiệu và thư viện</small></div>' + ic('right') + '</a>';
+  }
+  // ---------- Bot Telegram của Social AI (30/11) ----------
+  function loadTg() { S.tg = 'loading'; req('/api/social/telegram?uid=' + encodeURIComponent(uid)).then(function (j) { S.tg = j; }).catch(function () { S.tg = { san_sang: false, loi: true }; }).then(function () { if (route() === 'kenh') render(); }); }
+  function tgBlock() {
+    if (S.tg === undefined) loadTg();
+    var T = S.tg, head = '<span class="lg"><img src="https://logos.composio.dev/api/telegram" alt=""></span>';
+    if (!T || T === 'loading') return '<div class="card ch">' + head + '<div><b>Telegram</b><small>Đang kiểm tra…</small></div></div>';
+    if (!T.san_sang) return '<div class="card ch">' + head + '<div><b>Telegram</b><small>' + (T.loi ? 'Chưa kiểm tra được' : 'Bot đang được bật, sắp có') + '</small></div><span class="pill">Sắp có</span></div>';
+    if (!T.da_noi) return '<div class="card tgc"><div class="ch tg-top">' + head + '<div><b>Telegram</b><small>Nhận báo khách mới, báo cáo 22:00, nhắn việc để AI làm</small></div>' +
+      '<button type="button" class="btn primary fixw" data-tglink' + (S.tgBusy ? ' disabled' : '') + '>' + (S.tgBusy ? '<span class="spin"></span>' : 'Nối Telegram') + '</button></div>' +
+      (S.tgWait ? '<p class="hint">Đã mở Telegram. Bấm <b>Start / Bắt đầu</b> trong bot @' + esc(T.bot) + ', trang này tự nhận trong vài giây. Không mở được? <a href="' + esc(safeUrl(S.tgWait)) + '" target="_blank" rel="noopener">Mở lại link</a></p>' : '') + '</div>';
+    var sw = function (k, on, title, sub) { return '<div class="sw-row"><div><b>' + title + '</b><small>' + sub + '</small></div><button type="button" class="sw" role="switch" aria-checked="' + !!on + '" data-tgsw="' + k + '" aria-label="' + title + '"><i></i></button></div>'; };
+    return '<div class="card tgc"><div class="ch tg-top">' + head + '<div><b>Telegram</b><small class="on">● Đã nối · ' + esc(T.ten || 'Telegram') + '</small></div>' +
+      '<a class="btn soft fixw press" href="https://t.me/' + esc(T.bot) + '" target="_blank" rel="noopener">Mở bot</a></div>' +
+      sw('lead', T.lead, 'Báo khách mới', 'Khách để lại số điện thoại là bot nhắn ngay') +
+      sw('bao_cao', T.bao_cao, 'Báo cáo 22:00', 'Bài đã đăng, khách mới, việc chờ duyệt') +
+      '<p class="hint">Nhắn việc cho bot, ví dụ <i>"viết 3 bài giới thiệu sản phẩm mới, đăng giờ vàng"</i>: AI của bạn nhận việc, hoặc bấm "Để Trợ lý làm ngay". Lệnh: /baocao · /khach · /duyet.</p>' +
+      '<button type="button" class="btn ghost danger" data-tgcut>Ngắt Telegram</button></div>';
+  }
+  function tgClick(el, h, a) {
+    if (h('data-tglink')) {
+      S.tgBusy = true; render();
+      var win = window.open('about:blank', '_blank');
+      post('/api/social/telegram', { action: 'noi' }).then(function (j) {
+        S.tgWait = j.link; if (win) win.location.href = j.link; else location.href = j.link;
+        var n = 0, poll = setInterval(function () {
+          if (++n > 40 || route() !== 'kenh') { clearInterval(poll); return; }
+          req('/api/social/telegram?uid=' + encodeURIComponent(uid)).then(function (s) { if (s.da_noi) { clearInterval(poll); S.tg = s; S.tgWait = null; toast('Đã nối Telegram.'); render(); } }).catch(function () {});
+        }, 4000);
+      }).catch(function (x) { if (win) win.close(); toast(x.message); }).then(function () { S.tgBusy = false; render(); });
+      return true;
+    }
+    if (h('data-tgsw')) {
+      var k = a('data-tgsw'), b = { action: 'bat' }; b[k] = !(S.tg && S.tg[k]);
+      post('/api/social/telegram', b).then(function (j) { S.tg.lead = j.lead; S.tg.bao_cao = j.bao_cao; render(); }).catch(function (x) { toast(x.message); });
+      return true;
+    }
+    if (h('data-tgcut')) {
+      if (!window.confirm('Ngắt Telegram? Bot sẽ thôi báo khách và nhận việc.')) return true;
+      post('/api/social/telegram', { action: 'ngat' }).then(function () { S.tg = undefined; toast('Đã ngắt Telegram.'); render(); }).catch(function (x) { toast(x.message); });
+      return true;
+    }
+    return false;
   }
   // Dòng kênh đi qua Upload-Post: chưa nối Upload-Post → Kết nối (nối Upload-Post); đã nối → nhắc bật nền tảng này trong hồ sơ Upload-Post.
   function viaRow(c) {
     var on = D.kenh && D.kenh[c[3]];
     return '<div class="card ch"><span class="lg">' + logo(c[0]) + '</span><div><b>' + c[1] + '</b>' +
-      (D.kenh === null ? '<small>Chưa kiểm tra được</small>' : on ? '<small class="on">● Qua Upload-Post</small><small>Nhớ nối ' + c[1] + ' trong hồ sơ Upload-Post</small>' : '<small>Đăng qua Upload-Post (1 khoá cho TikTok, X, Threads, Bluesky)</small>') + '</div>' +
+      (D.kenh === null ? '<small>Chưa kiểm tra được</small>' : on ? '<small class="on">● Qua Upload-Post</small><small>Nhớ nối ' + c[1] + ' trong hồ sơ Upload-Post</small>' : '<small>Đăng qua Upload-Post (1 khoá cho TikTok, X, Threads)</small>') + '</div>' +
       (on ? '<a class="btn soft fixw press" href="https://app.upload-post.com" target="_blank" rel="noopener">Mở trang</a>' : '<button type="button" class="btn outline fixw" data-connect="' + c[3] + '">Kết nối</button>') + '</div>';
   }
   // Danh sách tài khoản đã nối của 1 nền tảng + nút Gỡ (/api/social/accounts).
@@ -1104,7 +1145,7 @@
   app.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('guide')) S.guideOpen = e.target.open; }, true);
   app.addEventListener('click', function (e) {
     var el = e.target.closest('[data-seg],[data-go-lich],[data-go-thu],[data-kenh],[data-cach],[data-page],[data-rm],[data-send],[data-approve],[data-called],[data-connect],[data-use],[data-cycle],[data-plan],[data-card],[data-method],[data-pay],[data-copy],[data-retry],[data-logout],' +
-      '[data-vbsave],[data-vbcut],[data-vbvoices],[data-skippay],[data-start1],[data-recheck],[data-addon],[data-biznew],[data-bizsave],[data-biz],[data-bot],[data-trtype],[data-trsave],[data-trrm],[data-cam],[data-aiwrite],[data-fix],[data-autocolor],[data-expand],[data-rmlib],[data-install-claude],[data-copylink],[data-rftype],[data-addref],[data-rmref],[data-skillopen],[data-skillclose],[data-pick],[data-pickitem],[data-sfrm],[data-saveskill],[data-rmskill],[data-learn],[data-savebrand],[data-adsre],[data-adoff],[data-acc],[data-accrm],[data-fp],[data-postnow],[data-igclose],[data-drvopen],[data-drvclose],[data-drvdir],[data-drvcrumb],[data-drvloai],[data-drvgo],[data-drvmore],[data-drvsel],[data-drvget]');
+      '[data-vbsave],[data-vbcut],[data-vbvoices],[data-skippay],[data-start1],[data-recheck],[data-addon],[data-biznew],[data-bizsave],[data-biz],[data-bot],[data-trtype],[data-trsave],[data-trrm],[data-cam],[data-aiwrite],[data-fix],[data-autocolor],[data-expand],[data-rmlib],[data-install-claude],[data-copylink],[data-rftype],[data-addref],[data-rmref],[data-skillopen],[data-skillclose],[data-pick],[data-pickitem],[data-sfrm],[data-saveskill],[data-rmskill],[data-learn],[data-savebrand],[data-adsre],[data-adoff],[data-acc],[data-accrm],[data-fp],[data-postnow],[data-igclose],[data-drvopen],[data-drvclose],[data-drvdir],[data-drvcrumb],[data-drvloai],[data-drvgo],[data-drvmore],[data-drvsel],[data-drvget],[data-tglink],[data-tgsw],[data-tgcut]');
     if (!el) return;
     var a = function (n) { return el.getAttribute(n); };
     if (extraClick(el, a)) return;
@@ -1202,6 +1243,7 @@
     var h = function (n) { return el.hasAttribute(n); };
     if (h('data-cam')) { openSheet(); return true; }
     if (driveClick(el, h, a)) return true;
+    if (tgClick(el, h, a)) return true;
     if (h('data-vbsave')) {
       var vf = S.vbf || {};
       if (!vf.app_id || !vf.token) { S.vbErr = 'Dán cả App ID và Token.'; render(); return true; }

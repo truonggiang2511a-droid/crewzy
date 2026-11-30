@@ -31,6 +31,10 @@ import memoryRoute from './routes/memory.js';
 import refAnalyze from './routes/refAnalyze.js';
 import voice from './routes/voice.js';
 import social from './routes/social.js';
+import { handleTelegram } from './lib/tgBot.js';
+import { listLeads } from './lib/leads.js';
+import { createJobs } from './lib/jobs.js';
+import { enqueue } from './lib/events.js';
 import { runAgent, takeAppQuota } from './routes/chat.js';
 import { runDueSchedules } from './lib/schedules.js';
 import { submitResult } from './lib/jobs.js';
@@ -45,7 +49,7 @@ const ROUTES = {
   '/api/auth/me': auth, '/api/auth/google': auth, '/api/auth/logout': auth,
   '/api/brand': brand, '/api/catalog': catalog, '/api/chat': chat, '/api/connect': connect,
   '/api/mcp-link': mcpLink, '/api/mcp-links': mcpLinks, '/api/jobs': jobs, '/api/workflows': workflows, '/api/workflows/status': workflows, '/api/schedules': workflows, '/api/skill.md': jobs, '/api/mcp-servers': mcpServers, '/api/mcp-callback': mcpServers, '/api/oauth-client.json': mcpServers, '/api/openrouter-key': openrouterKey, '/api/status': status, '/api/office': office, '/api/autopilot': autopilot, '/api/leads': leads, '/api/results': results, '/api/kho': kho, '/api/giong-noi': voice, '/api/doanh-nghiep': business, '/api/run': run, '/api/bo-nho': memoryRoute, '/api/phan-tich-mau': refAnalyze,
-  '/api/social': social, '/api/social/post': social, '/api/social/approve': social, '/api/social/skills': social, '/api/social/write': social, '/api/social/learn': social, '/api/social/bot': social, '/api/social/vbee': social, '/api/social/help': social, '/api/social/ads': social, '/api/social/accounts': social, '/api/social/drive': social,
+  '/api/social': social, '/api/social/post': social, '/api/social/approve': social, '/api/social/skills': social, '/api/social/write': social, '/api/social/learn': social, '/api/social/bot': social, '/api/social/vbee': social, '/api/social/help': social, '/api/social/ads': social, '/api/social/accounts': social, '/api/social/drive': social, '/api/social/telegram': social,
   '/api/billing': billing, '/api/billing/order': billing, '/api/billing/admin': billing, '/api/sepay/webhook': billing, '/api/onboarding': billing, '/api/onboarding/brand-from-web': billing,
 };
 
@@ -62,6 +66,7 @@ export default {
       if (pathname.startsWith('/api/img/')) return await serveImage(request, env);
       if (pathname.startsWith('/api/media/')) return await serveMedia(request, env);
       if (pathname === '/api/upload' || pathname.startsWith('/api/upload/')) return await upload(request, env);
+      if (pathname === '/api/telegram/webhook' && request.method === 'POST') return await handleTelegram(request, env, { listLeads, listJobs, createJobs, enqueue });
       if (pathname === '/api/composio/webhook' && request.method === 'POST') return await handleWebhook(request, env, env.PUBLIC_ORIGIN || new URL(request.url).origin);
       const handler = ROUTES[pathname];
       if (handler) return await handler(request, env, ctx);

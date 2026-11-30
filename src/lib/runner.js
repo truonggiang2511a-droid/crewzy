@@ -144,6 +144,9 @@ export async function runJobAuto(env, { uid, origin, job, prompt, emit = () => {
   else if (j && ['cho_lam', 'dang_lam'].includes(j.trang_thai)) {
     await submitResult(env, uid, origin, { id: job.id, tieu_de: job.tieu_de, noi_dung: texts.join('\n').slice(0, 6000) || 'AI đã chạy nhưng không nộp kết quả.', trang_thai: 'cho_duyet', nguoi_lam: who });
   }
+  if (j && j.nguon === 'telegram') {
+    try { const { tgNotify } = await import('./tgBot.js'); await tgNotify(env, uid, 'viec', '✅ Trợ lý Social làm xong: ' + String(j.tieu_de || '').slice(0, 100) + '\nVào mục Duyệt để xem và đăng.', { buttons: [[{ text: 'Mở mục Duyệt', url: origin + '/social#lich' }]] }); } catch (e) { console.error('tg done failed', e && e.message); }
+  }
   return { text: texts.join(' ').slice(0, 300) };
 }
 

@@ -60,6 +60,8 @@ export async function addLead(env, uid, a, who) {
   };
   list.unshift(lead);
   await kvPutJson(env, key(uid), list.slice(0, MAX));
+  // Bot Telegram của Social AI (30/11): báo ngay khi khách nối Telegram và bật "Báo khách mới".
+  try { const { tgNotify, leadText } = await import('./tgBot.js'); await tgNotify(env, uid, 'lead', leadText(lead)); } catch (e) { console.error('tg lead failed', e && e.message); }
   return { lead };
 }
 
