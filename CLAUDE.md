@@ -235,6 +235,10 @@ Nhiều thương hiệu/1 link  src/lib/mcpBrand.js (23/11): link MCP ký theo m
   (30/11)                 INSTAGRAM TỰ ĐĂNG + NHIỀU TÀI KHOẢN: CODE_POST=['facebook','instagram'] → Đăng ngay từ chat đăng IG bằng code (không ban_tu_dang); socialTargets tách IG theo tài khoản
                           (id instagram:<ca_…>, ten @username, acc) → phiếu.dich.acc; expandTargets chọn theo @tên trong kênh, không tên → tài khoản đầu; bảng chọn sẵn đúng tài khoản;
                           publishInstagram thiếu permalink → INSTAGRAM_GET_IG_MEDIA. Test: postnowtest
+  (30/11 10:xx)           APP META RIÊNG (chuẩn bị lúc chờ duyệt): src/lib/metaApp.js — OWN_AUTH_CONFIGS_JSON {"facebook":"ac_…","instagram":"ac_…"} + OWN_APP_FOR admin(mặc định)|all|off
+                          → connect.js thêm authConfigs cho LẦN NỐI MỚI (tài khoản cũ giữ app cũ). POST /api/meta/data-deletion (signed_request, META_APP_SECRET, trả {url, confirmation_code},
+                          KV metadel:<mã> + metadelidx; GET ?ma= tra trạng thái) · POST /api/meta/deauthorize (KV metadeauth:<fb id>). Trang public/xoa-du-lieu.html, chinh-sach.html mục 2 Dữ liệu
+                          Facebook/Instagram, dòng chính sách cuối tab Kênh. Hồ sơ nộp duyệt + quyền + kịch bản video: docs/meta-app-review.md. Test: metatest
 Agency (23/11)            Doanh nghiệp con = mã khách "<chủ>-b<n>" (cookie cz_biz, KV biz:<chủ>, /api/doanh-nghiep tao|chon|doi_ten, src/routes/business.js); resolveUid trả
                           {uid, owner, biz}; billing.js ownerUid() trong getAccount/charge/grant… → tiền/gói theo chủ; trang Gói dùng owner, 4 bước theo DN. layout.js: ô chọn DN
 Bộ nhớ AI học khách (23/11) src/lib/memory.js: KV mem:<uid> (≤80 ghi chú, loại phong_cach/tu_ngu/quy_tac/gop_y/cach_lam/thong_tin, trùng bỏ, đầy bỏ cũ trừ quy_tac);

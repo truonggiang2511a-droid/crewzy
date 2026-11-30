@@ -31,6 +31,7 @@ import memoryRoute from './routes/memory.js';
 import refAnalyze from './routes/refAnalyze.js';
 import voice from './routes/voice.js';
 import social from './routes/social.js';
+import { handleMeta } from './lib/metaApp.js';
 import { runAgent, takeAppQuota } from './routes/chat.js';
 import { runDueSchedules } from './lib/schedules.js';
 import { submitResult } from './lib/jobs.js';
@@ -62,6 +63,7 @@ export default {
       if (pathname.startsWith('/api/img/')) return await serveImage(request, env);
       if (pathname.startsWith('/api/media/')) return await serveMedia(request, env);
       if (pathname === '/api/upload' || pathname.startsWith('/api/upload/')) return await upload(request, env);
+      if (pathname === '/api/meta/data-deletion' || pathname === '/api/meta/deauthorize') return await handleMeta(request, env);
       if (pathname === '/api/composio/webhook' && request.method === 'POST') return await handleWebhook(request, env, env.PUBLIC_ORIGIN || new URL(request.url).origin);
       const handler = ROUTES[pathname];
       if (handler) return await handler(request, env, ctx);
