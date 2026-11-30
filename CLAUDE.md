@@ -232,6 +232,9 @@ Nhiều thương hiệu/1 link  src/lib/mcpBrand.js (23/11): link MCP ký theo m
                           (jobs.submitResults, mỗi bài 1 phiếu, cổng vẽ đủ bài); nộp không phải cho_duyet → {bai:[], an:true} → bảng ẩn (size 0). XEM_NOI_DUNG chỉ khi khách hỏi bài chờ duyệt cũ.
                           MỘT BẢNG DUY NHẤT: KV bang:<uid> {ids:{id:ts}} 24h; NOP lại/XEM bài đã có bảng → ẩn + text "bảng ở trên tự cập nhật"; bảng tự làm mới qua CREWZY_LAM_MOI_BANG
                           (REFRESH_TOOL, visibility ['app'], không tính credit) 15 giây/lần, 4 giây trong 6 phút sau khi bấm "Gửi AI sửa", dừng sau 45 phút không đổi.
+  (30/11)                 INSTAGRAM TỰ ĐĂNG + NHIỀU TÀI KHOẢN: CODE_POST=['facebook','instagram'] → Đăng ngay từ chat đăng IG bằng code (không ban_tu_dang); socialTargets tách IG theo tài khoản
+                          (id instagram:<ca_…>, ten @username, acc) → phiếu.dich.acc; expandTargets chọn theo @tên trong kênh, không tên → tài khoản đầu; bảng chọn sẵn đúng tài khoản;
+                          publishInstagram thiếu permalink → INSTAGRAM_GET_IG_MEDIA. Test: postnowtest
 Agency (23/11)            Doanh nghiệp con = mã khách "<chủ>-b<n>" (cookie cz_biz, KV biz:<chủ>, /api/doanh-nghiep tao|chon|doi_ten, src/routes/business.js); resolveUid trả
                           {uid, owner, biz}; billing.js ownerUid() trong getAccount/charge/grant… → tiền/gói theo chủ; trang Gói dùng owner, 4 bước theo DN. layout.js: ô chọn DN
 Bộ nhớ AI học khách (23/11) src/lib/memory.js: KV mem:<uid> (≤80 ghi chú, loại phong_cach/tu_ngu/quy_tac/gop_y/cach_lam/thong_tin, trùng bỏ, đầy bỏ cũ trừ quy_tac);

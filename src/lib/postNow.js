@@ -34,7 +34,13 @@ export async function socialTargets(env, uid, opts = {}) {
   const { offPages } = await import('./socialAccounts.js');
   const off = await offPages(env, uid).catch(() => new Set());
   if (apps.facebook) for (const p of (await facebookPages(env, uid, { ...opts, connected: apps })).filter((x) => !off.has(String(x.id))).slice(0, 50)) out.push({ id: 'facebook:' + p.id, ten: p.name, nen: 'facebook', page_id: p.id, ...(p.acc ? { acc: p.acc } : {}) });
-  const NAMES = { instagram: 'Instagram', youtube: 'YouTube', upload_post: 'TikTok', linkedin: 'LinkedIn', pinterest: 'Pinterest', threads: 'Threads' };
+  // INSTAGRAM TỪNG TÀI KHOẢN (30/11, Giang: Crewzy nối 2 Instagram nhưng bảng chỉ có 1 mục "Instagram", luôn đăng tài khoản mặc định).
+  if (apps.instagram) {
+    const accs = await (opts.listAccounts || (await import('./socialAccounts.js')).listAccounts)(env, uid, 'instagram').then((r) => (r && r.items) || []).catch(() => []);
+    if (accs.length) for (const a of accs) out.push({ id: 'instagram:' + a.id, ten: a.ten || 'Instagram ' + a.so, nen: 'instagram', acc: a.id });
+    else out.push({ id: 'instagram', ten: 'Instagram', nen: 'instagram' });
+  }
+  const NAMES = { youtube: 'YouTube', upload_post: 'TikTok', linkedin: 'LinkedIn', pinterest: 'Pinterest', threads: 'Threads' };
   for (const [slug, ten] of Object.entries(NAMES)) if (apps[slug]) out.push({ id: slug, ten, nen: slug });
   return out;
 }
@@ -42,17 +48,28 @@ export async function socialTargets(env, uid, opts = {}) {
 // Tên kênh (từ Social / phiếu) → đích cụ thể. chon = mã đích khách chọn trong bảng (bỏ trống = mọi Fanpage).
 export function expandTargets(kenh, targets, chon) {
   const pick = Array.isArray(chon) && chon.length ? new Set(chon.map(String)) : null;
-  if (pick && targets.length) return targets.filter((t) => pick.has(t.id));
+  if (pick && targets.length) {
+    const hit = targets.filter((t) => pick.has(t.id));
+    // mã chung kiểu "instagram" (bảng cũ) mà đích đã tách theo tài khoản → tài khoản đầu (mặc định), không đăng trùng mọi tài khoản
+    for (const id of pick) if (!targets.some((t) => t.id === id)) { const first = targets.find((t) => t.nen === id); if (first && !hit.includes(first)) hit.push(first); }
+    return hit;
+  }
   const out = [];
+  const bare = (v) => String(v || '').toLowerCase().replace(/^@/, '').trim();
   for (const name of kenh || []) {
     const slug = slugOf(name);
-    const list = targets.filter((t) => t.nen === slug);
+    let list = targets.filter((t) => t.nen === slug);
+    // "Instagram: @traingoansogaihu" → đúng tài khoản đó; không ghi tài khoản mà có nhiều → tài khoản mặc định (đầu tiên)
+    if (list.length > 1 && slug !== 'facebook') {
+      const named = list.filter((t) => t.ten && String(name).toLowerCase().includes(bare(t.ten)));
+      list = named.length ? named : list.slice(0, 1);
+    }
     if (list.length) { for (const t of list) if (!out.includes(t)) out.push(t); }
     else out.push({ id: slug || clip(name, 40), ten: clip(name, 60), nen: slug || 'khac' });
   }
   return out;
 }
-const label = (t) => (t.nen === 'facebook' ? 'Facebook · ' + t.ten : t.ten);
+const label = (t) => (t.nen === 'facebook' ? 'Facebook · ' + t.ten : t.nen === 'instagram' && t.ten !== 'Instagram' ? 'Instagram · ' + t.ten : t.ten);
 
 // Duyệt + tách phiếu theo đích, giờ lệch 2 phút. baseMs = giờ đăng đích đầu. Trả {lich:[{id, ten, gio_dang}]}.
 // noTime(t) = true → đích đó chỉ duyệt, không đặt giờ (AI của khách tự đăng ngay trong chat).
@@ -170,8 +187,15 @@ export async function publishInstagram(env, uid, job, { run = runTool, jpeg = jp
   if (!cid) throw new Error('Instagram không trả mã bài (container).');
   const p = await run(env, uid, 'INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH', { ig_user_id: ig, creation_id: cid, max_wait_seconds: vid ? 180 : 60 }, acc);
   const d = (p && p.data) || {};
-  const permalink = d.permalink || (d.data && d.data.permalink) || '';
-  return { link: permalink || 'https://www.instagram.com/', raw_id: idOf(p) };
+  let permalink = d.permalink || (d.data && d.data.permalink) || '';
+  const mid = idOf(p);
+  // LINK BÀI THẬT (30/11): PUBLISH thường chỉ trả id → hỏi lại permalink, để phiếu không chỉ ghi instagram.com
+  if (!permalink && mid) {
+    const g = await run(env, uid, 'INSTAGRAM_GET_IG_MEDIA', { ig_media_id: mid, fields: 'id,permalink' }, acc).catch(() => null);
+    const gd = (g && g.data) || {};
+    permalink = gd.permalink || (gd.data && gd.data.permalink) || '';
+  }
+  return { link: permalink || 'https://www.instagram.com/', raw_id: mid };
 }
 
 // Phiếu cũ/không có đích cụ thể (vd. bài 30 ngày Claude nộp với kênh "Instagram · Bảng tin 4:5", hay "Facebook") tới giờ → gán đích + xếp lại lệch 2 phút;
@@ -251,6 +275,8 @@ export async function markPosted(env, uid, done, fail) {
 
 // Duyệt từ chat (link MCP của Social AI, bảng Social AI): mỗi bài → từng đích (dich = mã đích khách chọn, bỏ trống = theo kênh ghi trong bài),
 // lệch 2 phút/đích. dang_ngay: Fanpage do Social AI đăng NGAY bằng code; kênh khác AI của khách tự đăng trong chat (không đặt giờ để Trợ lý khỏi đăng trùng).
+// Kênh Social AI tự đăng bằng code (không cần AI): Facebook (từng Fanpage), Instagram (từng tài khoản).
+export const CODE_POST = ['facebook', 'instagram'];
 export async function socialApprove(env, uid, args = {}, who = 'Khách', { nowMs = Date.now(), postNow, targets: given } = {}) {
   const { goldenTimes } = await import('./publish.js');
   const { parseGioDang } = await import('./jobs.js');
@@ -261,7 +287,7 @@ export async function socialApprove(env, uid, args = {}, who = 'Khách', { nowMs
   if (!Number.isFinite(base)) return { error: 'Giờ hẹn chưa đúng (dạng "19:00" hoặc "2026-11-24T19:00").' };
   const targets = given || (await socialTargets(env, uid).catch(() => []));
   const jobs = await listJobs(env, uid);
-  const noTime = cach === 'dang_ngay' ? (t) => t.nen !== 'facebook' : null;
+  const noTime = cach === 'dang_ngay' ? (t) => !CODE_POST.includes(t.nen) : null;
   let k = 0;
   const lich = [];
   for (const id of ids) {
@@ -280,7 +306,7 @@ export async function socialApprove(env, uid, args = {}, who = 'Khách', { nowMs
   const self = rows.filter((x) => x.ban_tu_dang);
   return { data: {
     da_duyet: ids.length, cach, lich: rows, da_dang: rows.filter((x) => x.da_dang).length, ...(posted ? { social_ai_da_dang: posted.posted || 0 } : {}),
-    viec_tiep: (cach === 'dang_ngay' ? 'Social AI ĐÃ TỰ ĐĂNG lên Fanpage (link ở lich, các trang sau cách nhau 2 phút, Social AI tự đăng tiếp đúng giờ). KHÔNG đăng lại các Fanpage này bằng công cụ khác. '
+    viec_tiep: (cach === 'dang_ngay' ? 'Social AI ĐÃ TỰ ĐĂNG lên Fanpage và Instagram (link ở lich, các đích sau cách nhau 2 phút, Social AI tự đăng tiếp đúng giờ). KHÔNG đăng lại các kênh này bằng công cụ khác. '
       : 'Social AI tự đăng đúng giờ ở lich (mỗi trang/kênh lệch 2 phút), khách không cần mở máy. KHÔNG tự đăng. ')
       + (self.length ? `Các kênh "${[...new Set(self.map((x) => x.ten))].join(', ')}" bạn tự đăng ngay bằng công cụ của app (đọc bài bằng CREWZY_VIEC_CAN_LAM id=<mã>), xong nộp CREWZY_NOP_KET_QUA id=<mã> trang_thai da_dang kèm link. ` : '')
       + 'Báo khách gọn dạng bảng: giờ · trang/kênh · link (nếu đã đăng). Bài nào có loi thì nói lỗi và hỏi khách có muốn thử lại không.',

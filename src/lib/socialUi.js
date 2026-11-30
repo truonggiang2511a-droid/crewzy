@@ -63,8 +63,11 @@ function size(){if(!ready)return;if(document.body.style.display==='none')return 
 function parse(r){if(!r)return null;if(r.structuredContent)return r.structuredContent;var c=(r.content||[]).filter(function(x){return x.type==='text'})[0];if(!c)return null;try{return JSON.parse(c.text)}catch(e){return null}}
 function ids(){return(data.bai||[]).filter(function(b){return!off[b.id]}).map(function(b){return b.id})}
 function targets(){return data.dich||[]}
-function chosen(){var T=targets();if(!pick){pick={};var want={};(data.bai||[]).forEach(function(b){(b.kenh||[]).forEach(function(k){var s=/facebook|fanpage/i.test(k)?'facebook':/instagram/i.test(k)?'instagram':/youtube/i.test(k)?'youtube':/tiktok/i.test(k)?'upload_post':/linkedin/i.test(k)?'linkedin':/pinterest/i.test(k)?'pinterest':'';if(s)want[s]=1})});
- T.forEach(function(t){pick[t.id]=Object.keys(want).length?!!want[t.nen]:t.nen==='facebook'})}
+function chosen(){var T=targets();if(!pick){pick={};var want={},txt=[];(data.bai||[]).forEach(function(b){(b.kenh||[]).forEach(function(k){txt.push(String(k).toLowerCase());var s=/facebook|fanpage/i.test(k)?'facebook':/instagram/i.test(k)?'instagram':/youtube/i.test(k)?'youtube':/tiktok/i.test(k)?'upload_post':/linkedin/i.test(k)?'linkedin':/pinterest/i.test(k)?'pinterest':'';if(s)want[s]=1})});
+ var named=function(t){var n=String(t.ten||'').toLowerCase().replace(/^@/,'');return n.length>2&&txt.some(function(x){return x.indexOf(n)>=0})};
+ Object.keys(want).forEach(function(nen){var L=T.filter(function(t){return t.nen===nen});if(nen==='facebook'){L.forEach(function(t){pick[t.id]=true});return}
+  var N=L.filter(named);(N.length?N:L.slice(0,1)).forEach(function(t){pick[t.id]=true})});
+ if(!Object.keys(want).length)T.forEach(function(t){pick[t.id]=t.nen==='facebook'})}
  return T.filter(function(t){return pick[t.id]})}
 function ddLabel(){var c=chosen(),T=targets();if(!T.length)return 'Theo kênh ghi trong bài';if(!c.length)return 'Chọn Fanpage, kênh…';var fb=c.filter(function(t){return t.nen==='facebook'}).length,o=c.length-fb;return (fb?fb+' Fanpage':'')+(fb&&o?' + ':'')+(o?c.filter(function(t){return t.nen!=='facebook'}).map(function(t){return t.ten}).join(', '):'')}
 function nextGold(){var G=['07:00','08:30','10:00','11:30','13:00','15:00','17:00','19:00','20:30','21:30'],n=new Date(Date.now()+7*36e5),m=n.getUTCHours()*60+n.getUTCMinutes()+10;for(var i=0;i<G.length;i++){var p=G[i].split(':');if(+p[0]*60+ +p[1]>=m)return G[i]+' hôm nay'}return G[0]+' mai'}
@@ -91,7 +94,7 @@ function render(){
   '<span class="lab">Thời gian</span><div class="when">'+[['dang_ngay','Đăng ngay','ngay bây giờ'],['gio_vang','Giờ vàng',nextGold()],['hen_gio','Chọn giờ','ngày, giờ']].map(function(o){return '<button data-c="'+o[0]+'" aria-pressed="'+(cach===o[0])+'">'+o[1]+'<small>'+o[2]+'</small></button>'}).join('')+'</div>'+
   (cach==='hen_gio'?'<input type="datetime-local" id="gio" value="'+esc(gio)+'">':'')+
   '<button class="go" data-go'+(busy||!n||(T.length&&!c.length)?' disabled':'')+'>'+(busy?'Đang xử lý…':cach==='dang_ngay'?'▶ Đăng ngay'+(n>1?' '+n+' bài':''):'⏰ Đặt lịch'+(n>1?' '+n+' bài':''))+'</button>'+
-  '<div class="hint">'+(fbn>1?'Mỗi Fanpage cách nhau 2 phút để không bị Facebook coi là spam. ':'')+(cach==='dang_ngay'?'Fanpage lên ngay, không cần chờ.':'Social AI tự đăng đúng giờ, bạn không cần mở máy.')+'</div>';}
+  '<div class="hint">'+(fbn>1?'Mỗi Fanpage cách nhau 2 phút để không bị Facebook coi là spam. ':'')+(cach==='dang_ngay'?'Fanpage, Instagram lên ngay, không cần chờ.':'Social AI tự đăng đúng giờ, bạn không cần mở máy.')+'</div>';}
  if(res)h+='<div class="res'+(res.e?' e':'')+'">'+res.html+'</div>';
  A.innerHTML=h;size();
 }

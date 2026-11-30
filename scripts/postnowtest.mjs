@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { listJobs, createJobs, submitResult, takeDuePosts } from '../src/lib/jobs.js';
-import { expandTargets, schedulePerTarget, runDueForUser, publishFacebook, claimPost, socialApprove, takeSoon, GAP_MS, slugOf } from '../src/lib/postNow.js';
+import { expandTargets, schedulePerTarget, runDueForUser, publishFacebook, claimPost, socialApprove, takeSoon, GAP_MS, slugOf, socialTargets } from '../src/lib/postNow.js';
 import { makeShort, resolveShort, mcpOrigin, SHORT_RE } from '../src/lib/mcpLinks.js';
 import { findBrandMedia } from '../src/lib/webRead.js';
 import { scanBrandMedia } from '../src/lib/brandScan.js';
@@ -88,16 +88,33 @@ await publishFacebook(env, uid, vjob, { run: async (e, u, slug, args) => { c2.pu
 await publishFacebook(env, uid, { dich: PAGES[0], ket_qua: { noi_dung: 'Chỉ chữ', media: [] } }, { run: async (e, u, slug) => { c2.push(slug); return { data: {} }; } });
 assert.deepEqual(c2, ['FACEBOOK_CREATE_VIDEO_POST', 'FACEBOOK_CREATE_POST']);
 
-// Duyệt từ chat (link Social AI): đăng ngay → Fanpage Social AI đăng, Instagram AI của khách tự đăng (không đặt giờ)
+// Duyệt từ chat (link Social AI): đăng ngay → Fanpage + Instagram Social AI đăng bằng code (30/11), kênh khác AI của khách tự đăng
 const id3 = await mk('Từ Claude');
 let posted = 0;
 const ap = await socialApprove({ ...env }, uid, { ids: [id3], cach: 'dang_ngay', dich: ['facebook:111', 'instagram'] }, 'Claude', { targets: PAGES, postNow: async () => { posted++; return { posted: 1 }; } });
 assert.equal(posted, 1);
 assert.equal(ap.data.lich.length, 2);
-assert.equal(ap.data.lich.find((x) => x.ten === 'Instagram').ban_tu_dang, true);
+assert.equal(ap.data.lich.find((x) => x.ten === 'Instagram').ban_tu_dang, false, 'Instagram Social AI tự đăng');
 assert.match(ap.data.viec_tiep, /KHÔNG đăng lại/);
 jobs = await listJobs(env, uid);
-assert.ok(!jobs.find((j) => (j.id === id3 || j.nhom === id3) && j.dich && j.dich.nen === 'instagram').gio_dang, 'Instagram không hẹn giờ → Trợ lý không đăng trùng');
+assert.ok(jobs.find((j) => (j.id === id3 || j.nhom === id3) && j.dich && j.dich.nen === 'instagram').gio_dang, 'Instagram có giờ (lệch 2 phút) → Social AI đăng bằng code');
+// Kênh không đăng bằng code (YouTube) vẫn để AI của khách tự đăng
+{ const idY = await mk('YouTube');
+  const apY = await socialApprove({ ...env }, uid, { ids: [idY], cach: 'dang_ngay', dich: ['youtube'] }, 'Claude', { targets: [...PAGES, { id: 'youtube', ten: 'YouTube', nen: 'youtube' }], postNow: async () => ({ posted: 0 }) });
+  assert.equal(apY.data.lich[0].ban_tu_dang, true); }
+// NHIỀU TÀI KHOẢN INSTAGRAM (30/11): đích tách theo tài khoản, chọn đúng theo tên trong kênh, không ghi tên → tài khoản mặc định
+{ const IG2 = [{ id: 'instagram:ca_a', ten: '@traingoansogaihu', nen: 'instagram', acc: 'ca_a' }, { id: 'instagram:ca_b', ten: '@vitristudio', nen: 'instagram', acc: 'ca_b' }];
+  assert.deepEqual(expandTargets(['Instagram: @vitristudio'], IG2).map((x) => x.id), ['instagram:ca_b'], 'đúng tài khoản ghi trong kênh');
+  assert.deepEqual(expandTargets(['Instagram'], IG2).map((x) => x.id), ['instagram:ca_a'], 'không ghi tên → tài khoản mặc định, không đăng trùng');
+  assert.deepEqual(expandTargets(['Instagram'], IG2, ['instagram:ca_b']).map((x) => x.id), ['instagram:ca_b'], 'khách chọn trên bảng');
+  assert.deepEqual(expandTargets(['Instagram'], IG2, ['instagram']).map((x) => x.id), ['instagram:ca_a'], 'mã chung cũ → tài khoản mặc định');
+  const idI = await mk('IG 2 tài khoản');
+  await socialApprove({ ...env }, uid, { ids: [idI], cach: 'dang_ngay', dich: ['instagram:ca_b'] }, 'Claude', { targets: IG2, postNow: async () => ({ posted: 1 }) });
+  const jI = (await listJobs(env, uid)).find((j) => j.id === idI);
+  assert.equal(jI.dich.acc, 'ca_b', 'phiếu mang mã tài khoản để đăng đúng tài khoản');
+  assert.equal(jI.ket_qua.kenh[0], 'Instagram · @vitristudio');
+  const tg = await socialTargets({ ...env }, uid, { connected: { instagram: 1 }, listAccounts: async () => ({ items: [{ id: 'ca_a', so: 1, ten: '@traingoansogaihu' }, { id: 'ca_b', so: 2, ten: '@vitristudio' }] }) });
+  assert.deepEqual(tg.map((x) => x.id), ['instagram:ca_a', 'instagram:ca_b']); }
 const gv = await socialApprove(env, uid, { ids: [await mk('Giờ vàng')], cach: 'gio_vang' }, 'Claude', { targets: PAGES });
 assert.ok(gv.data.lich.every((x) => !x.ban_tu_dang));
 
@@ -205,6 +222,12 @@ assert.match(ui, /Đăng ngay/);
   assert.equal(calls2[1].args.image_url, 'https://x.test/api/media/abcj.jpg', 'Instagram nhận JPEG');
   assert.equal(calls2[2].args.creation_id, 'c1');
   assert.equal(out.link, 'https://www.instagram.com/p/AbC/');
+  // PUBLISH không trả permalink → hỏi lại INSTAGRAM_GET_IG_MEDIA bằng đúng tài khoản
+  { const c3 = [];
+    const run3 = async (e, u, slug, args, acc) => { c3.push({ slug, acc }); return slug === 'INSTAGRAM_GET_USER_INFO' ? { data: { id: '178' } } : slug === 'INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH' ? { data: { id: '555' } } : slug === 'INSTAGRAM_GET_IG_MEDIA' ? { data: { id: '555', permalink: 'https://www.instagram.com/p/Real/' } } : { data: { id: 'c9' } }; };
+    const o3 = await publishInstagram(envI, uid, { dich: { nen: 'instagram', acc: 'ca_b' }, ket_qua: { noi_dung: 'x', media: [{ loai: 'image', link: 'https://x.test/a.jpg' }] } }, { run: run3 });
+    assert.equal(o3.link, 'https://www.instagram.com/p/Real/', 'có link bài thật');
+    assert.ok(c3.every((c) => c.acc === 'ca_b'), 'mọi lệnh chạy đúng tài khoản'); }
   calls2.length = 0;
   await publishInstagram(envI, uid, { ket_qua: { noi_dung: 'Carousel', media: [{ loai: 'image', link: 'https://x.test/a.jpg' }, { loai: 'image', link: 'https://x.test/b.jpg' }] } }, { run: igRun });
   assert.equal(calls2[1].slug, 'INSTAGRAM_CREATE_CAROUSEL_CONTAINER');
