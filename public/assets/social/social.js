@@ -110,9 +110,14 @@
     ['facebook', 'Facebook Fanpage', 'social'], ['instagram', 'Instagram', 'social'], ['youtube', 'YouTube', 'social'],
     // TikTok: Composio chưa có đăng nhập TikTok dùng chung (cần app TikTok đã duyệt) → đăng công khai qua Upload-Post (khoá API của khách, cũng nối qua Composio).
     ['upload_post', 'TikTok', 'social'],
-    ['linkedin', 'LinkedIn', 'social'], ['pinterest', 'Pinterest', 'social'], ['gmail', 'Gmail', 'email'], ['googledrive', 'Google Drive', 'storage'], ['metaads', 'Meta Ads', 'ads'], ['googleads', 'Google Ads', 'ads'], ['tiktok_ads', 'TikTok Ads', 'ads']
+    // X, Threads, Bluesky (30/11): Composio không có đăng nhập dùng chung (X bỏ từ 2/2026, Threads chưa có) → đăng qua Upload-Post (cột 4 = kênh trung gian).
+    ['x', 'X (Twitter)', 'social', 'upload_post'], ['threads', 'Threads', 'social', 'upload_post'], ['bluesky', 'Bluesky', 'social', 'upload_post'],
+    ['linkedin', 'LinkedIn', 'social'], ['pinterest', 'Pinterest', 'social'], ['reddit', 'Reddit', 'social'], ['telegram', 'Telegram (kênh)', 'social'],
+    ['google_business_profile', 'Google Business (Maps)', 'soon'], ['zalo', 'Zalo OA', 'soon'], ['gmail', 'Gmail', 'email'], ['googledrive', 'Google Drive', 'storage'], ['metaads', 'Meta Ads', 'ads'], ['googleads', 'Google Ads', 'ads'], ['tiktok_ads', 'TikTok Ads', 'ads']
   ];
-  function logo(slug) { return '<img src="https://logos.composio.dev/api/' + (slug === 'tiktok_ads' || slug === 'upload_post' ? 'tiktok' : slug) + '" alt="" loading="lazy">'; }
+  function logo(slug) { return '<img src="https://logos.composio.dev/api/' + (slug === 'tiktok_ads' || slug === 'upload_post' ? 'tiktok' : slug === 'x' ? 'twitter' : slug) + '" alt="" loading="lazy">'; }
+  // Kênh đi qua kênh trung gian (X/Threads/Bluesky qua Upload-Post): coi là đã nối khi trung gian đã nối.
+  function linked(c) { return D.kenh && (c[3] ? D.kenh[c[3]] : D.kenh[c[0]]); }
 
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function safeUrl(u) { return /^https?:\/\//i.test(String(u || '')) || /^\/api\//.test(String(u || '')) ? String(u) : '#'; }
@@ -254,7 +259,7 @@
   }
 
   // ---------- Tạo bài ----------
-  function postable() { return CHANNELS.filter(function (c) { return c[2] === 'social' && D.kenh && D.kenh[c[0]]; }); }
+  function postable() { return CHANNELS.filter(function (c) { return c[2] === 'social' && linked(c); }); }
   function vTao() {
     var d = S.draft, ch = postable(), off = S.uploading || S.busy ? ' disabled' : '';
     // Mặc định chọn sẵn mọi kênh đã kết nối (khách hay quên chọn kênh nên bấm đăng không được).
@@ -453,6 +458,7 @@
     var group = function (g) {
       return CHANNELS.filter(function (c) { return c[2] === g || (g === 'social' && c[2] === 'soon'); }).map(function (c) {
         var k = D.kenh && D.kenh[c[0]];
+        if (c[3]) return viaRow(c);
         // Tên thật từng tài khoản (Nguyễn Văn A, @tenkenh, email) thay cho "N tài khoản": tải ngầm danh sách khi mở Kênh.
         S.acc = S.acc || {};
         if (k && S.acc[c[0]] === undefined) loadAcc(c[0]);
@@ -470,7 +476,8 @@
     var limText = lim ? 'Đã dùng ' + used + '/' + lim + ' kênh' + (F.fanpage ? ' · ' + F.fanpage + ' Fanpage tính riêng' : '') : 'Không giới hạn kênh · mỗi nền tảng tới ' + maxTk + ' tài khoản';
     var sum = '<section class="card sum">' + fi('link') + '<div><b>' + (D.kenh === null ? 'Chưa kiểm tra được kênh' : n ? 'Đã kết nối ' + n + ' nền tảng' : 'Chưa kết nối kênh nào') + '</b><small>' + limText + '</small>' +
       '<div class="prog"><i style="width:' + (lim ? Math.min(100, Math.round(used / lim * 100)) : Math.round(n / avail.length * 100)) + '%"></i></div></div>' + (lim && used >= lim ? '<a class="btn primary fixw press" href="#thanh-toan">Nâng gói</a>' : '') + '</section>';
-    var tk = D.kenh && D.kenh.upload_post ? '' : '<p class="hint">TikTok: tạo tài khoản ở upload-post.com (gói có TikTok), nối TikTok trong đó, lấy khoá API rồi bấm Kết nối ở dòng TikTok và dán khoá. Bài đăng công khai ngay, không cần chờ TikTok duyệt app.</p>';
+    var tk = D.kenh && D.kenh.upload_post ? '<p class="hint">TikTok, X, Threads, Bluesky đăng qua Upload-Post: nền tảng nào chưa thấy bài thì mở Upload-Post, nối nền tảng đó trong hồ sơ của bạn.</p>' : '<p class="hint">TikTok, X, Threads, Bluesky: tạo tài khoản ở upload-post.com, nối các nền tảng đó trong hồ sơ, lấy khoá API rồi bấm Kết nối ở một trong các dòng này và dán khoá. Một khoá dùng cho cả 4, bài đăng công khai ngay.</p>' +
+      '<p class="hint">Telegram: tạo bot bằng @BotFather, thêm bot làm quản trị kênh của bạn, rồi bấm Kết nối và dán token bot.</p>';
     var igBox = S.igLink ? '<section class="card igbox"><b>Nối Instagram trên điện thoại</b><p>Nếu bấm thẳng, máy sẽ mở app Instagram và báo "Trang cá nhân không tồn tại". Làm 3 bước:</p>' +
       '<ol><li>Bấm <b>Chép link</b> bên dưới.</li><li>Mở <b>tab mới</b> trên Safari/Chrome, <b>dán vào thanh địa chỉ</b> rồi bấm Đi.</li><li>Đăng nhập Instagram (tài khoản Business hoặc Creator), bấm Cho phép. Xong sẽ tự quay lại đây.</li></ol>' +
       '<div class="row-btns"><button type="button" class="btn primary" data-copy="' + esc(S.igLink) + '">' + ic('copy') + 'Chép link</button><a class="btn soft press" href="' + esc(S.igLink) + '" rel="noopener">Mở thử</a><button type="button" class="btn ghost" data-igclose>Đóng</button></div></section>' : '';
@@ -478,6 +485,13 @@
       '<h2 class="sect">Email báo cáo<small>Gửi báo cáo hằng ngày cho bạn</small></h2><div class="list">' + group('email') + '</div><h2 class="sect">Nền tảng quảng cáo</h2><div class="list">' + group('ads') + '</div>' +
       (D.kenh && D.kenh.metaads ? '<a class="banner press" href="#quang-cao">' + fi('bars') + '<div><b>Báo cáo quảng cáo</b><small>Giữ mẫu nào, tắt mẫu nào, chiến lược tuần tới</small></div>' + ic('right') + '</a>' : '') +
       '<a class="banner press" href="#ai">' + fi('spark') + '<div><b>Kết nối AI của bạn (MCP)</b><small>Claude, ChatGPT làm nội dung theo thương hiệu và thư viện</small></div>' + ic('right') + '</a>';
+  }
+  // Dòng kênh đi qua Upload-Post: chưa nối Upload-Post → Kết nối (nối Upload-Post); đã nối → nhắc bật nền tảng này trong hồ sơ Upload-Post.
+  function viaRow(c) {
+    var on = D.kenh && D.kenh[c[3]];
+    return '<div class="card ch"><span class="lg">' + logo(c[0]) + '</span><div><b>' + c[1] + '</b>' +
+      (D.kenh === null ? '<small>Chưa kiểm tra được</small>' : on ? '<small class="on">● Qua Upload-Post</small><small>Nhớ nối ' + c[1] + ' trong hồ sơ Upload-Post</small>' : '<small>Đăng qua Upload-Post (1 khoá cho TikTok, X, Threads, Bluesky)</small>') + '</div>' +
+      (on ? '<a class="btn soft fixw press" href="https://app.upload-post.com" target="_blank" rel="noopener">Mở Upload-Post</a>' : '<button type="button" class="btn outline fixw" data-connect="' + c[3] + '">Kết nối</button>') + '</div>';
   }
   // Danh sách tài khoản đã nối của 1 nền tảng + nút Gỡ (/api/social/accounts).
   function loadAcc(slug) {

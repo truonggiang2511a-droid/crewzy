@@ -53,8 +53,8 @@ input[type=datetime-local]{width:100%;margin-top:8px;border:1px solid #dfe3f3;bo
 <script>
 (function(){
 var A=document.getElementById('app'),seq=0,wait={},data=null,off={},pick=null,cach='dang_ngay',gio='',busy=false,res=null,ready=false,openDD=false,openTxt={};
-var COL={facebook:'#1877f2',instagram:'#e1306c',youtube:'#ff0000',upload_post:'#111',linkedin:'#0a66c2',pinterest:'#e60023',threads:'#111'};
-var SHORT={facebook:'f',instagram:'IG',youtube:'YT',upload_post:'TT',linkedin:'in',pinterest:'P',threads:'@'};
+var COL={facebook:'#1877f2',instagram:'#e1306c',youtube:'#ff0000',upload_post:'#111',linkedin:'#0a66c2',pinterest:'#e60023',threads:'#111',x:'#000',bluesky:'#1185fe',reddit:'#ff4500',telegram:'#229ed9'};
+var SHORT={facebook:'f',instagram:'IG',youtube:'YT',upload_post:'TT',linkedin:'in',pinterest:'P',threads:'@',x:'X',bluesky:'B',reddit:'R',telegram:'TG'};
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function send(m){window.parent.postMessage(m,'*')}
 function req(method,params){var id=++seq;send({jsonrpc:'2.0',id:id,method:method,params:params});return new Promise(function(ok,no){wait[id]={ok:ok,no:no};setTimeout(function(){if(wait[id]){delete wait[id];no(new Error('Hết thời gian chờ'))}},90000)})}

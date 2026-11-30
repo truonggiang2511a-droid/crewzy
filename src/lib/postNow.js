@@ -15,7 +15,7 @@ const MIN = 60e3;
 export const GAP_MS = 2 * MIN;
 const SOON_MS = 15 * MIN;
 const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
-const NAME_SLUG = [[/facebook|fanpage/i, 'facebook'], [/instagram/i, 'instagram'], [/youtube/i, 'youtube'], [/tiktok/i, 'upload_post'], [/linkedin/i, 'linkedin'], [/pinterest/i, 'pinterest'], [/threads/i, 'threads']];
+const NAME_SLUG = [[/facebook|fanpage/i, 'facebook'], [/instagram/i, 'instagram'], [/youtube/i, 'youtube'], [/tiktok/i, 'upload_post'], [/linkedin/i, 'linkedin'], [/pinterest/i, 'pinterest'], [/threads/i, 'threads'], [/bluesky/i, 'bluesky'], [/reddit/i, 'reddit'], [/telegram/i, 'telegram'], [/^x\b|twitter|\(x\)|\bx \(/i, 'x']];
 export const slugOf = (name) => (NAME_SLUG.find(([re]) => re.test(String(name || ''))) || [])[1] || '';
 
 // Fanpage của khách (dùng lại bộ nhớ của chatbot trực Fanpage inbox:<uid>, làm mới mỗi 24 giờ).
@@ -40,8 +40,10 @@ export async function socialTargets(env, uid, opts = {}) {
     if (accs.length) for (const a of accs) out.push({ id: 'instagram:' + a.id, ten: a.ten || 'Instagram ' + a.so, nen: 'instagram', acc: a.id });
     else out.push({ id: 'instagram', ten: 'Instagram', nen: 'instagram' });
   }
-  const NAMES = { youtube: 'YouTube', upload_post: 'TikTok', linkedin: 'LinkedIn', pinterest: 'Pinterest', threads: 'Threads' };
+  const NAMES = { youtube: 'YouTube', upload_post: 'TikTok', linkedin: 'LinkedIn', pinterest: 'Pinterest', threads: 'Threads', reddit: 'Reddit', telegram: 'Telegram' };
   for (const [slug, ten] of Object.entries(NAMES)) if (apps[slug]) out.push({ id: slug, ten, nen: slug });
+  // X, Threads, Bluesky qua Upload-Post (30/11): đích riêng để khách chọn, đăng bằng UPLOAD_POST_PUBLISH_POST platform x|threads|bluesky.
+  if (apps.upload_post) for (const [slug, ten] of [['x', 'X (Twitter)'], ['threads', 'Threads'], ['bluesky', 'Bluesky']]) if (!out.some((t) => t.nen === slug)) out.push({ id: slug, ten, nen: slug, qua: 'upload_post' });
   return out;
 }
 

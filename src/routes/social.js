@@ -41,7 +41,7 @@ function monthPosts(jobs, now = Date.now()) {
   return new Set(jobs.filter((j) => j.loai === 'bai_dang' && ['da_duyet', 'dang_lam', 'da_dang', 'xong'].includes(j.trang_thai) && new Date(Date.parse(j.tao_luc || j.cap_nhat || 0) + 7 * 3600e3).toISOString().slice(0, 7) === m).map((j) => j.nhom || j.id)).size;
 }
 // Ba bước gợi ý khi vào Social: thương hiệu (chỉ cần tên, 29/11 chiều) → kênh mạng xã hội → thanh toán. Mọi bước bấm X bỏ qua được, vào app thì nhắc lại ở Trang chủ.
-const SOCIAL_CH = ['facebook', 'instagram', 'youtube', 'linkedin', 'pinterest', 'upload_post', 'tiktok', 'threads'];
+const SOCIAL_CH = ['facebook', 'instagram', 'youtube', 'linkedin', 'pinterest', 'upload_post', 'tiktok', 'threads', 'reddit', 'telegram'];
 function onboardOf(brand, apps, acc, admin) {
   const b = brand || {};
   return { thuong_hieu: !!String(b.name || '').trim(), kenh: apps === null ? true : SOCIAL_CH.some((k) => apps && apps[k]), da_tra: !!admin || !!(acc && acc.con_han) };
