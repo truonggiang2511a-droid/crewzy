@@ -110,7 +110,7 @@
     ['facebook', 'Facebook Fanpage', 'social'], ['instagram', 'Instagram', 'social'], ['youtube', 'YouTube', 'social'],
     // TikTok: Composio chưa có đăng nhập TikTok dùng chung (cần app TikTok đã duyệt) → đăng công khai qua Upload-Post (khoá API của khách, cũng nối qua Composio).
     ['upload_post', 'TikTok', 'social'],
-    ['linkedin', 'LinkedIn', 'social'], ['pinterest', 'Pinterest', 'social'], ['gmail', 'Gmail', 'email'], ['metaads', 'Meta Ads', 'ads'], ['googleads', 'Google Ads', 'ads'], ['tiktok_ads', 'TikTok Ads', 'ads']
+    ['linkedin', 'LinkedIn', 'social'], ['pinterest', 'Pinterest', 'social'], ['gmail', 'Gmail', 'email'], ['googledrive', 'Google Drive', 'storage'], ['metaads', 'Meta Ads', 'ads'], ['googleads', 'Google Ads', 'ads'], ['tiktok_ads', 'TikTok Ads', 'ads']
   ];
   function logo(slug) { return '<img src="https://logos.composio.dev/api/' + (slug === 'tiktok_ads' || slug === 'upload_post' ? 'tiktok' : slug) + '" alt="" loading="lazy">'; }
 
@@ -266,7 +266,7 @@
     }).join('');
     return bar('Tạo bài đăng', '<button type="button" class="iconbtn press" data-cam aria-label="Chụp ảnh, quay video">' + ic('camera') + '</button>') +
       '<label class="upload tap">' + fi('cloud') + '<h3>' + (S.uploading ? 'Đang tải ' + S.uploading + ' tệp…' : d.media.length ? 'Thêm ảnh hoặc video' : 'Chọn ảnh hoặc video') + '</h3><p>' + (d.media.length ? 'Đã chọn ' + d.media.length + '/10 tệp' : 'Tối đa 10 tệp · hoặc bấm camera để chụp, quay') + '</p><input type="file" accept="image/*,video/*" multiple data-file hidden></label>' +
-      '<div class="chips"><button type="button" class="chip" data-autocolor aria-pressed="' + S.autoColor + '">✨ Tự chỉnh màu ảnh</button><a class="chip press" href="#thu-vien">' + ic('image') + 'Thư viện</a></div>' +
+      '<div class="chips"><button type="button" class="chip" data-autocolor aria-pressed="' + S.autoColor + '">✨ Tự chỉnh màu ảnh</button><a class="chip press" href="#thu-vien">' + ic('image') + 'Thư viện</a>' + (driveOn() ? '<a class="chip press" href="#thu-vien?drive=1">📁 Google Drive</a>' : '') + '</div>' +
       (previews ? '<div class="previews">' + previews + '</div>' : '') +
       (!feat().ai_viet ? lockCard('AI viết bài có ở gói Pro', 'Gói Starter có chatbot trả lời bình luận, tin nhắn. Nâng gói để AI viết bài theo thương hiệu.') :
       '<section class="card aiw"><div class="aiw-head">' + fi('spark') + '<div><b>AI viết bài từ thương hiệu</b><small>Đúng giọng văn, sản phẩm, ưu đãi của bạn' + (d.media.length ? ', hợp với ảnh vừa chọn' : '') + '</small></div></div>' +
@@ -413,6 +413,7 @@
   });
   tabsEl.addEventListener('click', function (e) { if (e.target.closest('[data-cam]')) openSheet(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sheet.hidden) closeSheet(); });
+  app.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-drvq]') && S.drv) { e.preventDefault(); S.drv.q = e.target.value; S.drv.tim = String(S.drv.q).trim(); loadDrive(); } });
 
   // ---------- Hộp thư ----------
   function vThu() {
@@ -473,7 +474,8 @@
     var igBox = S.igLink ? '<section class="card igbox"><b>Nối Instagram trên điện thoại</b><p>Nếu bấm thẳng, máy sẽ mở app Instagram và báo "Trang cá nhân không tồn tại". Làm 3 bước:</p>' +
       '<ol><li>Bấm <b>Chép link</b> bên dưới.</li><li>Mở <b>tab mới</b> trên Safari/Chrome, <b>dán vào thanh địa chỉ</b> rồi bấm Đi.</li><li>Đăng nhập Instagram (tài khoản Business hoặc Creator), bấm Cho phép. Xong sẽ tự quay lại đây.</li></ol>' +
       '<div class="row-btns"><button type="button" class="btn primary" data-copy="' + esc(S.igLink) + '">' + ic('copy') + 'Chép link</button><a class="btn soft press" href="' + esc(S.igLink) + '" rel="noopener">Mở thử</a><button type="button" class="btn ghost" data-igclose>Đóng</button></div></section>' : '';
-    return bar('Kênh kết nối') + igBox + trialBanner() + sum + multiGuide() + '<h2 class="sect">Mạng xã hội</h2><div class="list">' + group('social') + '</div>' + tk + '<h2 class="sect">Email báo cáo<small>Gửi báo cáo hằng ngày cho bạn</small></h2><div class="list">' + group('email') + '</div><h2 class="sect">Nền tảng quảng cáo</h2><div class="list">' + group('ads') + '</div>' +
+    return bar('Kênh kết nối') + igBox + trialBanner() + sum + multiGuide() + '<h2 class="sect">Mạng xã hội</h2><div class="list">' + group('social') + '</div>' + tk + '<h2 class="sect">Lưu trữ<small>Lấy ảnh, video có sẵn trong Drive để đăng</small></h2><div class="list">' + group('storage') + '</div>' +
+      '<h2 class="sect">Email báo cáo<small>Gửi báo cáo hằng ngày cho bạn</small></h2><div class="list">' + group('email') + '</div><h2 class="sect">Nền tảng quảng cáo</h2><div class="list">' + group('ads') + '</div>' +
       (D.kenh && D.kenh.metaads ? '<a class="banner press" href="#quang-cao">' + fi('bars') + '<div><b>Báo cáo quảng cáo</b><small>Giữ mẫu nào, tắt mẫu nào, chiến lược tuần tới</small></div>' + ic('right') + '</a>' : '') +
       '<a class="banner press" href="#ai">' + fi('spark') + '<div><b>Kết nối AI của bạn (MCP)</b><small>Claude, ChatGPT làm nội dung theo thương hiệu và thư viện</small></div>' + ic('right') + '</a>';
   }
@@ -580,11 +582,84 @@
     var c = function (k) { return all ? all.filter(function (m) { return m.kind === k; }).length : null; };
     return bar('Thư viện nội dung', '<label class="iconbtn press tap" aria-label="Tải lên">' + ic('plus') + '<input type="file" accept="image/*,video/*" multiple data-libfile hidden></label>') +
       '<div class="banner">' + fi('gem') + '<div><b>Ảnh, video thật của thương hiệu</b><small>Chạm để đưa vào bài mới. AI của bạn cũng đọc được thư viện này.</small></div></div>' +
+      driveBlock() +
       seg('libf', [['all', 'Tất cả', all ? all.length : null], ['image', 'Ảnh', c('image')], ['video', 'Video', c('video')]]) +
       (items === null ? '<div class="empty"><span class="spin"></span></div>' : items.length ? '<div class="previews">' + items.map(function (m) {
         return '<figure><button type="button" class="use" data-use="' + esc(m.id) + '" aria-label="Dùng ' + esc(m.name || 'tệp') + '">' + (m.kind === 'video' ? '<video src="' + esc(safeUrl(m.url)) + '#t=0.5" muted playsinline preload="metadata"></video><span class="vtag">Video</span>' : '<img src="' + esc(safeUrl(m.url)) + '" alt="" loading="lazy">') + '</button>' +
           '<button type="button" class="rm" data-rmlib="' + esc(m.id) + '" aria-label="Xoá khỏi thư viện">' + ic('trash') + '</button></figure>';
       }).join('') + '</div>' : empty('image', all && all.length ? 'Không có tệp ở mục này' : 'Thư viện đang trống', 'Tải ảnh, video thật của thương hiệu lên để dùng lại nhiều lần.', '<label class="btn primary press tap">' + ic('plus') + 'Tải lên<input type="file" accept="image/*,video/*" multiple data-libfile hidden></label>'));
+  }
+  // ---------- Google Drive (30/11): xem ảnh/video trong Drive, chọn → lấy về Thư viện (R2) để đăng hoặc cho AI làm nội dung ----------
+  function driveOn() { return !!(D.kenh && D.kenh.googledrive); }
+  function driveBlock() {
+    if (/drive=1/.test(location.hash) && !(S.drv && S.drv.open) && driveOn()) { S.drv = { open: true, path: [], sel: {}, loai: 'all' }; history.replaceState(null, '', '#thu-vien'); loadDrive(); }
+    if (!driveOn()) return '<div class="card drv-cta">' + '<img class="drv-logo" src="https://logos.composio.dev/api/googledrive" alt="">' +
+      '<div><b>Lấy ảnh, video từ Google Drive</b><small>Quay, dựng xong bỏ vào Drive là đăng được. AI của bạn cũng lấy được tệp trong Drive.</small></div>' +
+      '<button type="button" class="btn soft fixw" data-connect="googledrive">Kết nối</button></div>';
+    var V = S.drv;
+    if (!V || !V.open) return '<button type="button" class="card drv-cta drv-open press" data-drvopen><img class="drv-logo" src="https://logos.composio.dev/api/googledrive" alt="">' +
+      '<div><b>Lấy từ Google Drive</b><small>Chọn ảnh, video trong Drive để đưa vào thư viện</small></div>' + ic('right') + '</button>';
+    var crumbs = [{ id: '', ten: 'Mới nhất' }].concat(V.path.length ? V.path : [{ id: 'root', ten: 'Drive của tôi' }]);
+    var n = Object.keys(V.sel).length;
+    var list = V.items === 'loading' ? '<div class="empty"><span class="spin dark"></span></div>'
+      : V.err ? '<p class="err">' + esc(V.err) + '</p>'
+      : !(V.items || []).length ? '<p class="hint">Không thấy ảnh, video nào' + (V.tim ? ' khớp "' + esc(V.tim) + '"' : ' ở đây') + '.</p>'
+      : '<div class="drv-grid">' + V.items.map(function (f) {
+        if (f.loai === 'folder') return '<button type="button" class="drv-item drv-dir press" data-drvdir="' + esc(f.id) + '" data-drvname="' + esc(f.ten) + '"><span class="drv-ico">📁</span><span class="drv-name">' + esc(f.ten) + '</span></button>';
+        var on = !!V.sel[f.id];
+        return '<button type="button" class="drv-item" data-drvsel="' + esc(f.id) + '" aria-pressed="' + on + '">' +
+          '<span class="drv-thumb">' + (f.anh_nho ? '<img src="' + esc(safeUrl(f.anh_nho)) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '<span class="drv-ico">' + (f.loai === 'video' ? '🎬' : '🖼️') + '</span>' + (f.loai === 'video' ? '<span class="vtag">Video</span>' : '') + '<span class="drv-check">' + (on ? '✓' : '') + '</span></span>' +
+          '<span class="drv-name">' + esc(f.ten) + '</span><small>' + (f.size ? (f.size / 1048576).toFixed(f.size > 10485760 ? 0 : 1) + ' MB' : '') + (f.size > 99614720 ? ' · quá 95MB' : '') + '</small></button>';
+      }).join('') + '</div>';
+    return '<section class="card drv">' +
+      '<div class="drv-head"><img class="drv-logo" src="https://logos.composio.dev/api/googledrive" alt=""><b>Google Drive</b><button type="button" class="iconbtn" data-drvclose aria-label="Đóng">✕</button></div>' +
+      '<div class="drv-search"><input type="search" data-drvq placeholder="Tìm theo tên tệp" value="' + esc(V.q || '') + '" enterkeyhint="search"><button type="button" class="btn soft" data-drvgo>Tìm</button></div>' +
+      '<div class="chips">' + crumbs.map(function (c, i) { var cur = !V.tim && (V.path.length ? i === V.path.length : i === 0); return '<button type="button" class="chip" data-drvcrumb="' + i + '" aria-pressed="' + cur + '">' + esc(c.ten) + '</button>'; }).join('<span class="drv-sep">›</span>') + '</div>' +
+      '<div class="chips">' + [['all', 'Ảnh + video'], ['image', 'Ảnh'], ['video', 'Video']].map(function (x) { return '<button type="button" class="chip" data-drvloai="' + x[0] + '" aria-pressed="' + (V.loai === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      list + (V.next && Array.isArray(V.items) ? '<button type="button" class="btn ghost" data-drvmore>Xem thêm</button>' : '') +
+      (n ? '<div class="drv-bar"><span style="white-space:nowrap">' + n + '/10 tệp</span><button type="button" class="btn primary" data-drvget' + (V.busy ? ' disabled' : '') + '>' + (V.busy ? '<span class="spin"></span>Đang lấy…' : 'Lấy về Thư viện') + '</button></div>' : '<p class="hint">Chạm ảnh, video để chọn (tối đa 10, mỗi tệp ≤95MB). Thư mục: chạm để mở.</p>') +
+      '</section>';
+  }
+  function loadDrive(more) {
+    var V = S.drv; if (!V) return;
+    var here = V.path.length ? V.path[V.path.length - 1].id : '';
+    var qs = '/api/social/drive?uid=' + encodeURIComponent(uid) + '&loai=' + encodeURIComponent(V.loai || 'all') + (V.tim ? '&tim=' + encodeURIComponent(V.tim) : '') + (here && !V.tim ? '&thu_muc=' + encodeURIComponent(here) : '') + (more && V.next ? '&trang=' + encodeURIComponent(V.next) : '');
+    if (!more) V.items = 'loading';
+    V.err = ''; render();
+    req(qs).then(function (j) { V.items = (more && Array.isArray(V.items) ? V.items : []).concat(j.files || []); V.next = j.trang_sau || null; })
+      .catch(function (e) { V.items = []; V.err = e.message; }).then(function () { if (route() === 'thu-vien') render(); });
+  }
+  function driveClick(el, h, a) {
+    var V = S.drv;
+    if (h('data-drvopen')) { S.drv = { open: true, path: [], sel: {}, loai: 'all' }; loadDrive(); return true; }
+    if (!V) return false;
+    if (h('data-drvclose')) { S.drv = null; render(); return true; }
+    if (h('data-drvdir')) { if (!V.path.length) V.path.push({ id: 'root', ten: 'Drive của tôi' }); V.path.push({ id: a('data-drvdir'), ten: a('data-drvname') }); V.tim = ''; V.q = ''; loadDrive(); return true; }
+    if (h('data-drvcrumb')) { var i = Number(a('data-drvcrumb')); V.path = i === 0 ? [] : !V.path.length ? [{ id: 'root', ten: 'Drive của tôi' }] : V.path.slice(0, i); V.tim = ''; V.q = ''; loadDrive(); return true; }
+    if (h('data-drvloai')) { V.loai = a('data-drvloai'); loadDrive(); return true; }
+    if (h('data-drvgo')) { V.tim = String(V.q || '').trim(); loadDrive(); return true; }
+    if (h('data-drvmore')) { loadDrive(true); return true; }
+    if (h('data-drvsel')) {
+      var id = a('data-drvsel'), f = (V.items || []).filter(function (x) { return x.id === id; })[0];
+      if (V.sel[id]) delete V.sel[id];
+      else if (f && f.size > 99614720) { toast('Tệp lớn hơn 95MB, xuất bản nhẹ hơn rồi bỏ vào Drive.'); return true; }
+      else if (Object.keys(V.sel).length >= 10) { toast('Tối đa 10 tệp mỗi lần.'); return true; }
+      else V.sel[id] = f || { id: id };
+      render(); return true;
+    }
+    if (h('data-drvget')) {
+      var files = Object.keys(V.sel).map(function (k) { var f = V.sel[k]; return { id: f.id, ten: f.ten, mime: f.mime, size: f.size }; });
+      V.busy = true; render();
+      toast('Đang lấy ' + files.length + ' tệp từ Drive…');
+      post('/api/social/drive', { files: files }).then(function (j) {
+        V.sel = {};
+        var ok = (j.da_lay || []).length, bad = (j.loi || []);
+        toast(ok ? 'Đã lấy ' + ok + ' tệp về Thư viện' + (bad.length ? ', ' + bad.length + ' tệp lỗi: ' + bad[0].ly_do : '.') : (bad[0] ? bad[0].ly_do : 'Không lấy được tệp nào.'));
+        if (ok) loadLib();
+      }).catch(function (x) { toast(x.message); }).then(function () { V.busy = false; render(); });
+      return true;
+    }
+    return false;
   }
   function uploadLib(files) {
     var list = Array.prototype.slice.call(files || [], 0, 20), left = list.length;
@@ -962,7 +1037,7 @@
   var SKELETON = '<div class="skel" style="height:52px;border-radius:16px"></div><div class="skel" style="height:220px"></div><div class="skel" style="height:190px"></div><div class="grid2"><div class="skel" style="height:104px"></div><div class="skel" style="height:104px"></div></div>';
   var VIEWS = { '': vHome, lich: vLich, tao: vTao, 'hop-thu': vThu, kenh: vKenh, 'bao-cao': vBaoCao, 'thu-vien': vThuVien, 'tai-khoan': vTaiKhoan, 'thanh-toan': vPay, ai: vAI, 'thuong-hieu': vBrand, 'bat-dau': vStart, 'quang-cao': vAds };
   // Giữ ô đang gõ khi trang vẽ lại (tải xong danh sách, dữ liệu nền…): nhớ ô, vị trí con trỏ, rồi trả lại.
-  var FIELD_ATTRS = ['data-bf', 'data-sf', 'data-rf', 'data-tr', 'data-biznewname', 'data-vbf', 'data-text', 'data-topic', 'data-gio'];
+  var FIELD_ATTRS = ['data-drvq', 'data-bf', 'data-sf', 'data-rf', 'data-tr', 'data-biznewname', 'data-vbf', 'data-text', 'data-topic', 'data-gio'];
   // Hết văng chữ (29/11 tối): bàn phím tiếng Việt trên điện thoại đang ghép chữ (Telex/VNI) thì mọi lần thay innerHTML đều làm mất chữ,
   // kể cả khi trả lại focus. Nên vẽ lại do dữ liệu nền (tải xong danh sách, Vbee, bộ nhớ…) HOÃN tới khi khách rời ô; chỉ vẽ ngay khi khách bấm/đổi tab.
   var userAct = false, pendingDraw = false;
@@ -1014,7 +1089,7 @@
   app.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('guide')) S.guideOpen = e.target.open; }, true);
   app.addEventListener('click', function (e) {
     var el = e.target.closest('[data-seg],[data-go-lich],[data-go-thu],[data-kenh],[data-cach],[data-page],[data-rm],[data-send],[data-approve],[data-called],[data-connect],[data-use],[data-cycle],[data-plan],[data-card],[data-method],[data-pay],[data-copy],[data-retry],[data-logout],' +
-      '[data-vbsave],[data-vbcut],[data-vbvoices],[data-skippay],[data-start1],[data-recheck],[data-addon],[data-biznew],[data-bizsave],[data-biz],[data-bot],[data-trtype],[data-trsave],[data-trrm],[data-cam],[data-aiwrite],[data-fix],[data-autocolor],[data-expand],[data-rmlib],[data-install-claude],[data-copylink],[data-rftype],[data-addref],[data-rmref],[data-skillopen],[data-skillclose],[data-pick],[data-pickitem],[data-sfrm],[data-saveskill],[data-rmskill],[data-learn],[data-savebrand],[data-adsre],[data-adoff],[data-acc],[data-accrm],[data-fp],[data-postnow],[data-igclose]');
+      '[data-vbsave],[data-vbcut],[data-vbvoices],[data-skippay],[data-start1],[data-recheck],[data-addon],[data-biznew],[data-bizsave],[data-biz],[data-bot],[data-trtype],[data-trsave],[data-trrm],[data-cam],[data-aiwrite],[data-fix],[data-autocolor],[data-expand],[data-rmlib],[data-install-claude],[data-copylink],[data-rftype],[data-addref],[data-rmref],[data-skillopen],[data-skillclose],[data-pick],[data-pickitem],[data-sfrm],[data-saveskill],[data-rmskill],[data-learn],[data-savebrand],[data-adsre],[data-adoff],[data-acc],[data-accrm],[data-fp],[data-postnow],[data-igclose],[data-drvopen],[data-drvclose],[data-drvdir],[data-drvcrumb],[data-drvloai],[data-drvgo],[data-drvmore],[data-drvsel],[data-drvget]');
     if (!el) return;
     var a = function (n) { return el.getAttribute(n); };
     if (extraClick(el, a)) return;
@@ -1068,6 +1143,7 @@
   });
   app.addEventListener('input', function (e) {
     var t = e.target;
+    if (t.matches('[data-drvq]')) { if (S.drv) S.drv.q = t.value; return; }
     if (t.matches('[data-text]')) { S.draft.text = t.value; var c = app.querySelector('[data-count]'); if (c) c.textContent = t.value.length + '/5000'; }
     else if (t.matches('[data-gio]')) S.draft.gio = t.value;
     else if (t.matches('[data-topic]')) S.draft.topic = t.value;
@@ -1110,6 +1186,7 @@
   function extraClick(el, a) {
     var h = function (n) { return el.hasAttribute(n); };
     if (h('data-cam')) { openSheet(); return true; }
+    if (driveClick(el, h, a)) return true;
     if (h('data-vbsave')) {
       var vf = S.vbf || {};
       if (!vf.app_id || !vf.token) { S.vbErr = 'Dán cả App ID và Token.'; render(); return true; }

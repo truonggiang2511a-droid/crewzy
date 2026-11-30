@@ -45,7 +45,7 @@ const ROUTES = {
   '/api/auth/me': auth, '/api/auth/google': auth, '/api/auth/logout': auth,
   '/api/brand': brand, '/api/catalog': catalog, '/api/chat': chat, '/api/connect': connect,
   '/api/mcp-link': mcpLink, '/api/mcp-links': mcpLinks, '/api/jobs': jobs, '/api/workflows': workflows, '/api/workflows/status': workflows, '/api/schedules': workflows, '/api/skill.md': jobs, '/api/mcp-servers': mcpServers, '/api/mcp-callback': mcpServers, '/api/oauth-client.json': mcpServers, '/api/openrouter-key': openrouterKey, '/api/status': status, '/api/office': office, '/api/autopilot': autopilot, '/api/leads': leads, '/api/results': results, '/api/kho': kho, '/api/giong-noi': voice, '/api/doanh-nghiep': business, '/api/run': run, '/api/bo-nho': memoryRoute, '/api/phan-tich-mau': refAnalyze,
-  '/api/social': social, '/api/social/post': social, '/api/social/approve': social, '/api/social/skills': social, '/api/social/write': social, '/api/social/learn': social, '/api/social/bot': social, '/api/social/vbee': social, '/api/social/help': social, '/api/social/ads': social, '/api/social/accounts': social,
+  '/api/social': social, '/api/social/post': social, '/api/social/approve': social, '/api/social/skills': social, '/api/social/write': social, '/api/social/learn': social, '/api/social/bot': social, '/api/social/vbee': social, '/api/social/help': social, '/api/social/ads': social, '/api/social/accounts': social, '/api/social/drive': social,
   '/api/billing': billing, '/api/billing/order': billing, '/api/billing/admin': billing, '/api/sepay/webhook': billing, '/api/onboarding': billing, '/api/onboarding/brand-from-web': billing,
 };
 

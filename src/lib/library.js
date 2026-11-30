@@ -7,7 +7,7 @@ const MEDIA_ID = /\/api\/media\/([a-f0-9]{24})\.[a-z0-9]{2,4}$/;
 const newId = () => 'k' + Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => x.toString(16).padStart(2, '0')).join('');
 const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
 export const KINDS = { image: 'Ảnh', video: 'Video', audio: 'Âm thanh', doc: 'Tài liệu', link: 'Link' };
-export const SOURCES = { tai_len: 'Bạn tải lên', ai_tao: 'AI tạo', web: 'Lấy từ website', fanpage: 'Lấy từ fanpage', ket_qua: 'Từ kết quả', link: 'Link bạn dán' };
+export const SOURCES = { tai_len: 'Bạn tải lên', ai_tao: 'AI tạo', web: 'Lấy từ website', fanpage: 'Lấy từ fanpage', ket_qua: 'Từ kết quả', link: 'Link bạn dán', drive: 'Từ Google Drive' };
 
 export function guessKind(url) {
   const u = String(url || '').toLowerCase().split('?')[0];

@@ -12,6 +12,7 @@ import { listJobs } from './jobs.js';
 import { mcpById } from './mcpDirectory.js';
 import { listServers } from './mcpServers.js';
 import { LIBRARY_TOOL_DEFS, libraryTool, addItem, listItems } from './library.js';
+import { DRIVE_TOOL_DEFS, driveTool } from './drive.js';
 import { LEAD_TOOL_DEFS, leadTool, careLead, ceoChannels } from './leads.js';
 import { PROMPT_TOOL_DEFS, promptPro } from './promptPro.js';
 import { MEM_TOOL_DEFS, memTool, listMem, memText } from './memory.js';
@@ -190,7 +191,7 @@ export async function createVideo(env, uid, origin, args) {
   };
 }
 
-CREWZY_TOOL_DEFS.push(...LIBRARY_TOOL_DEFS, ...LEAD_TOOL_DEFS, ...PROMPT_TOOL_DEFS, ...MEM_TOOL_DEFS, ...PUBLISH_TOOL_DEFS, ...RENDER_TOOL_DEFS, ...SKILL_TOOL_DEFS);
+CREWZY_TOOL_DEFS.push(...LIBRARY_TOOL_DEFS, ...DRIVE_TOOL_DEFS, ...LEAD_TOOL_DEFS, ...PROMPT_TOOL_DEFS, ...MEM_TOOL_DEFS, ...PUBLISH_TOOL_DEFS, ...RENDER_TOOL_DEFS, ...SKILL_TOOL_DEFS);
 
 // Link tải file lên cho AI chạy trên máy khách (Claude Code, Codex): video/ảnh vừa dựng bằng Remotion, HyperFrames, ffmpeg…
 CREWZY_TOOL_DEFS.push({
@@ -447,6 +448,7 @@ export async function runCrewzyTool(env, { uid, origin, name, args, connectedNam
     if (name === 'CREWZY_CHAM_SOC_LEAD') return await careLead(env, uid, args || {});
     if (name === 'CREWZY_BAO_LEAD') return await leadTool(env, uid, args, connected || [], agent);
     if (name === 'CREWZY_KHO' || name === 'CREWZY_LUU_KHO') return await libraryTool(env, uid, origin, name, args || {});
+    if (name === 'CREWZY_DRIVE') return await driveTool(env, uid, origin, args, { connected });
     if (name === 'CREWZY_TAI_LEN') return await createPutLink(env, origin, uid, args && args.loai_file);
     if (name === 'CREWZY_CHO') {
       const s = Math.min(30, Math.max(5, Number((args && args.giay) || 15)));

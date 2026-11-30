@@ -29,6 +29,7 @@ import { listOf, refreshPagesIfChanged } from '../lib/inbox.js';
 import { getBot, setBot } from '../lib/socialBot.js';
 import { vbeeStatus, vbeeConnect, vbeeDisconnect, vbeeList, vbeePick } from '../lib/vbee.js';
 import { askHelp, helpAllowed } from '../lib/socialHelp.js';
+import { listDrive, importDrive } from '../lib/drive.js';
 
 const noStore = { 'cache-control': 'no-store' };
 const vnTime = (iso) => { const d = new Date(Date.parse(iso) + 7 * 3600e3); const p = (n) => String(n).padStart(2, '0'); return `${p(d.getUTCHours())}:${p(d.getUTCMinutes())} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`; };
@@ -254,6 +255,23 @@ export default async (req, env, ctx) => {
     } catch (e) {
       console.error('social accounts failed', e && e.message);
       return Response.json({ error: 'Chưa đọc được tài khoản, thử lại sau ít giây.' }, { status: 502 });
+    }
+  }
+
+  // Google Drive (30/11): GET ?tim=&thu_muc=&loai=&trang= → {files, trang_sau} · POST {files:[{id, ten, mime, size}]} → lấy về Thư viện.
+  if (url.pathname === '/api/social/drive') {
+    const apps = await connectedApps(env, uid).catch(() => null);
+    if (apps && !apps.googledrive) return Response.json({ error: 'Chưa nối Google Drive. Vào Kênh → Google Drive → Kết nối.', can_noi: true }, { status: 400, headers: noStore });
+    try {
+      if (req.method === 'POST') {
+        const r = await importDrive(env, uid, env.PUBLIC_ORIGIN || url.origin, body.files || body.ids, { note: clip(body.ghi_chu, 200) });
+        return Response.json(r, { status: r.da_lay.length || !r.loi.length ? 200 : 400, headers: noStore });
+      }
+      const p = url.searchParams;
+      return Response.json(await listDrive(env, uid, { tim: clip(p.get('tim'), 80), thu_muc: clip(p.get('thu_muc'), 100), loai: p.get('loai') || '', trang: clip(p.get('trang'), 300) }), { headers: noStore });
+    } catch (e) {
+      console.error('social drive failed', e && e.message);
+      return Response.json({ error: 'Chưa đọc được Google Drive, thử lại sau ít giây. Nếu vừa đổi mật khẩu Google, gỡ rồi nối lại Drive ở Kênh.' }, { status: 502, headers: noStore });
     }
   }
 
