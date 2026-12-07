@@ -10,6 +10,6 @@ Trang: $ARGUMENTS
    - Đọc lỗi console và request lỗi (4xx/5xx).
    - Bấm thử các nút chính trên trang (dùng `button:visible:has-text("…")`).
 3. Tự nhìn ảnh, chấm theo: chữ tràn/đè, nút bị che trên điện thoại, chữ tiếng Việt lỗi dấu, khoảng trắng lệch, lỗi console.
-   Có ảnh mẫu thì so từng vùng với ảnh mẫu.
+   Có bản vẽ thiet-ke/ban-ve/ hoặc ảnh mẫu trong thiet-ke/ (+ ghi-chu.md) thì so từng vùng theo mức giống Y/G/C.
 4. Có lỗi → sửa → chụp lại. Tối đa 3 vòng. Không đạt sau 3 vòng thì dừng, báo Giang chỗ còn vướng.
 5. Báo Giang: 2 ảnh cuối (390 + 1440) + 1–3 dòng đã sửa gì. Không khen chung chung.

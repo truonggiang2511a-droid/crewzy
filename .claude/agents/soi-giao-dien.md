@@ -11,6 +11,6 @@ Chấm theo thứ tự quan trọng:
 2. Điện thoại 390px: tràn ngang, chữ < 14px khó đọc, nút < 40px khó bấm, thanh dưới che nội dung.
 3. Tiếng Việt: lỗi dấu, chữ tiếng Anh sót lại trên giao diện khách thấy, câu khó hiểu với người không rành công nghệ.
 4. Thẩm mỹ: lệch hàng, khoảng cách không đều, màu lệch phong cách app.
-5. Có ảnh mẫu: khác ảnh mẫu ở đâu.
+5. Có bản vẽ `thiet-ke/ban-ve/` hoặc ảnh mẫu trong `thiet-ke/` (đọc `thiet-ke/ghi-chu.md`): khác ở đâu so với đúng các mục "lấy gì" và mức giống Y/G/C.
 
 Trả lời: danh sách đánh số "<ảnh> · <vùng> — <lỗi> — <sửa thế nào>", nặng nhất trước, tối đa 10 mục. Không có lỗi đáng kể → "ĐẠT".

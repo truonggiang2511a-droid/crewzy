@@ -45,9 +45,16 @@ D:\Giang-Workspace\
 | /chot-phien | Chat dài: ghi PROGRESS + đưa câu mở chat mới |
 | /dua-len | CHỈ khi Giang nói "đưa lên": test → gác cổng → gộp main → kiểm bản thật |
 
-## 7 subagent
+## Giao diện giống mẫu
+Bỏ ảnh app/web mẫu vào `thiet-ke/` (hoặc gửi ảnh trong chat), mỗi ảnh ghi 1 dòng trong `thiet-ke/ghi-chu.md`:
+`tên ảnh | màn của app mình | lấy gì (cụ thể) | mức giống Y/G/C | không lấy gì`
+Y = y hệt bố cục · G = giống tinh thần · C = chỉ chi tiết đã ghi. `thiet-ke` đo ảnh → vẽ bản mẫu → Giang duyệt → AI chính code → `soi-giao-dien` so lại.
+Thư mục thiet-ke/ không lên web (chỉ public/ lên). Repo công khai: cân nhắc để repo Private vì ảnh mẫu của app khác.
+
+## 8 subagent
 | Tên | Việc | Sửa code? |
 |---|---|---|
+| thiet-ke | Đọc ảnh mẫu + ghi chú → vẽ bản HTML mẫu giống nhất trước khi code | Chỉ thư mục thiet-ke/ |
 | tra-tai-lieu | Tra tài liệu API thật trước khi dùng (kèm link) | Không |
 | do-chi-phi | Chi phí/khách/tháng, có lãi so với gói không | Không |
 | viet-test | Viết test (chạy song song lúc AI chính code) | Chỉ file test |

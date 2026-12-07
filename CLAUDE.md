@@ -422,7 +422,7 @@ Ghi vào **docs/nhat-ky.md** (cuối file). Mỗi lần sửa: 1–3 dòng (yêu
 ## 7. Bộ công cụ Claude Code (07/12/2026, chi tiết: docs/meo-lam-viec.md)
 
 - Lệnh: `/giao-viec` (AI chính làm trưởng nhóm: chia việc cho subagent song song → gom → kiểm → báo cáo) · `/ke-hoach` · `/kiem-giao-dien` · `/sua-loi` · `/bat-dan` · `/song-song` · `/chot-phien` · `/dua-len` (CHỈ khi Giang nói "đưa lên").
-- Subagent (7): `tho-code` (viết code đúng file được giao, cho /giao-viec) · `gac-cong` (quảng cáo/chuyển đổi/thanh toán/dữ liệu, bắt buộc trước khi gộp main) · `soi-giao-dien` (chấm ảnh 390/1440) · `tra-tai-lieu` (tài liệu API thật TRƯỚC khi gọi API mới)
+- Subagent (8): `thiet-ke` (đọc ảnh mẫu trong thiet-ke/ + thiet-ke/ghi-chu.md → vẽ bản mẫu trước khi code; thư mục thiet-ke/ không lên web) · `tho-code` (viết code đúng file được giao, cho /giao-viec) · `gac-cong` (quảng cáo/chuyển đổi/thanh toán/dữ liệu, bắt buộc trước khi gộp main) · `soi-giao-dien` (chấm ảnh 390/1440) · `tra-tai-lieu` (tài liệu API thật TRƯỚC khi gọi API mới)
   · `soat-code` (soát diff: phiên, credit, KV, cron trùng, lỗi im lặng) · `viet-test` (chỉ sửa scripts/*test.mjs) · `do-chi-phi` (chi phí/khách/tháng so với gói).
 - Hook (.claude/settings.json): chặn push main/deploy tay/xoá dữ liệu thật; chặn sửa src/public/migrations khi PLAN.md có mà chưa ĐÃ CHỐT (Crewzy chưa có PLAN.md → không chặn); kiểm cú pháp mỗi lần sửa; `npm test` trước khi dừng. Hook chặn thì đọc lý do, đừng lách.
 - Bộ chung cho mọi dự án: claude-kit cài cả máy (~/.claude, lệnh /du-an-moi tạo CLAUDE.md + PLAN.md + PROGRESS.md). Hướng dẫn: docs/meo-lam-viec.md.
