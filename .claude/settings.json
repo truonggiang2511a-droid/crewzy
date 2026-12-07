@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "deny": ["Read(./.dev.vars)", "Read(./.dev.vars.*)"]
+  },
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "Bash", "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/chan-nguy-hiem.mjs\"", "timeout": 10 }] }
+    ],
+    "PostToolUse": [
+      { "matcher": "Edit|Write|MultiEdit", "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/kiem-file.mjs\"", "timeout": 30 }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/test-cuoi.mjs\"", "timeout": 300 }] }
+    ]
+  }
+}

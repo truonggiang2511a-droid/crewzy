@@ -418,3 +418,11 @@ Ghi vào **docs/nhat-ky.md** (cuối file). Mỗi lần sửa: 1–3 dòng (yêu
 - Tạo auth config riêng trên Composio cho TikTok (app TikTok developer), Threads, Google Business; nối riêng Zalo OA, Shopee.
 - Canvas Design chưa cập nhật theo giao diện mới (Văn phòng, Chờ duyệt đã dùng dữ liệu thật).
 - Kiểm chứng nhu cầu theo quy trình saas-startup-foundry trước khi làm backend.
+
+## 7. Bộ công cụ Claude Code (07/12/2026, chi tiết: docs/meo-lam-viec.md)
+
+- Lệnh: `/ke-hoach` · `/kiem-giao-dien` · `/sua-loi` · `/bat-dan` · `/song-song` · `/chot-phien` · `/dua-len` (CHỈ khi Giang nói "đưa lên").
+- Subagent: `gac-cong` (quảng cáo/chuyển đổi/thanh toán/dữ liệu, bắt buộc trước khi gộp main) · `soi-giao-dien` (chấm ảnh 390/1440).
+- Hook (.claude/settings.json): chặn push main/deploy tay/xoá dữ liệu thật; kiểm cú pháp mỗi lần sửa; `npm test` trước khi dừng. Hook chặn thì đọc lý do, đừng lách.
+- Tính năng mới đụng khách đang dùng/trang quảng cáo → bọc `flagOn(env, 'ten', {uid, email})` (src/lib/flags.js, biến FLAGS_JSON), code cũ giữ nguyên khi cờ tắt.
+- Test có ngày giờ: cố định `Date.now = () => <mốc>` (2 test từng hỏng vì ghi cứng ngày 23/11).

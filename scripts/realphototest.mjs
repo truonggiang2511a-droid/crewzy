@@ -37,6 +37,7 @@ const mem = new Map();
 const KV = { get: async (k, o) => { const v = mem.get(k); return v == null ? null : (o && o.type === 'json' ? JSON.parse(v) : v); }, put: async (k, v) => { mem.set(k, v); } };
 const env2 = { KV };
 const base = Date.parse('2026-11-23T08:00:00Z'); // 15:00 giờ VN
+Date.now = () => base; // đồng hồ cố định, test không hỏng khi ngày thật trôi qua
 assert.equal(parseGioDang('19:00', base), '2026-11-23T12:00:00.000Z', '19:00 hôm nay giờ VN');
 assert.equal(parseGioDang('07:00', base), '2026-11-24T00:00:00.000Z', 'đã qua → ngày mai');
 assert.equal(parseGioDang('2026-11-24T19:00:00+07:00', base), '2026-11-24T12:00:00.000Z');

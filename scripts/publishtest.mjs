@@ -9,6 +9,7 @@ const KV = { get: async (k, o) => { const v = mem.get(k); return v == null ? nul
 const env = { KV };
 const O = 'https://crewzy.test';
 const now = Date.parse('2026-11-23T05:00:00Z'); // 12:00 giờ VN
+Date.now = () => now; // giữ đồng hồ cố định: giờ hẹn quá 7 ngày so với ngày thật sẽ bị bỏ (parseGioDang) làm test hỏng theo lịch
 const g = goldenTimes(4, now);
 assert.deepEqual(g.map((x) => new Date(Date.parse(x) + 7 * 3600e3).toISOString().slice(11, 16)), ['13:00', '15:00', '17:00', '19:00'], 'giờ vàng còn lại trong ngày');
 assert.equal(goldenTimes(12, now).length, 12, 'hết khung hôm nay thì sang ngày mai');
