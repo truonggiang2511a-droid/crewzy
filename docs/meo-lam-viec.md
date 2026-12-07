@@ -15,6 +15,18 @@ Cài một lần, dùng cho mọi phiên. Gõ `/` trong Claude Code để thấy
 | 9 | Sửa lỗi bằng test tái hiện | `/sua-loi <mô tả/log>` → test đỏ → sửa → xanh | commands/sua-loi.md · scripts/_mau-test-loi.mjs |
 | 10 | Gửi ảnh thay vì tả | Kéo thả ảnh chụp / dán log thẳng vào Claude (Windows: `Win+Shift+S` rồi `Ctrl+V` trong terminal) | thói quen |
 
+## 6 subagent (AI chính tự gọi theo mô tả, hoặc gọi đích danh: "nhờ <tên> …")
+| Tên | Việc | Sửa code? | Model |
+|---|---|---|---|
+| gac-cong | Trước khi gộp main: quảng cáo, Pixel/chuyển đổi, thanh toán, dữ liệu khách | Không | Sonnet |
+| soi-giao-dien | Chấm ảnh chụp 390px + 1440px như khách khó tính | Không | Sonnet |
+| tra-tai-lieu | Tra tài liệu thật trước khi dùng API mới (Composio, Cloudflare, Meta, SePay…) | Không | Haiku |
+| soat-code | Soát diff: thiếu kiểm phiên/credit, ghi KV quá nhiều, cron đăng trùng, lỗi im lặng | Không | Sonnet |
+| viet-test | Viết test tính năng mới / test tái hiện lỗi | Chỉ file test | Sonnet |
+| do-chi-phi | Tính năng tốn bao nhiêu/khách/tháng, có lãi so với gói không | Không | Haiku |
+Có sẵn trong Claude Code, không cần tạo: Explore (tìm code), Plan (lập kế hoạch).
+Quy trình gợi ý một tính năng: tra-tai-lieu → (AI chính code ‖ viet-test viết test song song) → soat-code → /kiem-giao-dien → /dua-len (gac-cong).
+
 ## Lưới an toàn tự động (hook, không cần nhớ)
 - **Chặn** push thẳng `main`, `wrangler deploy`, force push, xoá dữ liệu D1/KV/R2 thật, `rm -rf` thư mục gốc, `git reset --hard`.
   Chỉ `/dua-len` mới push được main (thêm `DUA_LEN=1`).
