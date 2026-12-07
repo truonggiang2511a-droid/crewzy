@@ -15,9 +15,16 @@ Cài một lần, dùng cho mọi phiên. Gõ `/` trong Claude Code để thấy
 | 9 | Sửa lỗi bằng test tái hiện | `/sua-loi <mô tả/log>` → test đỏ → sửa → xanh | commands/sua-loi.md · scripts/_mau-test-loi.mjs |
 | 10 | Gửi ảnh thay vì tả | Kéo thả ảnh chụp / dán log thẳng vào Claude (Windows: `Win+Shift+S` rồi `Ctrl+V` trong terminal) | thói quen |
 
-## 6 subagent (AI chính tự gọi theo mô tả, hoặc gọi đích danh: "nhờ <tên> …")
+## /giao-viec — AI chính làm trưởng nhóm (dùng nhiều nhất)
+Gõ: `/giao-viec <mục tiêu>` (vd `/giao-viec thêm nút xuất báo cáo PDF ở trang Kết quả`).
+AI chính: lập bảng phân công → giao các subagent chạy song song (tra tài liệu → thợ code + viết test → soát code + chấm giao diện)
+→ gom, chạy test, giao sửa lại nếu lỗi → commit lên nhánh → BÁO CÁO: ai làm gì, kết quả, đã kiểm chứng gì, Giang cần làm gì.
+Việc nhỏ (≤2 file) AI tự làm luôn, không chia nhóm cho tốn token.
+
+## 7 subagent (AI chính tự gọi theo mô tả, hoặc gọi đích danh: "nhờ <tên> …")
 | Tên | Việc | Sửa code? | Model |
 |---|---|---|---|
+| tho-code | Viết code đúng các file được trưởng nhóm giao (nhiều thợ song song không đè nhau) | Có, chỉ file được giao | Sonnet |
 | gac-cong | Trước khi gộp main: quảng cáo, Pixel/chuyển đổi, thanh toán, dữ liệu khách | Không | Sonnet |
 | soi-giao-dien | Chấm ảnh chụp 390px + 1440px như khách khó tính | Không | Sonnet |
 | tra-tai-lieu | Tra tài liệu thật trước khi dùng API mới (Composio, Cloudflare, Meta, SePay…) | Không | Haiku |

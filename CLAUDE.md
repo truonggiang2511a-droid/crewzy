@@ -421,8 +421,8 @@ Ghi vào **docs/nhat-ky.md** (cuối file). Mỗi lần sửa: 1–3 dòng (yêu
 
 ## 7. Bộ công cụ Claude Code (07/12/2026, chi tiết: docs/meo-lam-viec.md)
 
-- Lệnh: `/ke-hoach` · `/kiem-giao-dien` · `/sua-loi` · `/bat-dan` · `/song-song` · `/chot-phien` · `/dua-len` (CHỈ khi Giang nói "đưa lên").
-- Subagent (6): `gac-cong` (quảng cáo/chuyển đổi/thanh toán/dữ liệu, bắt buộc trước khi gộp main) · `soi-giao-dien` (chấm ảnh 390/1440) · `tra-tai-lieu` (tài liệu API thật TRƯỚC khi gọi API mới)
+- Lệnh: `/giao-viec` (AI chính làm trưởng nhóm: chia việc cho subagent song song → gom → kiểm → báo cáo) · `/ke-hoach` · `/kiem-giao-dien` · `/sua-loi` · `/bat-dan` · `/song-song` · `/chot-phien` · `/dua-len` (CHỈ khi Giang nói "đưa lên").
+- Subagent (7): `tho-code` (viết code đúng file được giao, cho /giao-viec) · `gac-cong` (quảng cáo/chuyển đổi/thanh toán/dữ liệu, bắt buộc trước khi gộp main) · `soi-giao-dien` (chấm ảnh 390/1440) · `tra-tai-lieu` (tài liệu API thật TRƯỚC khi gọi API mới)
   · `soat-code` (soát diff: phiên, credit, KV, cron trùng, lỗi im lặng) · `viet-test` (chỉ sửa scripts/*test.mjs) · `do-chi-phi` (chi phí/khách/tháng so với gói).
 - Hook (.claude/settings.json): chặn push main/deploy tay/xoá dữ liệu thật; kiểm cú pháp mỗi lần sửa; `npm test` trước khi dừng. Hook chặn thì đọc lý do, đừng lách.
 - Tính năng mới đụng khách đang dùng/trang quảng cáo → bọc `flagOn(env, 'ten', {uid, email})` (src/lib/flags.js, biến FLAGS_JSON), code cũ giữ nguyên khi cờ tắt.
