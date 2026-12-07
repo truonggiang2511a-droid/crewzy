@@ -39,11 +39,17 @@ for (const { s, f, old } of files) {
   if (/^src\/routes\//.test(f) && /^D/.test(s)) add('TRANG QUẢNG CÁO', f, 'XOÁ route API — trang/app đang gọi sẽ lỗi');
   if (f === 'public/_headers' || f === 'public/_redirects') add('CẤU HÌNH', f, 'đổi header/chuyển hướng toàn site');
 }
-// 3) Khoá KV đổi tên: chuỗi 'xxx:' bị bỏ mà không thêm lại
-const kvRe = /['"`]([a-z_]{2,20}):\$?\{?/g;
-const removed = new Set([...diff.matchAll(/^-.*$/gm)].flatMap((m) => [...m[0].matchAll(kvRe)].map((x) => x[1])));
-const added = new Set([...diff.matchAll(/^\+.*$/gm)].flatMap((m) => [...m[0].matchAll(kvRe)].map((x) => x[1])));
-for (const k of removed) if (!added.has(k)) add('DỮ LIỆU', 'khoá KV', `tiền tố "${k}:" bị bỏ khỏi code — dữ liệu khách cũ dưới khoá này còn được đọc không?`);
+// 3) Khoá KV đổi tên: chuỗi tiền tố 'xxx:' trong src/ bị bỏ và không còn ở đâu trong code
+const kvRe = /['"`]([a-z][a-z0-9_]{1,20}):(?:['"`]|\$\{)/g; // 'jobs:' + uid · `mem:${uid}`
+const removed = new Set(), added = new Set();
+file = '';
+for (const line of diff.split('\n')) {
+  if (line.startsWith('+++ b/')) { file = line.slice(6); continue; }
+  if (!/^src\/.*\.js$/.test(file) || !/^[+-][^+-]/.test(line)) continue;
+  for (const m of line.matchAll(kvRe)) (line[0] === '-' ? removed : added).add(m[1]);
+}
+const stillUsed = (k) => spawnSync('git', ['grep', '-qE', `['"\`]${k}:(['"\`]|\\$\\{)`, 'HEAD', '--', 'src']).status === 0; // chỉ tính chuỗi trong code
+for (const k of removed) if (!added.has(k) && !stillUsed(k)) add('DỮ LIỆU', 'khoá KV', `tiền tố "${k}:" không còn trong code — dữ liệu khách cũ dưới khoá này còn được đọc không?`);
 
 console.log(`So với ${base}: ${files.length} file đổi.`);
 if (!hits.length) { console.log('Không thấy thay đổi chạm quảng cáo, chuyển đổi, thanh toán, xác thực, dữ liệu, cấu hình.'); process.exit(0); }
