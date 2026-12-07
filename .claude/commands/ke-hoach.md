@@ -6,7 +6,8 @@ Việc: $ARGUMENTS
 
 CHỈ lập kế hoạch, KHÔNG sửa, tạo hay xoá file nào trong lượt này (giống Plan mode, Shift+Tab 2 lần).
 
-1. Đọc CLAUDE.md (chỉ mục liên quan) và đúng những file trong code sẽ đụng tới. Không đọc lan man.
+1. Đọc CLAUDE.md (chỉ mục liên quan), PLAN.md + PROGRESS.md nếu có, và đúng những file code sẽ đụng tới. Không đọc lan man.
+   Repo có PLAN.md: việc nằm ngoài "Làm ngay" → đề xuất ghi vào PLAN ("Làm ngay" hay "Để sau") cho Giang chốt.
 2. Nói 1 câu về mục tiêu thật của việc này.
 3. Kế hoạch dạng gạch đầu dòng, đánh số:
    - File sẽ sửa/tạo (đường dẫn) và sửa gì, mỗi file 1 dòng.
@@ -17,4 +18,4 @@ CHỈ lập kế hoạch, KHÔNG sửa, tạo hay xoá file nào trong lượt n
 4. Rủi ro thật (tốn tiền, mất dữ liệu, hỏng khách): tối đa 2 câu kèm cách né.
 5. Nếu có 2 hướng đáng cân nhắc: ghi ngắn hướng phụ.
 
-Kết thúc bằng: "Giang duyệt thì gõ: làm đi".
+Kết thúc bằng: "Giang duyệt thì gõ: làm đi" (hoặc "/giao-viec <việc>" để AI chính điều phối cả đội).

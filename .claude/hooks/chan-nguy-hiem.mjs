@@ -1,7 +1,8 @@
 // MẸO 5 + 7 · Chặn lệnh có thể làm hỏng bản thật / khách đang dùng / quảng cáo đang chạy.
 // Luật Giang: làm trên nhánh mới → test → ảnh duyệt → chỉ khi Giang nói "đưa lên" mới gộp main (deploy tự chạy khi push main).
 // Muốn push main hợp lệ: chạy lệnh /dua-len (lệnh đó thêm DUA_LEN=1 trước git push).
-import { readInput, block } from './_doc.mjs';
+import { readInput, block, skipIfProjectCopy, projectDir } from './_doc.mjs';
+skipIfProjectCopy(import.meta.url);
 
 const cmd = String((await readInput()).tool_input?.command || '');
 const ok = /\bDUA_LEN=1\b/.test(cmd);

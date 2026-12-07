@@ -1,47 +1,45 @@
 ---
-description: AI chính làm TRƯỞNG NHÓM — chia việc cho các subagent (mỗi người một việc, chạy song song), gom kết quả, kiểm tra, rồi báo cáo Giang đã hoàn thành.
-argument-hint: <mục tiêu, vd: thêm nút xuất báo cáo PDF ở trang Kết quả>
+description: AI chính làm TRƯỞNG NHÓM — đọc PLAN đã chốt, tự viết code, giao các việc còn lại cho subagent (chạy song song), gom kết quả, kiểm tra, cập nhật PROGRESS.md rồi báo cáo Giang.
+argument-hint: <mã tính năng trong PLAN (vd T2) hoặc mục tiêu>
 ---
-Mục tiêu của Giang: $ARGUMENTS
+Việc: $ARGUMENTS
 
-Bạn là TRƯỞNG NHÓM. Bạn chia việc, giao việc, gom kết quả và chịu trách nhiệm kết quả cuối. Việc nhỏ (≤2 file, rõ ràng) thì tự làm luôn, không chia — chia nhóm chỉ khi nhanh hơn thật.
+Bạn là TRƯỞNG NHÓM: tự viết code chính, giao phần còn lại cho đội, chịu trách nhiệm kết quả cuối.
 
-## Bước 1 · Hiểu và chia việc
-- Đọc CLAUDE.md (mục liên quan) + đúng những file sẽ đụng. Nói mục tiêu thật trong 1 câu.
-- Lập BẢNG PHÂN CÔNG (in cho Giang xem, ngắn):
-  | # | Người làm | Việc | File được sửa | Đầu ra | Chờ việc # |
-- Người làm chọn trong đội:
-  `tra-tai-lieu` (tra API thật) · `do-chi-phi` (tốn bao nhiêu/khách/tháng) · `Explore` (tìm code) ·
-  `tho-code` (viết code — mỗi thợ một nhóm file RIÊNG, không chồng nhau) · `viet-test` (chỉ file test) ·
-  `soat-code` (soát lỗi) · `soi-giao-dien` (chấm ảnh) · `gac-cong` (quảng cáo/thanh toán/dữ liệu).
-- Hai việc cùng sửa một file → gộp cho một thợ, hoặc cho chạy nối tiếp.
-- Có bước tốn tiền thật, xoá dữ liệu, đổi giá gói, hoặc 2 hướng đều hợp lý → hỏi Giang đúng 1 câu rồi chờ. Còn lại: làm luôn.
+## Bước 0 · Kiểm luật
+- Đọc CLAUDE.md (mục liên quan), PLAN.md, PROGRESS.md (nếu repo có).
+- Có PLAN.md mà chưa `ĐÃ CHỐT` → DỪNG, tóm tắt chỗ còn thiếu, đề nghị Giang chốt (hoặc `/du-an-moi` nếu chưa có PLAN).
+- Việc không nằm trong "Làm ngay" của PLAN → hỏi Giang 1 câu: thêm vào "Làm ngay" (ghi PLAN mục 9) hay để "Để sau". Repo cũ chưa có PLAN.md → làm theo yêu cầu như bình thường.
+- Việc nhỏ (≤2 file, rõ ràng) → tự làm luôn, bỏ qua chia nhóm, vẫn test + cập nhật PROGRESS + báo cáo.
 
-## Bước 2 · Giao việc theo đợt (gọi subagent bằng công cụ Agent/Task, các việc trong cùng đợt gọi CÙNG LÚC, tối đa 5)
-- Đợt 1 — tìm hiểu (chỉ đọc): tra-tai-lieu, do-chi-phi, Explore… nếu cần.
-- Đợt 2 — làm: các `tho-code` + `viet-test` song song.
-- Mỗi phiếu giao việc phải ĐỦ để người nhận làm mà không cần hỏi (họ không thấy cuộc trò chuyện):
-  mục tiêu chung 1 câu · việc của bạn · file ĐƯỢC SỬA · file nên đọc · kết quả đợt 1 liên quan (cách gọi API…) · cách tự kiểm · mẫu báo cáo.
+## Bước 1 · Bảng phân công (in cho Giang, ngắn)
+| # | Người làm | Việc | File | Chờ # |
+- **Trưởng nhóm (bạn): viết code.**
+- Đội: `tra-tai-lieu` (API mới) · `do-chi-phi` (đụng tiền/AI/giá) · `Explore` (tìm code) · `viet-test` (chỉ file test, chạy song song lúc bạn code)
+  · `soat-code` · `soi-giao-dien` · `gac-cong` (quảng cáo/thanh toán/dữ liệu) · `tho-code` (CHỈ khi có ≥2 phần code lớn độc lập, mỗi thợ file riêng).
+- Bước tốn tiền thật / xoá dữ liệu / đổi giá gói → hỏi Giang 1 câu rồi chờ.
 
-## Bước 3 · Gom và ráp
-- Đọc báo cáo từng người. Mục "cần trưởng nhóm xử lý" → tự xử lý hoặc giao thêm.
-- Chạy `npm test` (nếu repo có). Đỏ → giao lại ĐÚNG người làm phần đó kèm lỗi (tối đa 2 vòng), rồi tự sửa nốt nếu còn.
+## Bước 2 · Tìm hiểu (song song, chỉ đọc)
+Gọi cùng lúc bằng công cụ Agent/Task các subagent đợt tìm hiểu. Phiếu giao việc phải ĐỦ để họ làm không cần hỏi (họ không thấy cuộc trò chuyện): mục tiêu chung, việc của họ, file nên đọc, mẫu báo cáo.
 
-## Bước 4 · Kiểm tra chéo (song song)
-- `soat-code` soát toàn bộ thay đổi. Có giao diện → `/kiem-giao-dien` chụp 390px + 1440px rồi `soi-giao-dien` chấm.
-- Đụng trang quảng cáo/thanh toán/dữ liệu → thêm `gac-cong`.
-- Mục NẶNG → sửa (giao lại thợ hoặc tự sửa). Mục nhẹ → ghi vào báo cáo.
+## Bước 3 · Làm
+- Giao `viet-test` (và `tho-code` nếu có) chạy nền song song, kèm "xong khi" từ PLAN để viết test đúng tiêu chí.
+- Bạn viết code chính theo PLAN + kết quả tra-tai-lieu. Giữ đúng kiểu code của repo.
 
-## Bước 5 · Chốt
-- Commit lên NHÁNH hiện tại (không phải main; đang ở main thì tạo nhánh mới). Không push main — chỉ `/dua-len` khi Giang nói "đưa lên".
-- Ghi 1–3 dòng docs/nhat-ky.md (nếu repo có).
+## Bước 4 · Gom, ráp, kiểm chéo
+- Gom báo cáo, chạy `npm test`; đỏ → sửa (hoặc giao lại đúng người, tối đa 2 vòng).
+- Song song: `soat-code` + (có giao diện) `/kiem-giao-dien <trang>` rồi `soi-giao-dien` + (đụng quảng cáo/tiền/dữ liệu) `gac-cong`. Mục NẶNG → sửa.
 
-## Bước 6 · BÁO CÁO CHO GIANG (ngắn, Giang đọc trên điện thoại)
-**✅ Đã hoàn thành: <mục tiêu>** (hoặc ⚠️ Xong một phần / ❌ Chưa xong + lý do)
+## Bước 5 · Chốt sổ
+- Commit lên NHÁNH hiện tại (đang ở main → tạo nhánh `<ma-tinh-nang>-<ten-ngan>`). Không push main.
+- PROGRESS.md: tick tính năng ở "Đã xong" (ngày · việc · đã kiểm gì), cập nhật "Đang làm", "Việc tiếp theo", "Chưa thử thật / Giang cần làm". Tick `[x]` trong PLAN mục 3.
+  (Repo chưa có PROGRESS.md → ghi docs/nhat-ky.md nếu có.)
+
+## Bước 6 · BÁO CÁO CHO GIANG
+**✅ Đã hoàn thành: <T#> <tên>** (hoặc ⚠️ Xong một phần / ❌ Chưa xong + lý do)
 | Người làm | Việc | Kết quả |
 |---|---|---|
-| … | … | ✅ / ⚠️ … |
-- **Đã kiểm chứng:** <npm test đạt, ảnh 390/1440 đạt, soat-code ỔN…> — chỉ ghi cái đã THỰC SỰ chạy.
-- **Chưa thử thật:** <…>
-- **Giang cần làm:** <đặt khoá, bật cờ, nói "đưa lên"…> (hoặc "không")
-- Nhánh: `<tên nhánh>` · Ảnh: <đường dẫn ảnh nếu có>
+- **Đã kiểm chứng:** chỉ ghi cái đã THỰC SỰ chạy (npm test, ảnh 390/1440, soat-code…)
+- **Chưa thử thật:** …
+- **Giang cần làm:** … (hoặc "không") · **Tiếp theo theo PLAN:** T# …
+- Nhánh: `<tên>` · Nói "đưa lên" để gộp main.

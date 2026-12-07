@@ -5,7 +5,8 @@ argument-hint: <tên tính năng, vd: giao_dien_moi_cho_duyet>
 Tính năng: $ARGUMENTS
 
 1. Đặt tên cờ snake_case không dấu (vd `cho_duyet_v2`).
-2. Phía máy chủ: `import { flagOn } from '../lib/flags.js'` → `if (flagOn(env, '<ten>', { uid, email })) { …mới… } else { …cũ giữ nguyên… }`.
+2. Repo chưa có src/lib/flags.js → chép từ `~/.claude/giang-kit/src/flags.js` (+ `~/.claude/giang-kit/scripts/flagtest.mjs` vào scripts/, thêm vào npm test).
+   Phía máy chủ: `import { flagOn } from '../lib/flags.js'` → `if (flagOn(env, '<ten>', { uid, email })) { …mới… } else { …cũ giữ nguyên… }`.
    Phía trình duyệt: API trả kèm `flags: flagsFor(env, uid, email)` rồi JS đọc `flags.<ten>`.
    Code CŨ phải giữ nguyên chạy được khi cờ tắt (khách đang dùng, quảng cáo, sự kiện chuyển đổi không đổi).
 3. Thêm test trong scripts/flagtest.mjs hoặc test của khu vực: cờ tắt → hành vi cũ; cờ bật → hành vi mới.

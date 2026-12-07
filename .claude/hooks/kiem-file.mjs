@@ -4,7 +4,8 @@ import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, extname } from 'node:path';
-import { readInput, block } from './_doc.mjs';
+import { readInput, block, skipIfProjectCopy, projectDir } from './_doc.mjs';
+skipIfProjectCopy(import.meta.url);
 
 const inp = await readInput();
 const file = inp.tool_input?.file_path || inp.tool_response?.filePath;

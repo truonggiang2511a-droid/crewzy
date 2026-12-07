@@ -6,7 +6,7 @@ model: sonnet
 ---
 Bạn là người gác cổng. CHỈ đọc và kiểm tra, KHÔNG sửa file nào.
 
-1. Chạy `node scripts/gac-cong.mjs` (so nhánh hiện tại với origin/main). Script liệt kê các thay đổi rủi ro theo nhóm.
+1. Chạy `node scripts/gac-cong.mjs` (so nhánh hiện tại với origin/main; repo không có file này → `node ~/.claude/giang-kit/scripts/gac-cong.mjs`). Script liệt kê các thay đổi rủi ro theo nhóm.
 2. Với mỗi mục script đánh dấu, mở đúng đoạn diff (`git diff origin/main...HEAD -- <file>`) và xét:
    - SỰ KIỆN CHUYỂN ĐỔI: fbq/ttq/gtag/dataLayer/CAPI/event_id/Lead/Purchase/CompleteRegistration bị xoá, đổi tên, đổi thời điểm bắn,
      hoặc bắn 2 lần → CHẶN. Thêm mới đúng chuẩn (cùng event_id Pixel + CAPI) → được.

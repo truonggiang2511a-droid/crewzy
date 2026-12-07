@@ -11,5 +11,5 @@ CHỈ chạy lệnh này khi Giang đã nói "đưa lên" (hoặc gõ /dua-len).
    → `DUA_LEN=1 git push origin main` (hook chỉ cho push main khi có DUA_LEN=1).
 6. Chờ Workers Builds deploy (~1–2 phút), kiểm tra bản thật bằng curl: trang chủ 200, /api/catalog 200, trang vừa sửa 200.
    Hỏng → báo Giang ngay + cách quay lại: `git revert -m 1 <commit gộp>` rồi `DUA_LEN=1 git push origin main`.
-7. Ghi 1–3 dòng vào docs/nhat-ky.md (đã gộp gì, CHƯA thử thật gì), commit + `DUA_LEN=1 git push origin main`.
+7. Cập nhật PROGRESS.md (Bản thật: link + ngày; Đã xong: đã lên bản thật; Chưa thử thật) — repo chưa có thì docs/nhat-ky.md; commit + `DUA_LEN=1 git push origin main`.
 8. Báo Giang ngắn: đã lên, link, việc Giang cần tự làm (đặt khoá, bật flag…) nếu có.
