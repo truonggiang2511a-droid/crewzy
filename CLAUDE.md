@@ -419,12 +419,10 @@ Ghi vào **docs/nhat-ky.md** (cuối file). Mỗi lần sửa: 1–3 dòng (yêu
 - Canvas Design chưa cập nhật theo giao diện mới (Văn phòng, Chờ duyệt đã dùng dữ liệu thật).
 - Kiểm chứng nhu cầu theo quy trình saas-startup-foundry trước khi làm backend.
 
-## 7. Bộ công cụ Claude Code (07/12/2026, chi tiết: docs/meo-lam-viec.md)
+## 7. Bộ công cụ Claude Code (bản gọn 08/12/2026, cài cả máy ở ~/.claude — chi tiết: docs/meo-lam-viec.md)
 
-- Lệnh: `/giao-viec` (AI chính làm trưởng nhóm: chia việc cho subagent song song → gom → kiểm → báo cáo) · `/ke-hoach` · `/kiem-giao-dien` · `/sua-loi` · `/bat-dan` · `/song-song` · `/chot-phien` · `/dua-len` (CHỈ khi Giang nói "đưa lên").
-- Subagent (8): `thiet-ke` (đọc ảnh mẫu trong thiet-ke/ + thiet-ke/ghi-chu.md → vẽ bản mẫu trước khi code; thư mục thiet-ke/ không lên web) · `tho-code` (viết code đúng file được giao, cho /giao-viec) · `gac-cong` (quảng cáo/chuyển đổi/thanh toán/dữ liệu, bắt buộc trước khi gộp main) · `soi-giao-dien` (chấm ảnh 390/1440) · `tra-tai-lieu` (tài liệu API thật TRƯỚC khi gọi API mới)
-  · `soat-code` (soát diff: phiên, credit, KV, cron trùng, lỗi im lặng) · `viet-test` (chỉ sửa scripts/*test.mjs) · `do-chi-phi` (chi phí/khách/tháng so với gói).
-- Hook (.claude/settings.json): chặn push main/deploy tay/xoá dữ liệu thật; chặn sửa src/public/migrations khi PLAN.md có mà chưa ĐÃ CHỐT (Crewzy chưa có PLAN.md → không chặn); kiểm cú pháp mỗi lần sửa; `npm test` trước khi dừng. Hook chặn thì đọc lý do, đừng lách.
-- Bộ chung cho mọi dự án: claude-kit cài cả máy (~/.claude, lệnh /du-an-moi tạo CLAUDE.md + PLAN.md + PROGRESS.md). Hướng dẫn: docs/meo-lam-viec.md.
+- 6 lệnh: `/giao-viec` (AI chính viết code + điều phối đội, báo cáo) · `/sua-giao-dien` · `/sua-loi` · `/dua-len` (CHỈ khi Giang nói "đưa lên") · `/chot-phien` · `/du-an-moi` (app mới).
+- 5 subagent: `tra-tai-lieu` (API, giá) · `thiet-ke` (ảnh mẫu trong thiet-ke/ + thiet-ke/ghi-chu.md → bản vẽ trước khi code; thiet-ke/ không lên web) · `viet-test` · `soat-code` (soát + gác quảng cáo/thanh toán/dữ liệu, bắt buộc trước khi gộp main) · `soi-giao-dien`.
+- Hook (bản cả máy): chặn push main/deploy tay/xoá dữ liệu thật; chặn code khi PLAN.md có mà chưa ĐÃ CHỐT (Crewzy chưa có PLAN.md → không chặn); kiểm cú pháp khi sửa; `npm test` trước khi dừng (code không đổi thì bỏ qua). Hook chặn thì đọc lý do, đừng lách.
 - Tính năng mới đụng khách đang dùng/trang quảng cáo → bọc `flagOn(env, 'ten', {uid, email})` (src/lib/flags.js, biến FLAGS_JSON), code cũ giữ nguyên khi cờ tắt.
 - Test có ngày giờ: cố định `Date.now = () => <mốc>` (2 test từng hỏng vì ghi cứng ngày 23/11).
