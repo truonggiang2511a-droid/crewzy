@@ -253,10 +253,10 @@ export async function takeDuePosts(env, uid, nowMs = Date.now()) {
 }
 
 // NỘP MỘT LẦN (29/11 tối, Giang: bảng duyệt hiện 3 lần liên tục). Bài chính + bai_khac → mỗi bài một phiếu, trả ids để cổng MCP vẽ MỘT bảng cho cả lượt.
-export async function submitResults(env, uid, origin, args) {
+export async function submitResults(env, uid, origin, args, nowMs = Date.now()) {
   const a = args || {};
   const extra = Array.isArray(a.bai_khac) ? a.bai_khac.filter((b) => b && typeof b === 'object').slice(0, 20) : [];
-  const main = await submitResult(env, uid, origin, a);
+  const main = await submitResult(env, uid, origin, a, nowMs);
   if (main.error || !extra.length) return main;
   const ids = [main.data.id];
   const media = [...(main.images || [])];
@@ -266,7 +266,7 @@ export async function submitResults(env, uid, origin, args) {
       tieu_de: b.tieu_de, noi_dung: b.noi_dung, media: b.media, gio_dang: b.gio_dang, ghi_chu: b.ghi_chu,
       kenh: b.kenh || a.kenh, loai: b.loai || a.loai, nguoi_lam: a.nguoi_lam, quy_trinh: a.quy_trinh, app_da_dung: a.app_da_dung,
       trang_thai: a.trang_thai,
-    });
+    }, nowMs);
     if (r.error) { loi.push(`${b.tieu_de || 'bài'}: ${r.error}`); continue; }
     ids.push(r.data.id);
     media.push(...(r.images || []));
@@ -274,7 +274,7 @@ export async function submitResults(env, uid, origin, args) {
   return { data: { ...main.data, ids, so_bai: ids.length, ...(loi.length ? { loi } : {}) }, images: media };
 }
 
-export async function submitResult(env, uid, origin, args) {
+export async function submitResult(env, uid, origin, args, nowMs = Date.now()) {
   const a = args || {};
   const jobs = await listJobs(env, uid);
   let job = a.id ? jobs.find((j) => j.id === a.id) : null;
@@ -306,7 +306,7 @@ export async function submitResult(env, uid, origin, args) {
     app_da_dung: a.app_da_dung ? clip(a.app_da_dung, 80) : prev.app_da_dung || '',
   };
   job.trang_thai = status;
-  const gio = parseGioDang(a.gio_dang);
+  const gio = parseGioDang(a.gio_dang, nowMs);
   if (gio) { job.gio_dang = gio; delete job.xep_dang; await markPostIndex(env, uid); }
   job.nguoi_lam = clip(a.nguoi_lam, 40) || job.nguoi_lam || 'AI';
   job.cap_nhat = now();

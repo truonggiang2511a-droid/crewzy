@@ -15,7 +15,7 @@ assert.equal(goldenTimes(12, now).length, 12, 'hết khung hôm nay thì sang ng
 
 const ids = [];
 for (let i = 1; i <= 3; i++) {
-  const r = await submitResult(env, 'u1', O, { tieu_de: 'Bài ' + i, noi_dung: 'Nội dung ' + i, loai: 'bai_dang', kenh: ['Facebook · Bảng tin', 'Instagram · Reels'], media: [O + '/api/media/a' + i + '.jpg'], ...(i === 1 ? { gio_dang: '2026-11-23T20:30:00+07:00' } : {}) });
+  const r = await submitResult(env, 'u1', O, { tieu_de: 'Bài ' + i, noi_dung: 'Nội dung ' + i, loai: 'bai_dang', kenh: ['Facebook · Bảng tin', 'Instagram · Reels'], media: [O + '/api/media/a' + i + '.jpg'], ...(i === 1 ? { gio_dang: '2026-11-23T20:30:00+07:00' } : {}) }, now);
   ids.push(r.data.id);
 }
 await submitResult(env, 'u1', O, { tieu_de: 'Báo cáo', noi_dung: 'x', loai: 'bao_cao' });

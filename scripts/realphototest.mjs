@@ -42,7 +42,7 @@ assert.equal(parseGioDang('07:00', base), '2026-11-24T00:00:00.000Z', 'đã qua 
 assert.equal(parseGioDang('2026-11-24T19:00:00+07:00', base), '2026-11-24T12:00:00.000Z');
 assert.equal(parseGioDang('2026-11-24 19:00', base), '2026-11-24T12:00:00.000Z', 'không múi giờ = giờ VN');
 assert.equal(parseGioDang('xyz', base), '');
-const r1 = await submitResult(env2, 'u9', 'https://x.dev', { tieu_de: 'Bài 1', noi_dung: 'abc', loai: 'bai_dang', gio_dang: '2026-11-23T15:00:00+07:00' });
+const r1 = await submitResult(env2, 'u9', 'https://x.dev', { tieu_de: 'Bài 1', noi_dung: 'abc', loai: 'bai_dang', gio_dang: '2026-11-23T15:00:00+07:00' }, base);
 assert.ok(r1.data.gio_dang);
 assert.deepEqual(JSON.parse(mem.get('postidx')), ['u9']);
 let t = await takeDuePosts(env2, 'u9', base + 3600e3);
