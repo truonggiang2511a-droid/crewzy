@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { listJobs, createJobs, submitResult, takeDuePosts } from '../src/lib/jobs.js';
-import { expandTargets, schedulePerTarget, runDueForUser, publishFacebook, publishYouTube, claimPost, socialApprove, takeSoon, GAP_MS, slugOf, socialTargets, CODE_POST } from '../src/lib/postNow.js';
+import { expandTargets, schedulePerTarget, runDueForUser, publishFacebook, publishYouTube, publishTikTok, claimPost, socialApprove, takeSoon, GAP_MS, slugOf, socialTargets, CODE_POST } from '../src/lib/postNow.js';
 import { makeShort, resolveShort, mcpOrigin, SHORT_RE } from '../src/lib/mcpLinks.js';
 import { findBrandMedia } from '../src/lib/webRead.js';
 import { scanBrandMedia } from '../src/lib/brandScan.js';
@@ -306,6 +306,64 @@ assert.match(ui, /Đăng ngay/);
   await submitResult(env, U, 'https://x.test', { id: j2.id, tieu_de: 'Video 2', loai: 'bai_dang', noi_dung: 'nội dung', media: ['https://x.test/api/media/v2.mp4'], kenh: ['YouTube'], trang_thai: 'cho_duyet' });
   const ap = await socialApprove(env, U, { ids: [j2.id], cach: 'dang_ngay' }, 'Khách', { targets: [{ id: 'youtube', ten: 'YouTube', nen: 'youtube' }], postNow: async () => null });
   assert.equal(ap.data.lich[0].ban_tu_dang, false, 'đăng ngay: YouTube do Social AI đăng bằng code');
+}
+
+// TIKTOK BẰNG CODE QUA UPLOAD-POST (12/12): lấy hồ sơ → đăng async (idempotency) → hỏi trạng thái lấy link thật
+{
+  assert.ok(CODE_POST.includes('upload_post'), 'TikTok thuộc nhóm đăng bằng code');
+  const U = 'tt-1';
+  const TT_LINK = 'https://www.tiktok.com/@shopnhaxinh/video/7390000000000000001';
+  const mkTT = async (title, media) => {
+    const [j] = await createJobs(env, U, [{ tieu_de: title, yeu_cau: 'x', nguon: 'social' }]);
+    await submitResult(env, U, 'https://x.test', { id: j.id, tieu_de: title, loai: 'bai_dang', noi_dung: title + ' hay lắm\nBÌNH LUẬN ĐẦU TIÊN: xem thêm', media, kenh: ['TikTok'], trang_thai: 'cho_duyet' });
+    return j.id;
+  };
+  const ttRun = (calls, profiles) => async (e, u, slug, args) => {
+    calls.push({ slug, args });
+    if (slug === 'UPLOAD_POST_LIST_PROFILES') return { data: JSON.stringify({ profiles }) };
+    if (slug === 'UPLOAD_POST_PUBLISH_POST') return { data: { request_id: 'req-tt-1' } };
+    if (slug === 'UPLOAD_POST_GET_UPLOAD_STATUS') return { data: JSON.stringify({ status: 'completed', results: [{ platform: 'tiktok', url: TT_LINK }] }) };
+    throw new Error('slug lạ ' + slug);
+  };
+
+  // Video: đủ luồng, link thật về phiếu, không qua AI
+  const idT1 = await mkTT('TikTok 1', ['https://x.test/api/media/t1.mp4']);
+  const tT = Date.now();
+  await schedulePerTarget(env, U, [idT1], [{ id: 'upload_post', ten: 'TikTok', nen: 'upload_post' }], tT, 'Bạn', tT);
+  const callsT = [];
+  const rrT = await runDueForUser(env, U, { nowMs: tT + 1000, run: ttRun(callsT, [{ username: 'shopnhaxinh', connected: ['tiktok'] }]) });
+  assert.equal(rrT.done.length, 1, 'TikTok đăng bằng code');
+  assert.equal(rrT.rest.length, 0, 'không chuyển Trợ lý AI');
+  assert.deepEqual(callsT.map((c) => c.slug), ['UPLOAD_POST_LIST_PROFILES', 'UPLOAD_POST_PUBLISH_POST', 'UPLOAD_POST_GET_UPLOAD_STATUS']);
+  assert.equal(callsT[1].args.profile_username, 'shopnhaxinh');
+  assert.deepEqual(callsT[1].args.platforms, ['tiktok']);
+  assert.equal(callsT[1].args.content_type, 'video');
+  assert.equal(callsT[1].args.video, 'https://x.test/api/media/t1.mp4');
+  assert.equal(callsT[1].args.idempotency_key, idT1, 'chống đăng trùng khi đăng lại');
+  assert.ok(!/BÌNH LUẬN ĐẦU TIÊN/.test(callsT[1].args.description), 'mô tả bỏ phần bình luận đầu');
+  assert.equal(callsT[2].args.request_id, 'req-tt-1');
+  let JT = await listJobs(env, U);
+  assert.equal(JT.find((j) => j.id === idT1).ket_qua.lien_ket.slice(-1)[0], TT_LINK, 'link TikTok thật');
+
+  // Ảnh: content_type photos
+  const outP = await publishTikTok(env, U, { id: 'job-anh', tieu_de: 'Ảnh TikTok', dich: { nen: 'upload_post' }, ket_qua: { noi_dung: 'ảnh đẹp', media: [{ loai: 'image', link: 'https://x.test/api/media/p1.jpg' }, { loai: 'image', link: 'https://x.test/api/media/p2.jpg' }] } }, { run: ttRun([], [{ profile_username: 'shop2' }]), sleep: async () => {} });
+  assert.equal(outP.link, TT_LINK);
+
+  // Chưa có hồ sơ Upload-Post → lỗi rõ, không gọi đăng
+  await assert.rejects(publishTikTok(env, U, { id: 'job-x', tieu_de: 'X', ket_qua: { noi_dung: 'y', media: [{ loai: 'video', link: 'https://x.test/v.mp4' }] } }, { run: ttRun([], []), sleep: async () => {} }), /hồ sơ Upload-Post/);
+
+  // Upload-Post báo thất bại → lỗi mang lý do
+  const failRun = async (e, u, slug) => {
+    if (slug === 'UPLOAD_POST_LIST_PROFILES') return { data: { profiles: [{ username: 'shop1' }] } };
+    if (slug === 'UPLOAD_POST_PUBLISH_POST') return { data: { request_id: 'r2' } };
+    return { data: { status: 'failed', error: 'TikTok từ chối: video quá dài' } };
+  };
+  await assert.rejects(publishTikTok(env, U, { id: 'job-f', tieu_de: 'F', ket_qua: { noi_dung: 'y', media: [{ loai: 'video', link: 'https://x.test/v.mp4' }] } }, { run: failRun, sleep: async () => {} }), /thất bại/);
+
+  // Duyệt đăng ngay từ chat: TikTok có giờ (code đăng) chứ không phải bạn tự đăng
+  const idT2 = await mkTT('TikTok 2', ['https://x.test/api/media/t2.mp4']);
+  const apT = await socialApprove(env, U, { ids: [idT2], cach: 'dang_ngay' }, 'Khách', { targets: [{ id: 'upload_post', ten: 'TikTok', nen: 'upload_post' }], postNow: async () => null });
+  assert.equal(apT.data.lich[0].ban_tu_dang, false, 'đăng ngay: TikTok do Social AI đăng bằng code qua Upload-Post');
 }
 
 console.log('postnow: OK');

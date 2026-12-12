@@ -1,8 +1,8 @@
 // ĐĂNG NGAY THẬT SỰ NGAY (29/11 tối, Giang: "khách bảo đăng ngay thì Social đăng ngay, không chờ 15 phút; nhiều Fanpage thì cách nhau mỗi 2 phút").
 // 1) Tách đích đăng: kênh "Facebook Fanpage" → từng Fanpage khách quản lý (đọc qua Composio, cả nhiều tài khoản Facebook), kênh khác giữ nguyên.
 // 2) Mỗi đích 1 phiếu (phiếu đầu giữ mã gốc, phiếu sau có nhom = mã gốc), giờ đăng lệch 2 phút/đích. Đếm bài tháng theo nhom (social.js monthPosts).
-// 3) Facebook, Instagram, YouTube đăng BẰNG CODE (FACEBOOK_CREATE_POST / _PHOTO_POST / _MULTI_PHOTO_POST / _VIDEO_POST,
-//    INSTAGRAM_* (container→publish), YOUTUBE_UPLOAD_VIDEO; tham số đã kiểm ở docs.composio.dev 29/11–12/12):
+// 3) Facebook, Instagram, YouTube, TikTok (qua Upload-Post) đăng BẰNG CODE (FACEBOOK_CREATE_POST / _PHOTO_POST / _MULTI_PHOTO_POST / _VIDEO_POST,
+//    INSTAGRAM_* (container→publish), YOUTUBE_UPLOAD_VIDEO, UPLOAD_POST_PUBLISH_POST+GET_UPLOAD_STATUS; tham số đã kiểm ở docs.composio.dev 29/11–12/12):
 //    vài giây, không tốn AI. Kênh khác vẫn xếp Trợ lý đăng (ops.runDuePosts → evq).
 // 4) Chống đăng trùng: khoá D1 post_claim (id PRIMARY KEY) — KV có thể đọc cũ giữa các máy cron, D1 thì không.
 // 5) Bài tới giờ trong 15 phút tới ghi vào chỉ mục nhỏ KV postsoon → cron MỖI PHÚT (wrangler crons "* * * * *") chỉ đọc 1 khoá này.
@@ -221,6 +221,58 @@ export async function publishYouTube(env, uid, job, { run = runTool } = {}) {
   return { link: 'https://www.youtube.com/watch?v=' + vidId, raw_id: vidId };
 }
 
+// TIKTOK BẰNG CODE QUA UPLOAD-POST (12/12, Giang: như YouTube, không tốn lượt AI). Công cụ/tham số kiểm ở docs.composio.dev/toolkits/upload_post:
+// UPLOAD_POST_LIST_PROFILES (lấy profile_username) → UPLOAD_POST_PUBLISH_POST {platforms:['tiktok'], content_type video|photos, video|photos, title, description, profile_username, idempotency_key=job.id}
+// → UPLOAD_POST_GET_UPLOAD_STATUS {request_id} hỏi tới khi có link tiktok.com thật. idempotency_key chống đăng trùng khi bấm đăng lại.
+// Điều kiện thật: khách tự có khoá Upload-Post + hồ sơ trên Upload-Post đã nối TikTok (đăng TikTok cần gói trả tiền của Upload-Post).
+// CHƯA thử thật với tài khoản Upload-Post/TikTok thật — cấu trúc trả về của Upload-Post đọc phòng thủ (object hoặc chuỗi JSON), lỗi hiện ở ghi_chu của phiếu.
+const asObj = (v) => { if (typeof v === 'string') { try { return JSON.parse(v); } catch { return v; } } return v; };
+function deepFind(v, pred, depth = 0) {
+  if (v == null || depth > 6) return undefined;
+  if (pred(v)) return v;
+  if (Array.isArray(v)) { for (const x of v) { const r = deepFind(x, pred, depth + 1); if (r !== undefined) return r; } }
+  else if (typeof v === 'object') { for (const x of Object.values(v)) { const r = deepFind(x, pred, depth + 1); if (r !== undefined) return r; } }
+  return undefined;
+}
+const pickKey = (obj, keys) => { const r = deepFind(obj, (x) => x && typeof x === 'object' && !Array.isArray(x) && keys.some((k) => x[k] != null && String(x[k]).trim())); return r ? String(keys.map((k) => r[k]).find((v) => v != null && String(v).trim())).trim() : ''; };
+const findLink = (obj, re) => { const s = JSON.stringify(obj ?? ''); const m = String(s).match(re); return m ? m[0].replace(/\\u002F/g, '/') : ''; };
+export async function publishTikTok(env, uid, job, { run = runTool, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), polls = 5, waitMs = 3000 } = {}) {
+  const media = (job.ket_qua && job.ket_qua.media) || [];
+  const vid = media.find((x) => x.loai === 'video' && /^https:\/\//.test(x.link));
+  const imgs = media.filter((x) => x.loai === 'image' && /^https:\/\//.test(x.link)).map((x) => x.link).slice(0, 10);
+  if (!vid && !imgs.length) throw new Error('TikTok cần 1 video hoặc ảnh (bài này không có — thêm vào rồi đăng lại ở Lịch đăng).');
+  const acc = job.dich && job.dich.acc;
+  const lp = await run(env, uid, 'UPLOAD_POST_LIST_PROFILES', {}, acc);
+  const profile = pickKey(asObj(lp && lp.data) ?? lp, ['profile_username', 'username']);
+  if (!profile) throw new Error('Chưa có hồ sơ Upload-Post nào để đăng TikTok. Vào upload-post.com tạo hồ sơ và nối TikTok (đăng TikTok cần gói trả tiền của Upload-Post), rồi bấm Đăng lại ở Lịch đăng.');
+  const text = caption(job);
+  const args = {
+    title: clip(job.tieu_de || text.split('\n')[0] || 'Video TikTok', 100),
+    description: text,
+    platforms: ['tiktok'],
+    profile_username: profile,
+    idempotency_key: String(job.id),
+    async_upload: true,
+    ...(vid ? { content_type: 'video', video: vid.link } : { content_type: 'photos', photos: imgs }),
+  };
+  const res = await run(env, uid, 'UPLOAD_POST_PUBLISH_POST', args, acc);
+  const LINK_RE = /https?:\/\/[^\s"'\\]*(?:tiktok\.com|vt\.tiktok\.com)[^\s"'\\]*/;
+  let link = findLink(res, LINK_RE);
+  if (link) return { link, raw_id: pickKey(res, ['request_id', 'job_id', 'id']) };
+  const rid = pickKey(asObj(res && res.data) ?? res, ['request_id']);
+  const jid = pickKey(asObj(res && res.data) ?? res, ['job_id']);
+  if (!rid && !jid) throw new Error('Upload-Post không trả mã theo dõi bài đăng (kiểm tra hồ sơ đã nối TikTok chưa).');
+  for (let i = 0; i < polls; i++) {
+    const st = await run(env, uid, 'UPLOAD_POST_GET_UPLOAD_STATUS', rid ? { request_id: rid } : { job_id: jid }, acc).catch((e) => { throw new Error('Hỏi trạng thái TikTok lỗi: ' + String(e && e.message).slice(0, 120)); });
+    const flat = JSON.stringify(st ?? '');
+    if (/"status"\s*:\s*"(failed|error|cancelled)"/i.test(flat) || /upload failed/i.test(flat)) throw new Error(('Upload-Post báo đăng TikTok thất bại: ' + flat.replace(/<[^>]*>/g, ' ')).slice(0, 220));
+    link = findLink(st, LINK_RE);
+    if (link) return { link, raw_id: rid || jid };
+    if (i < polls - 1) await sleep(waitMs);
+  }
+  throw new Error('Upload-Post đang xử lý video (chưa xong). Bấm Đăng lại ở Lịch đăng sau ít phút — hệ thống chống đăng trùng nên không bị lên 2 bài.');
+}
+
 // Phiếu cũ/không có đích cụ thể (vd. bài 30 ngày Claude nộp với kênh "Instagram · Bảng tin 4:5", hay "Facebook") tới giờ → gán đích + xếp lại lệch 2 phút;
 // phiếu đã xếp Trợ lý mà quá 40 phút vẫn chưa đăng (AI lỗi, hết lượt, kênh lỗi) → thử lại (tối đa 2 lần). Trả số phiếu đã chỉnh.
 const STUCK_MS = 40 * MIN;
@@ -254,7 +306,7 @@ export async function prepareDue(env, uid, { nowMs = Date.now(), targets } = {})
   return late.length;
 }
 
-// Đăng các phiếu đã tới giờ của 1 khách: Facebook, Instagram, YouTube bằng code; còn lại trả về cho Trợ lý (rest).
+// Đăng các phiếu đã tới giờ của 1 khách: Facebook, Instagram, YouTube, TikTok (qua Upload-Post) bằng code; còn lại trả về cho Trợ lý (rest).
 export async function runDueForUser(env, uid, { nowMs = Date.now(), run = runTool, take, prepare = true } = {}) {
   if (prepare) await prepareDue(env, uid, { nowMs }).catch((e) => console.error('prepare due failed', uid, e && e.message));
   const { due } = await (take || takeDuePosts)(env, uid, nowMs);
@@ -263,11 +315,12 @@ export async function runDueForUser(env, uid, { nowMs = Date.now(), run = runToo
     const fb = j.dich && j.dich.nen === 'facebook' && j.dich.page_id;
     const ig = (j.dich && j.dich.nen === 'instagram') || (!j.dich && ((j.ket_qua && j.ket_qua.kenh) || []).length && ((j.ket_qua && j.ket_qua.kenh) || []).every((k) => slugOf(k) === 'instagram'));
     const yt = (j.dich && j.dich.nen === 'youtube') || (!j.dich && !fb && !ig && ((j.ket_qua && j.ket_qua.kenh) || []).length && ((j.ket_qua && j.ket_qua.kenh) || []).every((k) => slugOf(k) === 'youtube'));
-    if (!fb && !ig && !yt) { rest.push(j); continue; }
+    const tt = (j.dich && j.dich.nen === 'upload_post') || (!j.dich && !fb && !ig && !yt && ((j.ket_qua && j.ket_qua.kenh) || []).length && ((j.ket_qua && j.ket_qua.kenh) || []).every((k) => slugOf(k) === 'upload_post'));
+    if (!fb && !ig && !yt && !tt) { rest.push(j); continue; }
     if (!(await claimPost(env, j.id))) continue; // máy khác đã nhận
-    const ten = (j.dich && j.dich.ten) || (yt ? 'YouTube' : 'Instagram');
+    const ten = (j.dich && j.dich.ten) || (yt ? 'YouTube' : tt ? 'TikTok' : 'Instagram');
     try {
-      const out = fb ? await publishFacebook(env, uid, j, { run }) : ig ? await publishInstagram(env, uid, j, { run }) : await publishYouTube(env, uid, j, { run });
+      const out = fb ? await publishFacebook(env, uid, j, { run }) : ig ? await publishInstagram(env, uid, j, { run }) : yt ? await publishYouTube(env, uid, j, { run }) : await publishTikTok(env, uid, j, { run });
       done.push({ id: j.id, link: out.link, ten });
     } catch (e) {
       fail.push({ id: j.id, loi: clip(e && e.message, 200), ten });
@@ -299,8 +352,8 @@ export async function markPosted(env, uid, done, fail) {
 
 // Duyệt từ chat (link MCP của Social AI, bảng Social AI): mỗi bài → từng đích (dich = mã đích khách chọn, bỏ trống = theo kênh ghi trong bài),
 // lệch 2 phút/đích. dang_ngay: Fanpage do Social AI đăng NGAY bằng code; kênh khác AI của khách tự đăng trong chat (không đặt giờ để Trợ lý khỏi đăng trùng).
-// Kênh Social AI tự đăng bằng code (không cần AI): Facebook (từng Fanpage), Instagram (từng tài khoản), YouTube (video).
-export const CODE_POST = ['facebook', 'instagram', 'youtube'];
+// Kênh Social AI tự đăng bằng code (không cần AI): Facebook (từng Fanpage), Instagram (từng tài khoản), YouTube (video), TikTok qua Upload-Post (đích nen='upload_post').
+export const CODE_POST = ['facebook', 'instagram', 'youtube', 'upload_post'];
 export async function socialApprove(env, uid, args = {}, who = 'Khách', { nowMs = Date.now(), postNow, targets: given } = {}) {
   const { goldenTimes } = await import('./publish.js');
   const { parseGioDang } = await import('./jobs.js');
@@ -330,7 +383,7 @@ export async function socialApprove(env, uid, args = {}, who = 'Khách', { nowMs
   const self = rows.filter((x) => x.ban_tu_dang);
   return { data: {
     da_duyet: ids.length, cach, lich: rows, da_dang: rows.filter((x) => x.da_dang).length, ...(posted ? { social_ai_da_dang: posted.posted || 0 } : {}),
-    viec_tiep: (cach === 'dang_ngay' ? 'Social AI ĐÃ TỰ ĐĂNG lên Fanpage, Instagram và YouTube (link ở lich, các đích sau cách nhau 2 phút, Social AI tự đăng tiếp đúng giờ). KHÔNG đăng lại các kênh này bằng công cụ khác. '
+    viec_tiep: (cach === 'dang_ngay' ? 'Social AI ĐÃ TỰ ĐĂNG lên Fanpage, Instagram, YouTube và TikTok (link ở lich, các đích sau cách nhau 2 phút, Social AI tự đăng tiếp đúng giờ). KHÔNG đăng lại các kênh này bằng công cụ khác. '
       : 'Social AI tự đăng đúng giờ ở lich (mỗi trang/kênh lệch 2 phút), khách không cần mở máy. KHÔNG tự đăng. ')
       + (self.length ? `Các kênh "${[...new Set(self.map((x) => x.ten))].join(', ')}" bạn tự đăng ngay bằng công cụ của app (đọc bài bằng CREWZY_VIEC_CAN_LAM id=<mã>), xong nộp CREWZY_NOP_KET_QUA id=<mã> trang_thai da_dang kèm link. ` : '')
       + 'Báo khách gọn dạng bảng: giờ · trang/kênh · link (nếu đã đăng). Bài nào có loi thì nói lỗi và hỏi khách có muốn thử lại không.',
