@@ -1,7 +1,8 @@
 // ĐĂNG NGAY THẬT SỰ NGAY (29/11 tối, Giang: "khách bảo đăng ngay thì Social đăng ngay, không chờ 15 phút; nhiều Fanpage thì cách nhau mỗi 2 phút").
 // 1) Tách đích đăng: kênh "Facebook Fanpage" → từng Fanpage khách quản lý (đọc qua Composio, cả nhiều tài khoản Facebook), kênh khác giữ nguyên.
 // 2) Mỗi đích 1 phiếu (phiếu đầu giữ mã gốc, phiếu sau có nhom = mã gốc), giờ đăng lệch 2 phút/đích. Đếm bài tháng theo nhom (social.js monthPosts).
-// 3) Facebook đăng BẰNG CODE (FACEBOOK_CREATE_POST / _PHOTO_POST / _MULTI_PHOTO_POST / _VIDEO_POST, tham số đã kiểm ở docs.composio.dev 29/11):
+// 3) Facebook, Instagram, YouTube đăng BẰNG CODE (FACEBOOK_CREATE_POST / _PHOTO_POST / _MULTI_PHOTO_POST / _VIDEO_POST,
+//    INSTAGRAM_* (container→publish), YOUTUBE_UPLOAD_VIDEO; tham số đã kiểm ở docs.composio.dev 29/11–12/12):
 //    vài giây, không tốn AI. Kênh khác vẫn xếp Trợ lý đăng (ops.runDuePosts → evq).
 // 4) Chống đăng trùng: khoá D1 post_claim (id PRIMARY KEY) — KV có thể đọc cũ giữa các máy cron, D1 thì không.
 // 5) Bài tới giờ trong 15 phút tới ghi vào chỉ mục nhỏ KV postsoon → cron MỖI PHÚT (wrangler crons "* * * * *") chỉ đọc 1 khoá này.
@@ -200,6 +201,26 @@ export async function publishInstagram(env, uid, job, { run = runTool, jpeg = jp
   return { link: permalink || 'https://www.instagram.com/', raw_id: mid };
 }
 
+// YOUTUBE BẰNG CODE (12/12, Giang: đăng như Instagram, không tốn lượt AI). Công cụ/tham số kiểm ở docs.composio.dev/toolkits/youtube:
+// YOUTUBE_UPLOAD_VIDEO {title, description, tags, categoryId, privacyStatus, videoFilePath} — videoFilePath truyền link công khai /api/media.
+// LƯU Ý quota: dùng app Google chung của Composio thì quota YouTube chia sẻ mọi khách (docs FAQ) — muốn nhiều khách cần app Google riêng (auth config riêng) + tăng quota.
+// CHƯA thử thật với kênh YouTube thật (file truyền bằng URL qua tools.execute trong Worker) — lỗi sẽ hiện ở ghi_chu của phiếu qua markPosted.
+export async function publishYouTube(env, uid, job, { run = runTool } = {}) {
+  const media = (job.ket_qua && job.ket_qua.media) || [];
+  const vid = media.find((x) => x.loai === 'video' && /^https:\/\//.test(x.link));
+  if (!vid) throw new Error('YouTube cần 1 video (bài này không có video — thêm video rồi đăng lại ở Lịch đăng).');
+  const text = String((job.ket_qua && job.ket_qua.noi_dung) || '').split(/\n\s*BÌNH LUẬN ĐẦU TIÊN[:：]/i)[0].trim();
+  const title = clip(job.tieu_de || text.split('\n')[0] || 'Video', 100);
+  const description = clip(text || title, 5000);
+  const tags = [...new Set([...text.matchAll(/#([\p{L}\p{N}_]+)/gu)].map((m) => m[1]).filter((t) => t.length >= 2))].slice(0, 15);
+  const acc = job.dich && job.dich.acc;
+  const res = await run(env, uid, 'YOUTUBE_UPLOAD_VIDEO', { title, description, tags: tags.length ? tags : ['video'], categoryId: '22', privacyStatus: 'public', videoFilePath: vid.link }, acc);
+  const d = (res && res.data) || {};
+  const vidId = String(d.id || d.videoId || d.video_id || (d.data && (d.data.id || d.data.videoId)) || (d.response_data && (d.response_data.id || d.response_data.videoId)) || '');
+  if (!vidId) throw new Error('YouTube không trả mã video sau khi tải lên (kiểm tra kênh đã nối quyền tải video ở Kênh).');
+  return { link: 'https://www.youtube.com/watch?v=' + vidId, raw_id: vidId };
+}
+
 // Phiếu cũ/không có đích cụ thể (vd. bài 30 ngày Claude nộp với kênh "Instagram · Bảng tin 4:5", hay "Facebook") tới giờ → gán đích + xếp lại lệch 2 phút;
 // phiếu đã xếp Trợ lý mà quá 40 phút vẫn chưa đăng (AI lỗi, hết lượt, kênh lỗi) → thử lại (tối đa 2 lần). Trả số phiếu đã chỉnh.
 const STUCK_MS = 40 * MIN;
@@ -233,7 +254,7 @@ export async function prepareDue(env, uid, { nowMs = Date.now(), targets } = {})
   return late.length;
 }
 
-// Đăng các phiếu đã tới giờ của 1 khách: Facebook, Instagram bằng code; còn lại trả về cho Trợ lý (rest).
+// Đăng các phiếu đã tới giờ của 1 khách: Facebook, Instagram, YouTube bằng code; còn lại trả về cho Trợ lý (rest).
 export async function runDueForUser(env, uid, { nowMs = Date.now(), run = runTool, take, prepare = true } = {}) {
   if (prepare) await prepareDue(env, uid, { nowMs }).catch((e) => console.error('prepare due failed', uid, e && e.message));
   const { due } = await (take || takeDuePosts)(env, uid, nowMs);
@@ -241,11 +262,12 @@ export async function runDueForUser(env, uid, { nowMs = Date.now(), run = runToo
   for (const j of due) {
     const fb = j.dich && j.dich.nen === 'facebook' && j.dich.page_id;
     const ig = (j.dich && j.dich.nen === 'instagram') || (!j.dich && ((j.ket_qua && j.ket_qua.kenh) || []).length && ((j.ket_qua && j.ket_qua.kenh) || []).every((k) => slugOf(k) === 'instagram'));
-    if (!fb && !ig) { rest.push(j); continue; }
+    const yt = (j.dich && j.dich.nen === 'youtube') || (!j.dich && !fb && !ig && ((j.ket_qua && j.ket_qua.kenh) || []).length && ((j.ket_qua && j.ket_qua.kenh) || []).every((k) => slugOf(k) === 'youtube'));
+    if (!fb && !ig && !yt) { rest.push(j); continue; }
     if (!(await claimPost(env, j.id))) continue; // máy khác đã nhận
-    const ten = (j.dich && j.dich.ten) || 'Instagram';
+    const ten = (j.dich && j.dich.ten) || (yt ? 'YouTube' : 'Instagram');
     try {
-      const out = fb ? await publishFacebook(env, uid, j, { run }) : await publishInstagram(env, uid, j, { run });
+      const out = fb ? await publishFacebook(env, uid, j, { run }) : ig ? await publishInstagram(env, uid, j, { run }) : await publishYouTube(env, uid, j, { run });
       done.push({ id: j.id, link: out.link, ten });
     } catch (e) {
       fail.push({ id: j.id, loi: clip(e && e.message, 200), ten });
@@ -277,8 +299,8 @@ export async function markPosted(env, uid, done, fail) {
 
 // Duyệt từ chat (link MCP của Social AI, bảng Social AI): mỗi bài → từng đích (dich = mã đích khách chọn, bỏ trống = theo kênh ghi trong bài),
 // lệch 2 phút/đích. dang_ngay: Fanpage do Social AI đăng NGAY bằng code; kênh khác AI của khách tự đăng trong chat (không đặt giờ để Trợ lý khỏi đăng trùng).
-// Kênh Social AI tự đăng bằng code (không cần AI): Facebook (từng Fanpage), Instagram (từng tài khoản).
-export const CODE_POST = ['facebook', 'instagram'];
+// Kênh Social AI tự đăng bằng code (không cần AI): Facebook (từng Fanpage), Instagram (từng tài khoản), YouTube (video).
+export const CODE_POST = ['facebook', 'instagram', 'youtube'];
 export async function socialApprove(env, uid, args = {}, who = 'Khách', { nowMs = Date.now(), postNow, targets: given } = {}) {
   const { goldenTimes } = await import('./publish.js');
   const { parseGioDang } = await import('./jobs.js');
@@ -308,7 +330,7 @@ export async function socialApprove(env, uid, args = {}, who = 'Khách', { nowMs
   const self = rows.filter((x) => x.ban_tu_dang);
   return { data: {
     da_duyet: ids.length, cach, lich: rows, da_dang: rows.filter((x) => x.da_dang).length, ...(posted ? { social_ai_da_dang: posted.posted || 0 } : {}),
-    viec_tiep: (cach === 'dang_ngay' ? 'Social AI ĐÃ TỰ ĐĂNG lên Fanpage và Instagram (link ở lich, các đích sau cách nhau 2 phút, Social AI tự đăng tiếp đúng giờ). KHÔNG đăng lại các kênh này bằng công cụ khác. '
+    viec_tiep: (cach === 'dang_ngay' ? 'Social AI ĐÃ TỰ ĐĂNG lên Fanpage, Instagram và YouTube (link ở lich, các đích sau cách nhau 2 phút, Social AI tự đăng tiếp đúng giờ). KHÔNG đăng lại các kênh này bằng công cụ khác. '
       : 'Social AI tự đăng đúng giờ ở lich (mỗi trang/kênh lệch 2 phút), khách không cần mở máy. KHÔNG tự đăng. ')
       + (self.length ? `Các kênh "${[...new Set(self.map((x) => x.ten))].join(', ')}" bạn tự đăng ngay bằng công cụ của app (đọc bài bằng CREWZY_VIEC_CAN_LAM id=<mã>), xong nộp CREWZY_NOP_KET_QUA id=<mã> trang_thai da_dang kèm link. ` : '')
       + 'Báo khách gọn dạng bảng: giờ · trang/kênh · link (nếu đã đăng). Bài nào có loi thì nói lỗi và hỏi khách có muốn thử lại không.',

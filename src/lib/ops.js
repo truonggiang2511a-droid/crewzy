@@ -93,6 +93,7 @@ export async function runDuePosts(env, { now = new Date(), only, run } = {}) {
           + 'Với từng phiếu: đọc đủ nội dung bằng CREWZY_VIEC_CAN_LAM id=<mã>, đăng ĐÚNG nội dung và ảnh/video trong phiếu lên đúng các kênh ghi trong phiếu (công cụ của app đã nối; '
           + 'bài có "BÌNH LUẬN ĐẦU TIÊN" thì bình luận ngay dưới bài). Đăng xong gọi CREWZY_NOP_KET_QUA id=<mã>, trang_thai da_dang, lien_ket = link bài từng kênh. '
           + 'Kênh nào lỗi thì ghi vào ghi_chu, không đăng lại kênh đã thành công. Không sửa nội dung, không tạo ảnh/video mới, không hỏi lại. '
+          + 'Kênh YouTube: phiếu có đích YouTube sẵn thì Social AI đã tự đăng bằng code (YOUTUBE_UPLOAD_VIDEO) nên không tới tay bạn; phiếu tới tay bạn (chưa có đích) thì đăng bằng YOUTUBE_UPLOAD_VIDEO với videoFilePath = link video trong phiếu, title/description/tags/categoryId "22"/privacyStatus public, rồi nộp link thật https://www.youtube.com/watch?v=<mã>. '
           + 'Kênh TikTok: đăng bằng UPLOAD_POST_PUBLISH_POST (platform tiktok; video → content_type video, nhiều ảnh → photos; profile_username lấy từ UPLOAD_POST_LIST_PROFILES), chưa nối Upload-Post thì dùng TIKTOK_PUBLISH_VIDEO / TIKTOK_POST_PHOTO. '
           + 'Kênh X (Twitter), Threads: cũng UPLOAD_POST_PUBLISH_POST với platform x / threads (X tối đa 280 ký tự: rút gọn giữ ý chính + link nếu bài dài); Threads đã nối thẳng (công cụ THREADS_*) thì dùng công cụ đó.');
         queued += due.length;

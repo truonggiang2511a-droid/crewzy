@@ -194,7 +194,7 @@ export default async (req, env, ctx) => {
     if (ap.error) return Response.json({ error: ap.error }, { status: 400 });
     let ngay = null;
     if (cach === 'dang_ngay') {
-      // Kênh không phải Facebook (Instagram, YouTube, TikTok…) vẫn do Trợ lý đăng ở lượt cron kế tiếp (≤15 phút).
+      // Kênh đăng bằng code (Facebook, Instagram, YouTube) đăng ngay trong lượt này; kênh khác do Trợ lý đăng ở lượt cron kế tiếp (≤15 phút).
       ngay = await runDuePosts(env, { only: [uid] }).catch((e) => { console.error('post now failed', e && e.message); return null; });
     }
     const jobsNow = cach === 'dang_ngay' ? await listJobs(env, uid) : [];

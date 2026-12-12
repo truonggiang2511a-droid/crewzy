@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { listJobs, createJobs, submitResult, takeDuePosts } from '../src/lib/jobs.js';
-import { expandTargets, schedulePerTarget, runDueForUser, publishFacebook, claimPost, socialApprove, takeSoon, GAP_MS, slugOf, socialTargets } from '../src/lib/postNow.js';
+import { expandTargets, schedulePerTarget, runDueForUser, publishFacebook, publishYouTube, claimPost, socialApprove, takeSoon, GAP_MS, slugOf, socialTargets, CODE_POST } from '../src/lib/postNow.js';
 import { makeShort, resolveShort, mcpOrigin, SHORT_RE } from '../src/lib/mcpLinks.js';
 import { findBrandMedia } from '../src/lib/webRead.js';
 import { scanBrandMedia } from '../src/lib/brandScan.js';
@@ -98,10 +98,10 @@ assert.equal(ap.data.lich.find((x) => x.ten === 'Instagram').ban_tu_dang, false,
 assert.match(ap.data.viec_tiep, /KHÔNG đăng lại/);
 jobs = await listJobs(env, uid);
 assert.ok(jobs.find((j) => (j.id === id3 || j.nhom === id3) && j.dich && j.dich.nen === 'instagram').gio_dang, 'Instagram có giờ (lệch 2 phút) → Social AI đăng bằng code');
-// Kênh không đăng bằng code (YouTube) vẫn để AI của khách tự đăng
+// Kênh YouTube từ 12/12 cũng do Social AI đăng bằng code (publishYouTube) → có giờ, không phải AI của khách tự đăng
 { const idY = await mk('YouTube');
   const apY = await socialApprove({ ...env }, uid, { ids: [idY], cach: 'dang_ngay', dich: ['youtube'] }, 'Claude', { targets: [...PAGES, { id: 'youtube', ten: 'YouTube', nen: 'youtube' }], postNow: async () => ({ posted: 0 }) });
-  assert.equal(apY.data.lich[0].ban_tu_dang, true); }
+  assert.equal(apY.data.lich[0].ban_tu_dang, false); }
 // NHIỀU TÀI KHOẢN INSTAGRAM (30/11): đích tách theo tài khoản, chọn đúng theo tên trong kênh, không ghi tên → tài khoản mặc định
 { const IG2 = [{ id: 'instagram:ca_a', ten: '@traingoansogaihu', nen: 'instagram', acc: 'ca_a' }, { id: 'instagram:ca_b', ten: '@vitristudio', nen: 'instagram', acc: 'ca_b' }];
   assert.deepEqual(expandTargets(['Instagram: @vitristudio'], IG2).map((x) => x.id), ['instagram:ca_b'], 'đúng tài khoản ghi trong kênh');
@@ -271,6 +271,41 @@ assert.match(ui, /Đăng ngay/);
   assert.equal(r.data.anh[0].url, 'https://shop.vn/lan.jpg');
   assert.equal((await readWebsite('https://shop.vn', { fallback: true, env: { WEB_FALLBACK: 'off' } })).data.chu.length, 0, 'tắt được');
   globalThis.fetch = old;
+}
+
+// YOUTUBE BẰNG CODE (12/12): đăng ngay không qua AI, link thật, sai thì lỗi hiện ở phiếu
+{
+  assert.ok(CODE_POST.includes('youtube'), 'YouTube thuộc nhóm đăng bằng code');
+  const U = 'yt-1';
+  const [j] = await createJobs(env, U, [{ tieu_de: 'Video nhà mới', yeu_cau: 'x', nguon: 'social' }]);
+  await submitResult(env, U, 'https://x.test', { id: j.id, tieu_de: 'Video nhà mới', loai: 'bai_dang', noi_dung: 'Khám phá nhà mới quận 7 #nhamo #quan7\nBÌNH LUẬN ĐẦU TIÊN: xem thêm', media: ['https://x.test/api/media/v1.mp4'], kenh: ['YouTube'], trang_thai: 'cho_duyet' });
+  const tY = Date.now();
+  const scY = await schedulePerTarget(env, U, [j.id], [{ id: 'youtube', ten: 'YouTube', nen: 'youtube' }], tY, 'Bạn', tY);
+  assert.equal(scY.lich.length, 1);
+  const callsY = [];
+  const runY = async (e, u, slug, args, acc) => { callsY.push({ slug, args, acc }); return { data: { id: 'dQw4w9WgXcQ' } }; };
+  const rrY = await runDueForUser(env, U, { nowMs: tY + 1000, run: runY });
+  assert.equal(rrY.done.length, 1, 'YouTube đăng bằng code');
+  assert.equal(rrY.rest.length, 0, 'không chuyển Trợ lý AI');
+  assert.equal(callsY[0].slug, 'YOUTUBE_UPLOAD_VIDEO');
+  assert.equal(callsY[0].args.title, 'Video nhà mới');
+  assert.ok(!/BÌNH LUẬN ĐẦU TIÊN/.test(callsY[0].args.description), 'mô tả bỏ phần bình luận đầu');
+  assert.deepEqual(callsY[0].args.tags, ['nhamo', 'quan7'], 'tags từ hashtag');
+  assert.equal(callsY[0].args.privacyStatus, 'public');
+  assert.equal(callsY[0].args.categoryId, '22');
+  assert.equal(callsY[0].args.videoFilePath, 'https://x.test/api/media/v1.mp4');
+  let JY = await listJobs(env, U);
+  assert.equal(JY[0].trang_thai, 'da_dang');
+  assert.equal(JY[0].ket_qua.lien_ket.slice(-1)[0], 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'link YouTube thật');
+
+  // Không có video → lỗi rõ ở phiếu, không gọi công cụ
+  await assert.rejects(publishYouTube(env, U, { tieu_de: 'X', ket_qua: { noi_dung: 'y', media: [{ loai: 'image', link: 'https://x.test/a.jpg' }] } }, { run: runY }), /cần 1 video/);
+
+  // Duyệt đăng ngay từ chat: YouTube có giờ (code đăng) chứ không phải "bạn tự đăng"
+  const [j2] = await createJobs(env, U, [{ tieu_de: 'Video 2', yeu_cau: 'x', nguon: 'social' }]);
+  await submitResult(env, U, 'https://x.test', { id: j2.id, tieu_de: 'Video 2', loai: 'bai_dang', noi_dung: 'nội dung', media: ['https://x.test/api/media/v2.mp4'], kenh: ['YouTube'], trang_thai: 'cho_duyet' });
+  const ap = await socialApprove(env, U, { ids: [j2.id], cach: 'dang_ngay' }, 'Khách', { targets: [{ id: 'youtube', ten: 'YouTube', nen: 'youtube' }], postNow: async () => null });
+  assert.equal(ap.data.lich[0].ban_tu_dang, false, 'đăng ngay: YouTube do Social AI đăng bằng code');
 }
 
 console.log('postnow: OK');
